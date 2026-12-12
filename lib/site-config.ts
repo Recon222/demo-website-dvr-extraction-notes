@@ -7,12 +7,16 @@
  *  - `contactEmail` must be confirmed (Q2): the privacy policy uses
  *    fvadd.dev@gmail.com while the account on file is kcfva.dev@gmail.com.
  */
+/** The tagline as the hero stacks it: one entry per line, every word capitalized. */
+const TAGLINE_LINES = ['DVR Extractions', 'From Request to Report'] as const
+
 export const siteConfig = {
   name: 'DVR Extraction Notes',
   // The chosen one-liner (doc 07 Q6). Owner-written; supersedes the Case-File canvas
-  // H1. Feeds the hero H1 AND the page <title>, which is why it leads with the search
-  // term rather than the pitch.
-  tagline: 'CCTV recovery, streamlined from request to report.',
+  // H1. Feeds the hero H1 (stacked, from `taglineLines`) AND the page <title> (joined
+  // into one line), which is why it leads with the search term rather than the pitch.
+  taglineLines: TAGLINE_LINES,
+  tagline: TAGLINE_LINES.join(' '),
   description:
     'DVR Extraction Notes is a CCTV/DVR evidence recovery documentation app for iOS, built by a practitioner with 15 years and 1,500+ extractions to remove the busywork, from request to court-ready report.',
   url: 'https://example.com', // TODO(doc 07 Q3): real domain

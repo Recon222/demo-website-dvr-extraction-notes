@@ -1,10 +1,12 @@
+import { Fragment } from 'react'
 import Link from 'next/link'
 
 import { AppDemo } from '@/components/app-demo'
 import { MarketingPhoneFrame } from '@/components/marketing/phone-frame'
 import { siteConfig } from '@/lib/site-config'
 
-// The H1 is siteConfig.tagline (one source for hero + metadata; resolves doc 07 Q6).
+// The H1 is siteConfig.taglineLines, stacked; siteConfig.tagline is the same copy
+// joined for metadata (one source for hero + metadata; resolves doc 07 Q6).
 // SUB + BULLETS are the owner's draft, in progress — dropped in verbatim to see the
 // space it occupies. Not transcribed from the design canvas; that copy is superseded.
 const SUB =
@@ -48,10 +50,20 @@ export function Hero() {
       <div className="w-full lg:flex-1">
         {/* One size, 56px (text-5xl). The lg:62px step was dropped to pull the bullets'
             last line above the fold — at two lines it was costing ~12px for no gain the
-            eye registers. Still two lines: the tagline needs ~1,600px for one, and the
-            column is ~1,380px at a maximised window. */}
+            eye registers.
+
+            Two lines BY DESIGN: each tagline line is its own block span, so the break
+            is fixed instead of falling wherever the column width puts it. The space
+            text node BETWEEN the spans keeps the accessible name "DVR Extractions From
+            Request to Report" rather than running the lines together; a space inside a
+            span is trimmed out of the name. */}
         <h1 className="mb-[22px] font-nacelle text-5xl font-semibold leading-[1.02] tracking-[-1.5px] text-heading">
-          {siteConfig.tagline}
+          {siteConfig.taglineLines.map((line, index) => (
+            <Fragment key={line}>
+              {index > 0 && ' '}
+              <span className="block">{line}</span>
+            </Fragment>
+          ))}
         </h1>
         {/* 840px, not the H1's full width. The headline is 62px, so its long line is
             still only ~40 characters; this copy at 17.5px runs ~96 there, which is past a
