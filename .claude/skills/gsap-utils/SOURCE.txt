@@ -1,0 +1,1 @@
+Vendored from https://github.com/greensock/gsap-skills @ aed9cfd (MIT). Copied unmodified on 2026-12-01; refresh by re-copying from upstream.
