@@ -21,11 +21,19 @@ export function useTrack() {
 
   useLayoutEffect(() => {
     const preferStatic = matchMedia('(prefers-reduced-motion: reduce), (max-height: 330px)')
-    const sync = () => setMotion(!preferStatic.matches && !still)
+    const host = root.current!
+    const sync = () => {
+      if (!host.hasAttribute('data-expanded')) setMotion(!preferStatic.matches && !still)
+    }
+    const mode = new MutationObserver(sync)
+    mode.observe(host, { attributes: true, attributeFilter: ['data-expanded'] })
     sync()
     setReady(true)
     preferStatic.addEventListener('change', sync)
-    return () => preferStatic.removeEventListener('change', sync)
+    return () => {
+      mode.disconnect()
+      preferStatic.removeEventListener('change', sync)
+    }
   }, [still])
 
   useLayoutEffect(() => {
@@ -38,9 +46,12 @@ export function useTrack() {
     let gap = 0
     let last = -1
     let frame = 0
+    let position = 0
+    let inspected: string | undefined
 
     const draw = () => {
       frame = 0
+      if (host.hasAttribute('data-expanded')) return
       const offset = -host.getBoundingClientRect().top
       let at = 0
       if (!motion) {
@@ -50,6 +61,7 @@ export function useTrack() {
       } else {
         const end = stops.length - 1
         const pos = Math.max(0, Math.min(end, offset / Math.max(1, gap)))
+        position = pos
         at = pos >= 0.38 && pos < 0.5 ? 1 : Math.round(pos)
         const css = stage.style
         // Rotate the etched tracks in opposite directions in the background.
@@ -71,8 +83,18 @@ export function useTrack() {
     }
 
     const measure = () => {
+      if (host.hasAttribute('data-expanded')) {
+        inspected = host.dataset.expanded
+        return
+      }
+      // On rotation the distance between stops changes, sometimes by more
+      // than half. Preserve the chapter and its progress, not the pixel offset.
       if (motion && phone) {
-        gap = marks[0].getBoundingClientRect().height
+        const next = marks[0].getBoundingClientRect().height
+        if (gap && Math.abs(next - gap) > 1) {
+          window.scrollBy({ top: position * next + host.getBoundingClientRect().top, behavior: 'instant' })
+        }
+        gap = next
         // The destinations come from the two printed time fields in the
         // 603 × 1311 calibration capture. Measure untransformed boxes only.
         const targetX = phone.offsetLeft + phone.offsetWidth * 0.626
@@ -84,10 +106,22 @@ export function useTrack() {
           origin.style.setProperty('--shrink', String(1 - phone.offsetWidth * 0.154 / origin.offsetWidth))
         })
       }
+      if (inspected && !motion) {
+        const article = document.getElementById(inspected)
+        if (article) {
+          const box = article.getBoundingClientRect()
+          if (box.top >= innerHeight / 2 || box.bottom < innerHeight / 2) {
+            article.scrollIntoView({ behavior: 'instant', block: 'center' })
+          }
+        }
+      }
+      inspected = undefined
       draw()
     }
 
     const schedule = () => { if (!frame) frame = requestAnimationFrame(draw) }
+    const inspection = new MutationObserver(measure)
+    inspection.observe(host, { attributes: true, attributeFilter: ['data-expanded'] })
     const observer = new ResizeObserver(measure)
     observer.observe(stage)
     if (phone) observer.observe(phone)
@@ -98,6 +132,7 @@ export function useTrack() {
     measure()
     return () => {
       observer.disconnect()
+      inspection.disconnect()
       removeEventListener('scroll', schedule)
       cancelAnimationFrame(frame)
       // A manual or system motion change reuses the same stage. Reset the

@@ -1,0 +1,16 @@
+{
+  "start": "The recorder says four oh four. Your phone says four oh two. Which time do you enter when you go to export the video? Scroll down to see how DVR Extraction Notes works it out.",
+  "calibration": "At the same instant, the two clocks show different times. This recorder is two minutes fast. Photograph its clock, then check the reading before you continue.",
+  "cases-locations": "Open Main Street and you'll see two stops. The laundry is complete. The market across the road still needs a visit. Each address has its own notes, contacts and files under the same case number.",
+  "import": "Share a request from Mail or Files. Your phone reads the document and fills in the details it finds. Check the address and time range against the original before you save.",
+  "notes": "Who let you in? Where was the recorder? Which camera covered the exit? Answer those questions as you go. Your answers become editable notes for this visit.",
+  "location": "An address gets you to the building. A camera pin gets you to the right door. Stand beneath the camera, save its coordinates and give it a name you'll recognize later.",
+  "time-calibration": "The request runs from two to two thirty. Because this recorder is two minutes fast, you need to enter two oh two through two thirty two. The app adjusts both ends of the range for you.",
+  "evidence-capture": "Photograph the connections on the back of the recorder, then record a short explanation of the setup. Both files are saved with the location you're working on.",
+  "reports": "Review the visit details, then generate your PDF. The time offset report includes the clock photograph and the calculation behind the times you used.",
+  "map": "The case map shows every stop. Tap a pin to check your notes or call the contact before heading back to a location.",
+  "secure-export": "Ready to hand it off? Choose one location or the whole case. Set a password to protect the reports and media together in an encrypted archive.",
+  "settings": "Choose the questions your team uses most. Hide optional fields you rarely need, and keep the required details in every visit.",
+  "on-device": "Your case stays in an encrypted database on your phone. Use Face ID to control access, and decide what to share when you export.",
+  "try-dvren": "Try a sample case in the live demo. Or join the beta to use DVR Extraction Notes on your iPhone."
+}

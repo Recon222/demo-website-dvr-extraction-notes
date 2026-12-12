@@ -59,3 +59,8 @@ ds-bundle/
 .design-sync/learnings/
 .design-sync/node_modules
 ds-bundle-marketing/
+
+# Small silent walkthroughs recorded from the web demo for the Calibrator tour
+!public/showcase/samples/cases-locations.mp4
+!public/showcase/samples/notes.mp4
+!public/showcase/samples/time-calibration.mp4

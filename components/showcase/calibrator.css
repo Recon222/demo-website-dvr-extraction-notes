@@ -67,6 +67,7 @@
 }
 .cal-header > a, .cal-menu summary { min-height: 42px; display: flex; align-items: center; gap: .72em; transition: color .18s }
 .cal .cal-logo { font: 700 clamp(24px, calc(2.1 * var(--unit)), 40px)/1 D, system-ui, sans-serif; gap: .44em; letter-spacing: -.069em; margin-right: .75em }
+.cal-logo img { width: 1.19em; height: 1.19em; border-radius: 23%; box-shadow: 0 1px 4px #0008 }
 .cal-mark { display: inline-flex; transform: skew(-15deg); align-items: center; gap: .1em; color: var(--accent) }
 .cal-mark i { display: block; width: .2em; height: .72em; background: currentColor }
 .cal-mark i:nth-child(2) { height: .92em }
@@ -337,9 +338,8 @@
   height: calc(var(--handset) * 2.086);
   left: calc(var(--device-x) - var(--handset) * .5);
   top: calc(var(--device-y) - var(--handset) * 1.043);
-  perspective: calc(var(--handset) * 4.8);
 }
-.cal[data-moving=true] .cal-phone {
+.cal[data-moving=true] .cal-phone[data-open=false] .cal-lens {
   opacity: calc(var(--reveal) - var(--finish));
   transform: translateY(calc((1 - var(--reveal) + var(--finish)) * 5%)) scale(calc(.73 + var(--reveal) * .27 - var(--finish) * .25));
 }
@@ -350,8 +350,13 @@
   inset: 0;
   border-radius: 15.35% / 7.36%;
 }
-.cal-view, .cal-tilt, .cal-device { transform-style: preserve-3d }
-.cal .cal-view { cursor: zoom-in }
+.cal-tilt, .cal-device { transform-style: preserve-3d }
+.cal-lens, .cal-pan, .cal-trigger { position: absolute; inset: 0 }
+.cal-trigger { cursor: zoom-in; border-radius: inherit; z-index: 2 }
+.cal-phone[data-open=false] .cal-tilt { pointer-events: none }
+.cal-trigger[hidden] { display: none }
+.cal-view { perspective: calc(var(--handset) * 4.8); transform-origin: 0 0 }
+.cal .cal-trigger:focus-visible { outline-offset: 5px }
 .cal-device {
   transform: rotateX(var(--pitch, 0deg)) rotateY(var(--yaw, 0deg)) rotateZ(var(--lean, 0deg));
   transition: transform .64s cubic-bezier(.21,.82,.29,1);
@@ -360,43 +365,64 @@
 .cal-phone[data-pose="2"] { --pitch: -2.5deg; --yaw: 6deg; --lean: -.85deg }
 .cal-phone[data-pose="3"] { --pitch: 1.5deg; --yaw: -4deg; --lean: -.45deg }
 .cal-tilt { transition: transform .46s cubic-bezier(.25,.71,.32,1) }
-.cal[data-moving=true] .cal-tilt { transform: rotateY(calc((1 - var(--reveal) + var(--finish)) * -33deg)) }
+.cal[data-moving=true] .cal-phone[data-open=false] .cal-tilt { transform: rotateY(calc((1 - var(--reveal) + var(--finish)) * -33deg)) }
 .cal-back {
-  background: #2b2d2d;
-  transform: translateZ(calc(-.06 * var(--handset)));
-  box-shadow: 0 0 0 1px #000, 1px 4px 6px #000a, 6px 16px 26px #000a, 14px 40px 70px #000b;
+  background: #25262a;
+  transform: translateZ(calc(-.065 * var(--handset)));
+  box-shadow: 0 0 0 1px #000, 1px 5px 6px #000a, 6px 16px 26px #000a, 14px 40px 70px #000b;
 }
 .cal-track, .cal-side, .cal-bezel {
-  background: linear-gradient(111deg, #8f8f8c, #fbfbf9 9%, #555653 21%, #292c2c 37%, #c6c6c5 62%, #484844 85%, #eee);
+  background:
+    linear-gradient(transparent 10%, #151516 10% 10.52%, transparent 10.52% 89%, #151515 89% 89.55%, transparent 89.55%),
+    linear-gradient(100deg, #ffffff42, transparent 7% 92%, #d0b99b30),
+    linear-gradient(167deg,#292b2f 1%,#b3b3b0 5%,#525457 8%,#343539 19%,#a9aaab 37%,#414346 50%,#191a1d 71%,#969797 83%,#303235 93%,#b1a595);
   box-shadow: inset 0 0 0 1px #fff3, 0 0 0 .65px #050505;
 }
-.cal-track { transform: translateZ(calc(-.04 * var(--handset))) }
-.cal-side { transform: translateZ(calc(-.02 * var(--handset))) }
-.cal-side::after, .cal-side::before {
-  content: '';
-  position: absolute; width: 1.1%; height: 9%; top: 27%; right: -1.15%;
-  border-radius: 0 2px 2px 0;
-  background: linear-gradient(#aaa,#262726 8%,#454640 94%,#aaa);
+.cal-track { transform: translateZ(calc(-.046 * var(--handset))) }
+.cal-side { transform: translateZ(calc(-.022 * var(--handset))) }
+.cal-side i {
+  position: absolute; width: 1.55%; height: 7%; left: -1.2%;
+  border-radius: 38% 0 0 38% / 6% 0 0 6%;
+  background:
+    linear-gradient(#dfdfdb 1%,#585857 5%,transparent 18% 87%,#2a2b2c 97%,#aaa),
+    linear-gradient(90deg, #38393a, #969899 23%, #48494b 65%, #17181b);
+  box-shadow: 0 0 0 1px #000a, 0 2px 3px #0008;
 }
-.cal-side::before {
-  right: auto; left: -1%; top: 20%; height: 6%;
-  box-shadow: 0 calc(.16 * var(--handset)) #41423f; border-radius: 2px 0 0 2px;
+.cal-side .cal-switch { top: 15.7%; height: 3.9% }
+.cal-side .cal-up-key { top: 23.5% }
+.cal-side .cal-down-key { top: 32.4% }
+.cal-side .cal-power-key { top: 26.5%; left: 99.65%; height: 11%; transform: rotateY(180deg) }
+.cal-bezel {
+  background:
+    linear-gradient(transparent 10%, #151516 10% 10.52%, transparent 10.52% 89%, #151516 89% 89.55%, transparent 89.55%),
+    linear-gradient(90deg, #0006, transparent 1.15% 98.85%, #0006),
+    conic-gradient(from 0deg, #8f9296, #efede8 2%, #767779 4%, #45464b 6%, #bbb 14%, #313338 26%, #aaa8a6 37%, #343639 42%, #e1e0dc 45%, #44464a 47%, #191a1d 53%, #949393 57%, #3c3d41 66%, #a5a6a6 82%, #525457 92%, #dcdedc 94%, #393b3e 97%, #8f9296);
+  box-shadow: inset 0 0 0 .65px #fff6, 0 0 0 .6px #000;
 }
 .cal-bezel::before {
-  content: ''; position: absolute; inset: .46% .98%;
+  content: ''; position: absolute; inset: .47% .98%;
   background: #030304;
-  border-radius: 14.55% / 6.94%;
-  box-shadow: inset 0 0 0 1px #000, inset 0 0 0 2px #3c3c3d;
+  border-radius: 14.65% / 7.02%;
+  box-shadow: inset 0 0 0 1px #000, inset 0 0 0 1.65px #ffffff32, 0 0 .8px .3px #000;
 }
-.cal-display {
-  inset: 1.65% 3.5%;
+.cal-bezel::after {
+  content: ''; position: absolute; width: 20%; left: 40%; height: .38%; top: .7%;
+  background: repeating-linear-gradient(90deg, #161719 0 1px, #363639 1px 2px);
+  border-radius: 99px; box-shadow: 0 1px 1px #111;
+}
+.cal .cal-display {
+  inset: 0 3.5%;
+  width: 93%;
+  aspect-ratio: 603 / 1311;
+  height: auto;
+  margin-block: auto;
   border-radius: 12.8% / 5.9%;
   overflow: hidden;
-  background: #112642;
+  background: #050608;
   isolation: isolate;
 }
 /* Cover the printed times until the two moving values reach their fields. */
-.cal[data-moving=true] .cal-display[data-screen="calibration"]::before {
+.cal[data-moving=true] .cal-phone[data-open=false] .cal-display[data-screen="calibration"]::before {
   content: '';
   position: absolute;
   z-index: 1;
@@ -407,7 +433,10 @@
 }
 .cal-display::after {
   content: ''; position: absolute; inset: 0;
-  background: linear-gradient(120deg, #fff0 10%, #fff2 30%, #fff0 48%);
+  background: linear-gradient(117deg, #ffffff0f, #fff1 12%, #fff0 30% 86%, #ffffff0a);
+  z-index: 4;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 .6px #0007, inset 0 0 3px #0002;
   pointer-events: none;
 }
 .cal-display img {
@@ -429,7 +458,7 @@
 }
 .cal-enlarge span:first-child { display: none }
 @media (hover: hover) {
-  .cal[data-moving=true] .cal-view:is(:hover,:focus-visible) .cal-tilt { transform: rotateY(-4deg) scale(1.025) }
+  .cal[data-moving=true] .cal-phone[data-open=false] .cal-view:is(:hover,:focus-within) .cal-tilt { transform: rotateY(-4deg) scale(1.025) }
   .cal-view:hover .cal-enlarge { color: var(--accent); opacity: 1 }
 }
 .cal-ruler {
@@ -461,7 +490,7 @@
 .cal-skip { display: flex; gap: 14px }
 .cal-skip a { padding: 0; height: 33px; width: 37px; border-radius: 7px; font-size: 16px }
 
-/* Closing dial and focus-trapped native screen viewer. */
+/* Closing dial. */
 .cal[data-moving=true] .cal-close { opacity: 0; pointer-events: none }
 .cal[data-moving=true] .cal-close:not([inert]) { opacity: 1; pointer-events: auto; animation: cal-rise .35s ease-out both }
 .cal-close .cal-power {
@@ -486,34 +515,6 @@
 .cal-power:active { transform: scale(.99) translateY(4px); box-shadow: inset 0 9px 27px #000, 0 0 0 5px #000, 0 5px 0 4px #2c2c2d }
 .cal-close footer { position: absolute; bottom: 5svh; left: var(--pad); display: flex; align-items: center; gap: 2em; color: #ceced0; font-size: clamp(13px, 1vw, 17px) }
 .cal-close footer span { color: #a7a7a9 }
-.cal-modal {
-  position: fixed; inset: 0; margin: auto;
-  padding: 0 12px 14px;
-  width: max-content; max-width: 100vw;
-  max-height: 100dvh;
-  overflow: auto;
-  background: #131415;
-  color: var(--chalk);
-  border: 1px solid #414142; border-radius: 20px;
-  box-shadow: 0 14px 50px #000b;
-  overscroll-behavior: contain;
-}
-.cal-modal::backdrop { background: #000d; backdrop-filter: blur(8px) }
-.cal-zoom-body { position: relative; border-radius: 13px }
-.cal-modal img { display: block; width: min(92vw, max(330px, 60svh), 603px); height: auto; max-height: none; border-radius: 13px }
-.cal-modal .cal-zoom-body[data-fit=true] img { width: min(92vw, calc((100dvh - 80px) * .46), 603px); margin: 0 auto }
-.cal-modal .cal-zoom-body[data-fit=true] { width: max-content; margin: 0 auto }
-.cal-modal-head {
-  position: sticky; top: 0; z-index: 4;
-  background: #131415;
-  display: flex; justify-content: space-between; align-items: center;
-  gap: 12px; height: 54px; min-width: min(88vw, 325px);
-}
-.cal-modal-head .cal-kicker { flex: 1; font-size: 12px }
-.cal-modal-head button { white-space: nowrap; font-size: 14px; display: flex; align-items: center; gap: .5em; height: 36px }
-.cal-modal-head button span { font: 25px/1 D, sans-serif }
-html:has(.cal-modal[open]) { overflow: hidden }
-
 /* A complete, in-flow reading mode also serves as the no-script experience. */
 .cal[data-moving=false] .cal-feature {
   background:
@@ -612,7 +613,7 @@ html:has(.cal-modal[open]) { overflow: hidden }
     --handset: min(44.6vw, 26svh);
   }
   .cal-header { top: clamp(10px, 2.2svh, 25px) }
-  .cal-header .cal-logo { font-size: clamp(23px, 6.45vw, 34px) }
+  .cal-header .cal-logo { font-size: clamp(18px, 6.15vw, 34px) }
   .cal .cal-kicker, .cal .cal-explore { font-size: clamp(10px, 2.9vw, 15px); letter-spacing: .08em }
   .cal .cal-lead {
     width: calc(100% - var(--pad) * 2);
@@ -672,7 +673,6 @@ html:has(.cal-modal[open]) { overflow: hidden }
     gap: 5px; bottom: 2.9svh;
     font-size: clamp(11px, 2.9vw, 15px);
   }
-  .cal-modal img { width: min(92vw, 603px) }
 }
 @media (max-aspect-ratio: 1/1) and (max-height: 670px) {
   .cal { --dial: min(84vw,40.5svh); --handset: min(43.6vw,25.7svh) }
@@ -701,4 +701,148 @@ html:has(.cal-modal[open]) { overflow: hidden }
 }
 @media (prefers-reduced-motion: reduce) {
   .cal-menu .cal-static { display: none }
+}
+
+/* The overlay has its own scrollport. The original tour boxes stay in place
+   and provide the exact return point, even if the viewport changes size. */
+html:has(.cal[data-expanded]) {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+.cal[data-expanded] .cal-stage { z-index: 30 }
+.cal-phone[data-open=true] { z-index: 10 }
+.cal-phone[data-open=true] .cal-lens {
+  --top: max(2dvh, env(safe-area-inset-top));
+  --bottom: max(2dvh, env(safe-area-inset-bottom));
+  --fit: min(94vw, calc((100dvh - var(--top) - var(--bottom)) / 2.086));
+  --handset: var(--fit);
+  position: fixed;
+  height: 100dvh;
+  z-index: 1;
+  isolation: isolate;
+}
+.cal-phone[data-open=true] .cal-lens::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at 49% 117%, #ff87321a 3%, transparent 46%),
+    radial-gradient(circle at center, #0007, #050508b8 53%, #08080afc 80%),
+    #080809 url('/showcase/hero.webp') 100% center / auto 121% no-repeat;
+  background-position: center, center, calc(50% - 44.2dvh) center;
+  transition: opacity .34s;
+}
+.cal[data-moving=true] .cal-phone[data-open=true] .cal-lens::before,
+.cal[data-moving=true] .cal-tools,
+.cal[data-moving=true] .cal-caption { animation: cal-dim .32s ease-out backwards }
+@keyframes cal-dim { from { opacity: 0 } }
+.cal-phone[data-open=true] .cal-pan {
+  display: flex;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: var(--top) 0 var(--bottom);
+  scrollbar-width: thin;
+  scrollbar-color: #606064 #101012;
+}
+.cal-phone[data-open=true] .cal-view {
+  position: relative;
+  width: var(--handset);
+  aspect-ratio: 1 / 2.086;
+  flex: none;
+  margin: auto;
+}
+.cal-phone[data-open=true][data-closing=false] .cal-device { transform: rotateX(0) rotateY(0) rotateZ(0) }
+.cal-phone[data-open=true] .cal-back {
+  box-shadow: 0 0 0 1px #000, 0 8px 10px #000c, 0 24px 65px #000e, 0 0 90px #000d;
+}
+.cal[data-moving=true] .cal-phone[data-open=true] .cal-display::after {
+  background: linear-gradient(114deg, transparent 38%, #ffffff29 46%, #ffffff08 50%, transparent 56%);
+  background-size: 350% 100%;
+  animation: cal-glint .83s ease-out both;
+}
+@keyframes cal-glint { from { background-position: 100% center } to { background-position: 0 center } }
+.cal-phone[data-open=true][data-detail=true] .cal-lens {
+  --top: calc(69px + env(safe-area-inset-top));
+  --handset: max(calc(var(--fit) * 1.6), clamp(485px, 82vw, 648px));
+}
+.cal-phone[data-open=true][data-detail=true] .cal-pan {
+  top: var(--top);
+  padding: 12px 14px var(--bottom);
+  border-top: 1px solid #ffffff18;
+}
+.cal .cal-tools {
+  position: absolute;
+  top: calc(12px + env(safe-area-inset-top));
+  right: max(4vw, env(safe-area-inset-right));
+  z-index: 3;
+  display: flex;
+  flex-direction: row-reverse;
+  gap: 10px;
+  transition: opacity .18s;
+}
+.cal-tools button {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 44px;
+  gap: 8px;
+  font: 700 14px/1 D, sans-serif;
+  padding-inline: 15px;
+  background: linear-gradient(#313134,#171719);
+  border-radius: 12px;
+  border: 1px solid #454549;
+  box-shadow: inset 0 1px 0 #ffffff1c, 0 0 0 3px #050506, 0 1px 0 3px #ffffff38, 0 5px 12px #000a;
+}
+.cal-tools button:hover { filter: brightness(1.2) }
+.cal-tools button:active { box-shadow: inset 0 3px 6px #000a, 0 1px 0 2px #ffffff24; translate: 0 1px }
+.cal-tools .cal-dismiss { width: 44px; padding: 0; color: var(--accent) }
+.cal .cal-caption {
+  position: absolute;
+  top: 50%;
+  left: 4vw;
+  width: min(24vw, 344px);
+  transform: translateY(-50%);
+  transition: opacity .18s;
+  pointer-events: none;
+}
+.cal-caption strong {
+  display: block;
+  margin-block: .42em;
+  font: 700 clamp(28px, 3.5vw, 56px)/1.05 D, sans-serif;
+  letter-spacing: -.05em;
+}
+.cal-caption p { font-size: clamp(15px, 1.35vw, 21px) }
+.cal-phone[data-closing=true] .cal-lens::before,
+.cal-phone[data-closing=true] :is(.cal-tools, .cal-caption) { opacity: 0 }
+.cal-phone[data-closing=true] .cal-lens > * { pointer-events: none }
+@media (max-aspect-ratio: 1.14), (max-width: 760px), (max-height: 490px) {
+  .cal-caption { display: none }
+}
+@media (max-aspect-ratio: 1), (max-width: 719px) {
+  .cal-phone[data-open=true] .cal-lens {
+    --top: calc(72px + env(safe-area-inset-top));
+    --bottom: max(15px, env(safe-area-inset-bottom));
+  }
+}
+@media (max-width: 375px), (max-height: 550px) {
+  .cal-tools button { padding-inline: 9px; font-size: 13px; gap: 5px }
+}
+@media (min-aspect-ratio: 1.38) and (max-height: 550px) and (min-width: 600px) {
+  .cal-phone[data-open=true] .cal-lens { --top: max(9px,env(safe-area-inset-top)); --bottom: max(9px,env(safe-area-inset-bottom)) }
+  .cal-phone[data-open=true][data-detail=false] .cal-tools { flex-direction: column; align-items: flex-end; gap: 16px }
+}
+
+@media (max-width: 365px) {
+  .cal .cal-header .cal-logo { font-size: min(5.7vw, 20px); gap: .32em }
+}
+
+/* A wide phone or ultrawide screen can use the wings of the dial. */
+@media (min-aspect-ratio: 2/1) and (min-height: 331px) {
+  .cal {
+    --pad: max(6vw, 50vw - 1120px, env(safe-area-inset-left));
+    --x: min(70.5vw, 50vw + 525px);
+    --device-x: var(--x);
+  }
+  .cal-feature p { max-width: 23em }
+  .cal-feature .cal-prose { width: min(42vw, 790px) }
 }

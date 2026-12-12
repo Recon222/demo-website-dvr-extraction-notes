@@ -9,72 +9,90 @@ export function RecordingProvider({ clips, children }: { clips: Clips; children:
   return <Recordings.Provider value={clips}>{children}</Recordings.Provider>
 }
 
-/**
- * Only the current handset can decode a recording. Keep the poster visible
- * until playback actually starts. The enlarged view gives the visitor the
- * full recording with native controls, including under reduced motion.
- */
-export function FeatureRecording({ slug, controls = false }: { slug: string; controls?: boolean }) {
+type Props = { slug: string; expanded?: boolean; staticView?: boolean }
+
+/** Key only on the source. Changing the phone's geometry never replaces its decoder. */
+export function FeatureRecording({ slug, expanded = false, staticView = false }: Props) {
   const src = useContext(Recordings)[slug]
-  return src ? <Clip key={src} src={src} controls={controls} /> : null
+  return src ? <Clip key={src} src={src} expanded={expanded} staticView={staticView} /> : null
 }
 
-function Clip({ src, controls }: { src: string; controls: boolean }) {
+function Clip({ src, expanded, staticView }: { src: string; expanded: boolean; staticView: boolean }) {
   const ref = useRef<HTMLVideoElement>(null)
   const [failed, setFailed] = useState(false)
-  const [visible, setVisible] = useState(false)
+  const [started, setStarted] = useState(false)
 
   useEffect(() => {
     const video = ref.current
     if (!video || failed) return
     const reduced = matchMedia('(prefers-reduced-motion: reduce)')
-    let inView = false
-    const sync = () => {
-      if (!inView || document.hidden || (!controls && reduced.matches)) {
-        video.pause()
-        if (!controls) setVisible(false)
-      } else if (!controls && video.currentTime < 4.7 && !video.ended) {
-        // The enlarged screen remains playable if the browser blocks autoplay.
+    let resume = false
+    let timeout = 0
+    let pending = !staticView && !reduced.matches
+    const schedule = () => {
+      clearTimeout(timeout)
+      if (document.hidden || (!pending && !resume)) return
+      timeout = window.setTimeout(() => {
+        if (document.hidden || video.ended) return
+        // When the tour is armed the narration controller starts the pair
+        // in the same event, after the visitor settles on this chapter.
+        if (video.closest('.cal')?.querySelector('.cal-audio[data-status="waiting"]')) return
+        pending = resume = false
+        // A power-saving browser can decline autoplay. The enlarged view
+        // exposes native play and seek even when no frame has played yet.
         void video.play().catch(() => {})
-      }
+      }, resume ? 0 : 220)
     }
-    const observer = new IntersectionObserver(([entry]) => {
-      inView = entry.isIntersecting && entry.intersectionRatio >= 0.4
-      sync()
-    }, { threshold: [0, 0.4] })
-    observer.observe(video)
-    document.addEventListener('visibilitychange', sync)
-    reduced.addEventListener('change', sync)
-    return () => {
-      observer.disconnect()
-      document.removeEventListener('visibilitychange', sync)
-      reduced.removeEventListener('change', sync)
+    const visibility = () => {
+      if (!document.hidden) return schedule()
+      resume = !video.paused && !video.ended
+      clearTimeout(timeout)
       video.pause()
     }
-  }, [controls, failed])
+    const explicitPlay = () => {
+      pending = resume = false
+      clearTimeout(timeout)
+    }
+    const motion = () => {
+      if (reduced.matches) {
+        explicitPlay()
+        video.pause()
+      }
+    }
+    // Only the selected chapter owns a video. During a zoom even a transient
+    // intersection change must not be treated as leaving that chapter.
+    video.addEventListener('play', explicitPlay)
+    document.addEventListener('visibilitychange', visibility)
+    reduced.addEventListener('change', motion)
+    window.addEventListener('scroll', schedule, { passive: true })
+    schedule()
+    return () => {
+      clearTimeout(timeout)
+      video.removeEventListener('play', explicitPlay)
+      document.removeEventListener('visibilitychange', visibility)
+      reduced.removeEventListener('change', motion)
+      window.removeEventListener('scroll', schedule)
+      video.pause()
+    }
+  }, [failed, staticView])
 
   if (failed) return null
-  return (
-    <video
-      ref={ref}
-      src={src}
-      aria-hidden={controls ? undefined : true}
-      aria-label={controls ? 'Feature screen recording' : undefined}
-      controls={controls}
-      muted
-      playsInline
-      preload={controls ? 'metadata' : 'none'}
-      onError={() => setFailed(true)}
-      onPlaying={() => setVisible(true)}
-      onTimeUpdate={(e) => {
-        // Limit unprompted motion. The complete recording plays on demand.
-        if (!controls && e.currentTarget.currentTime >= 4.7) e.currentTarget.pause()
-      }}
-      style={{
-        position: 'absolute', inset: 0, width: '100%', height: '100%', zIndex: 3,
-        borderRadius: 'inherit', objectFit: 'contain', backgroundColor: '#050709',
-        opacity: controls || visible ? 1 : 0, pointerEvents: controls ? 'auto' : 'none',
-      }}
-    />
-  )
+  return <video
+    ref={ref}
+    src={src}
+    aria-hidden={!expanded}
+    aria-label={expanded ? 'Feature screen recording' : undefined}
+    controls={expanded}
+    data-static={staticView ? "" : undefined}
+    muted playsInline
+    preload={expanded ? 'metadata' : 'none'}
+    onError={() => setFailed(true)}
+    onPlaying={() => setStarted(true)}
+    onSeeked={() => setStarted(true)}
+    style={{
+      position: 'absolute', inset: 0, width: '100%', height: '100%', zIndex: 3,
+      borderRadius: 'inherit', objectFit: 'contain', backgroundColor: started ? '#050709' : 'transparent',
+      opacity: expanded || started ? 1 : 0, pointerEvents: expanded ? 'auto' : 'none',
+    }}
+  />
 }
