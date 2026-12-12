@@ -1,0 +1,47 @@
+@font-face {
+  font-family: "D";
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  src: url("/showcase/fonts/DMSans_400Regular.woff2") format("woff2");
+}
+@font-face {
+  font-family: "D";
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+  src: url("/showcase/fonts/DMSans_700Bold.woff2") format("woff2");
+}
+@font-face {
+  font-family: "M";
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  src: url("/showcase/fonts/DMMono_400Regular.woff2") format("woff2");
+}
+@font-face {
+  font-family: "B";
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  src: url("/showcase/fonts/BebasNeue_400Regular.woff2") format("woff2");
+}
+@font-face {
+  font-family: "L";
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  src: url("/showcase/fonts/Lora_400Regular.woff2") format("woff2");
+}
+.dvren-showcase {
+  isolation: isolate;
+  background: #f7ead7;
+  font-family: D, system-ui, sans-serif;
+  letter-spacing: normal;
+  line-height: 1.4;
+  min-width: 0;
+  flex: 1;
+}
+.dvren-showcase :where(button, a[href]) { cursor: pointer; }
+.dvren-showcase :where(button:disabled) { cursor: default; }
+.dvren-showcase :focus-visible { outline-offset: 4px; }
