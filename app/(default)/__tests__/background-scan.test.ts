@@ -124,7 +124,7 @@ describe('background scan illumination (Case-File ambient sweep)', () => {
 
   describe('seamless chrome (one background surface — owner decision)', () => {
     const tabStrip = readFileSync(join(root, 'components', 'ui', 'manifest-tab-strip.tsx'), 'utf8')
-    const homePage = readFileSync(join(root, 'app', '(default)', 'page.tsx'), 'utf8')
+    const homePage = readFileSync(join(root, 'app', 'page.tsx'), 'utf8')
 
     it('drops the utility strip from the chrome entirely', () => {
       expect(layout).not.toMatch(/<UtilityStrip\b/)

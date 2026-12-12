@@ -1,0 +1,14 @@
+{
+  "intro": "It's two thirteen in the morning. A station wagon pulls out of the laundromat lot. Which camera caught it? Follow one request through DVR Extraction Notes, from the first address to the finished report.",
+  "cases-locations": "Start with the occurrence number. The laundromat gets its own location. So does the shop across the road. Both belong to this case, and each keeps its own notes and files.",
+  "import": "The request came by email. Share it with the app, then check the address, case number and requested times against the original. Your phone reads the document right on the device.",
+  "notes": "The owner meets you at the door. Who let you in? Where's the recorder? Work through the notes wizard while you're there, then review the notes it builds from your answers.",
+  "location": "Which camera had the angle? Stand beneath the one facing the exit. Save its position and give it a name, like Rear Lot, so you'll recognize it back at the office.",
+  "time-calibration": "Photograph the recorder's clock and check the time the app reads. This recorder runs two minutes fast. To see the wagon leave at two thirteen, look for two fifteen on the recording.",
+  "evidence-capture": "Before you leave, photograph the recorder and the view from the rear door. Photos, videos and audio you capture here go straight into the laundromat's folder.",
+  "reports": "The rear camera caught the wagon. Generate the case notes from the details you checked. The time offset report includes the clock image and explains how you measured those two minutes.",
+  "map": "One stop left. On the case map, the shop across the road is still open for follow-up. Tap its pin to call the contact before you head over.",
+  "secure-export": "Both visits are done. Choose a single location or the entire case. Set a password to encrypt the reports and media together, ready to hand off to the investigator.",
+  "settings": "Before the next call, set up your profile for reports. Choose the optional fields your team uses most. The required questions stay in place.",
+  "on-device": "The shift is over. The case stays in an encrypted database on your phone, behind a biometric lock. With DVR Extraction Notes, your team decides when to share it."
+}
