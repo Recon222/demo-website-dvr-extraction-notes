@@ -8,10 +8,10 @@ session received is [`BRIEF.md`](./BRIEF.md) in this folder.
 
 | Worker | Branch | Session | State |
 |---|---|---|---|
-| Concept **Glass** | `concept/glass` | [open](https://claude.ai/code/session_01AVtA1h7iFDm3AcRAokMuRe) | kicked off, Mobbin and Blender working, pitch next |
-| Concept **Housing** | `concept/housing` | [open](https://claude.ai/code/session_01AVtA1j24yp2NFucmAbuvMH) | kicked off, Mobbin and Blender working, pitch next |
-| Concept **Playback** | `concept/playback` | [open](https://claude.ai/code/session_01AVtA1ibSPh5MNbQPwnL1KB) | kicked off, Mobbin and Blender working, pitch next |
-| App walkthrough capture | `assets/app-walkthrough` | [open](https://claude.ai/code/session_01AVtA1mAVJPNK8dHY92fGzd) | kicked off, recording from `/demo` first |
+| Concept **Glass** | `concept/glass` | [open](https://claude.ai/code/session_01AVtA1h7iFDm3AcRAokMuRe) | pitched **"The Varifocal"**, round 0 passed with changes, building |
+| Concept **Housing** | `concept/housing` | [open](https://claude.ai/code/session_01AVtA1j24yp2NFucmAbuvMH) | pitched **"The Watch"**, round 0 passed with 13 demands, building |
+| Concept **Playback** | `concept/playback` | [open](https://claude.ai/code/session_01AVtA1ibSPh5MNbQPwnL1KB) | checker sent its round 0 pitch back for revision, reworking, no pitch sent yet |
+| App walkthrough capture | `assets/app-walkthrough` | [open](https://claude.ai/code/session_01AVtA1mAVJPNK8dHY92fGzd) | mapping the `/demo` screens and scripting the walkthrough |
 | Feature catalog from the app repo | this branch, `docs/concepts/v2/feature-catalog.*` | ran inside the orchestrator | done: 23 features in 5 groups |
 
 `concept/calibrator` is the base for all of them and is not touched. This branch
@@ -68,3 +68,11 @@ which source.
 - Feature catalog landed: 23 features in 5 groups, read from the app at `d328dacc`. All 11 old
   slugs kept. Twelve new entries. The notes file lists site claims that are no longer true and
   questions for the owner (cloud sync, defaults for encryption and app lock, import limits).
+- 23:38 UTC, Housing pitch, "The Watch": a motorised ceiling turret camera hangs from the header
+  line between copy and phone. It only pans and tilts and always looks at the visitor, what they
+  read, or the phone. Scroll turns it to the phone and lights the IR ring; that state holds for
+  the tour. Every feature is a channel; group openers split the phone into a multi-view.
+- 23:40 UTC, Glass pitch, "The Varifocal": a 2.8-12 mm CS-mount varifocal lens, seen from behind,
+  aimed at the phone. The viewer travels through the glass and iris and out at the phone. Focus
+  ring changes feature and is the progress control, zoom ring changes group, iris settles a clip.
+- 23:47 UTC check-in: all four sessions working. No overlap between the two pitches received.
