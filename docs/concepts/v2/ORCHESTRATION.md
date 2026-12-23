@@ -1,0 +1,63 @@
+# DVREN site · Concepts v2 · status board
+
+Started 2026-12-23 (UTC). Kept current by the orchestrator session
+([open](https://claude.ai/code/session_01AVtA1hhCsrGKRn5JpBy5Jd)). The full brief every concept
+session received is [`BRIEF.md`](./BRIEF.md) in this folder.
+
+## What is running
+
+| Worker | Branch | Session | State |
+|---|---|---|---|
+| Concept **Glass** | `concept/glass` | [open](https://claude.ai/code/session_01AVtA1h7iFDm3AcRAokMuRe) | launched, no report yet |
+| Concept **Housing** | `concept/housing` | [open](https://claude.ai/code/session_01AVtA1j24yp2NFucmAbuvMH) | launched, no report yet |
+| Concept **Playback** | `concept/playback` | [open](https://claude.ai/code/session_01AVtA1ibSPh5MNbQPwnL1KB) | launched, no report yet |
+| App walkthrough capture | `assets/app-walkthrough` | [open](https://claude.ai/code/session_01AVtA1mAVJPNK8dHY92fGzd) | launched, no report yet |
+| Feature catalog from the app repo | this branch, `docs/concepts/v2/feature-catalog.*` | runs inside the orchestrator | running |
+
+`concept/calibrator` is the base for all of them and is not touched. This branch
+(`claude/magical-cori-n1ga02`) carries only shared documents.
+
+## The three lanes
+
+All three keep the Calibrator's type and feel, dark only, the phone on the right through the
+feature tour, the walkthrough video on landing and a clip per feature after that. All three
+replace the dial artwork with a real 3D CCTV lens (three.js, modelled in Blender) and drop the
+clock digits. They differ on purpose:
+
+| | Glass | Housing | Playback |
+|---|---|---|---|
+| The object | The optic itself, in macro: stacked glass, coatings, iris, engraved rings | The whole camera as a character: body, IR ring, dome or front glass, mount | The lens taken apart: an exploded stack ending at the sensor |
+| Lens to phone | Optical. Focus pull, iris, a dolly through glass. The phone is what the lens resolves | Behavioural. The camera pans and tilts to find and watch the phone, IR switches on | Mechanical. The stack assembles on scroll and the image plane becomes the phone screen |
+| Feature tour motion | Depth and focus, focal distance as progress | Tracking marks, channels, a multi-view overview of every feature | A playback rail with a playhead, acts and chapters, scrub and jump |
+| Mobbin starting point | Premium hardware and editorial dark product pages | Technical dark pages, bento and grid overviews | Scroll-told tours, timelines, steppers, indexed lists |
+
+Each session does its own Mobbin research and records the references with links in
+`docs/concepts/<slug>/references.md` on its branch.
+
+## How quality is enforced
+
+Each concept session runs its own checker on Fable at xhigh effort, kept for every round. The
+checker runs the site itself, captures frames through the whole scroll at desktop, laptop and
+phone sizes, and scores eight dimensions from 1 to 10. Approval needs 9 or better on all eight,
+cannot be given before round 3, and the loop stops at approval or round 8. Round files land in
+`docs/concepts/<slug>/checker/` on each branch.
+
+## How to review a concept
+
+Each branch will carry `docs/concepts/<slug>/CONCEPT.md` and a `preview/` folder with stills and
+one continuous scroll capture, so it can be judged without running anything. To run one:
+`git switch concept/<slug> && pnpm install --frozen-lockfile && pnpm dev`.
+
+## Footage
+
+The capture session records from the site's `/demo` first (certain), then tries to render the
+real app's screens in a headless browser from the React Native source, which the owner asked for.
+The app repository is read-only for it. No Android emulator or iOS simulator can run in these
+containers, so the real-UI route is react-native-web with native modules stubbed; the plan on
+branch `docs/real-app-web-plan` is its starting point. Its `EDL.md` will say which clip came from
+which source.
+
+## Log
+
+- 23:20 UTC: brief pushed, four sessions created, catalog survey started. Headless Blender 5.3.1
+  verified in this environment (`pip install bpy`, glTF export works).
