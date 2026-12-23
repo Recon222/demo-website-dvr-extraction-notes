@@ -159,9 +159,9 @@ export async function createCameraScene(canvas: HTMLCanvasElement, onLost: () =>
   })
   body.normalScale.set(0.22, 0.22)
   const dome = new MeshPhysicalMaterial({
-    color: '#160806', roughness: 0.12, transparent: true, opacity: 0.86, emissive: new Color('#ff4a1c'), emissiveIntensity: 0,
+    color: '#4a332c', roughness: 0.08, transparent: true, opacity: 0.9, emissive: new Color('#ff4a1c'), emissiveIntensity: 0,
   })
-  const die = new MeshBasicMaterial({ color: '#2a1512' })
+  const die = new MeshBasicMaterial({ color: '#7a5a34' })
   const coated = (thickness: [number, number], reflect: number) => new MeshPhysicalMaterial({
     ...glass, color: '#000', blending: AdditiveBlending, ior: 1.9, iridescence: 1, iridescenceIOR: 1.55,
     iridescenceThicknessMinimum: thickness[0], iridescenceThicknessMaximum: thickness[1], envMapIntensity: reflect,
@@ -173,8 +173,9 @@ export async function createCameraScene(canvas: HTMLCanvasElement, onLost: () =>
       anisotropyRotation: 0, envMapIntensity: 1.35,
     }),
     steel: new MeshPhysicalMaterial({ ...baked, color: '#9b9ea4', metalness: 1, roughness: 0.3 }),
-    pcb: new MeshPhysicalMaterial({ ...baked, color: '#15171a', roughness: 0.42, clearcoat: 0.6, clearcoatRoughness: 0.25 }),
-    gasket: new MeshPhysicalMaterial({ ...baked, color: ACCENT, roughness: 0.62, sheen: 0.4, sheenRoughness: 0.5 }),
+    pcb: new MeshPhysicalMaterial({ ...baked, aoMapIntensity: 0.6, color: '#1d2024', roughness: 0.42, clearcoat: 0.6, clearcoatRoughness: 0.25 }),
+    // A little self-colour keeps the gasket orange in the shade of the recess.
+    gasket: new MeshPhysicalMaterial({ ...baked, aoMapIntensity: 0.5, color: ACCENT, roughness: 0.62, sheen: 0.4, sheenRoughness: 0.5, emissive: ACCENT, emissiveIntensity: 0.22 }),
     lens_black: new MeshPhysicalMaterial({ ...baked, color: '#060607', roughness: 0.38, metalness: 0.55 }),
     bezel: new MeshPhysicalMaterial({ ...baked, color: '#0d0d0f', roughness: 0.3, metalness: 0.75, roughnessMap: brushMap, anisotropy: 0.6 }),
     engraving: new MeshPhysicalMaterial({ color: '#d9dadc', roughness: 0.7, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
@@ -185,7 +186,7 @@ export async function createCameraScene(canvas: HTMLCanvasElement, onLost: () =>
     led_die: die,
     lens_glass: coated([260, 420], 1.6),
     glass_clear: new MeshPhysicalMaterial({ ...glass, color: '#000', blending: AdditiveBlending, envMapIntensity: 1.5, ior: 1.52 }),
-    glass_smoked: new MeshPhysicalMaterial({ ...glass, color: '#050505', opacity: 0.46, envMapIntensity: 2.4, ior: 1.52 }),
+    glass_smoked: new MeshPhysicalMaterial({ ...glass, color: '#050505', opacity: 0.36, envMapIntensity: 2.6, ior: 1.52 }),
   }
   // Coatings differ from element to element: magenta in front, green behind.
   const elements = [coated([250, 330], 1.5), coated([380, 470], 1.3), coated([300, 380], 1.2), coated([420, 520], 1.1)]
@@ -226,7 +227,7 @@ export async function createCameraScene(canvas: HTMLCanvasElement, onLost: () =>
   const toEye = new Vector3()
   const centre = new Vector3()
   const hot = new Color('#ffd2b8')
-  const cold = new Color('#2a1512')
+  const cold = new Color('#7a5a34')
   let frame = 0
   let last = 0
   let disposed = false

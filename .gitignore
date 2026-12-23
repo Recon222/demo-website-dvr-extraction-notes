@@ -67,4 +67,5 @@ ds-bundle-marketing/
 
 # headless Blender venv for tools/camera
 /.venv-bpy
+/.next-dev
 /tools/camera/out

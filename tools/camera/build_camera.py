@@ -349,10 +349,10 @@ finish("steel.pad", pad, ball, **front, smooth=False)
 
 # Front glass: clear over the lens, IR-pass smoked over the emitters.
 bm = bmesh.new()
-lathe(bm, [[(0.0, GLASS_A), (BARREL_R + 0.018, GLASS_A)]])
+lathe(bm, [[(0.0, GLASS_A), (BARREL_R + 0.038, GLASS_A)]])
 finish("glass_clear", bm, ball, **front)
 bm = bmesh.new()
-lathe(bm, [[(BARREL_R + 0.018, GLASS_A), (GLASS_R + 0.003, GLASS_A)]])
+lathe(bm, [[(BARREL_R + 0.038, GLASS_A), (GLASS_R + 0.003, GLASS_A)]])
 finish("glass_smoked", bm, ball, **front)
 
 # Microphone port on the rim at five o'clock.
