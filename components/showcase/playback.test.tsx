@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { existsSync } from 'node:fs'
 import { FeatureRecording, RecordingProvider } from './FeatureRecording'
 import { Narration } from './Narration'
-import { stops } from './chapters'
+import { padded, site } from './catalog'
 import scripts from './narration.json'
 import waves from './waveforms.json'
 
@@ -18,7 +18,7 @@ function Tour({ slug = 'notes', expanded = false, still = false }) {
   </div>
 }
 
-describe('Calibrator playback', () => {
+describe('tour playback', () => {
   beforeEach(() => {
     vi.useFakeTimers()
     vi.stubGlobal('matchMedia', () => ({
@@ -34,12 +34,27 @@ describe('Calibrator playback', () => {
     vi.unstubAllGlobals()
   })
 
-  it('covers every stop with narration and a matching waveform', () => {
-    expect(Object.keys(scripts)).toEqual(stops)
+  it('narrates every feature, with a matching waveform, and nothing else', () => {
+    expect(Object.keys(scripts)).toEqual(site.features.map(feature => feature.slug))
     for (const slug of Object.keys(scripts) as (keyof typeof scripts)[]) {
       expect(waves[slug]).toHaveLength(51)
       expect(existsSync('public/showcase/audio/' + slug + '.mp3')).toBe(true)
     }
+  })
+
+  it('steps aside on a stop with no narration instead of failing', async () => {
+    const { container, rerender, getByRole } = render(<Tour />)
+    await act(async () => { fireEvent.click(getByRole('button', { name: /Listen/ })) })
+    vi.clearAllMocks()
+    for (const slug of ['', 'group-on-scene', padded.features[23].slug]) {
+      rerender(<Tour slug={slug} />)
+      act(() => vi.advanceTimersByTime(600))
+      expect(container.querySelector('.cal-audio')).toHaveAttribute('hidden')
+    }
+    expect(HTMLMediaElement.prototype.play).not.toHaveBeenCalled()
+    expect(container.querySelector('audio')!.src).toMatch(/notes\.mp3$/)
+    rerender(<Tour slug="map" />)
+    expect(container.querySelector('.cal-audio')).not.toHaveAttribute('hidden')
   })
 
   it('leaves sound off until the visitor asks, and exposes manual playback in static mode', () => {

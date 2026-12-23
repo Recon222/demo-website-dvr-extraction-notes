@@ -5,7 +5,7 @@ import Showcase from '@/components/showcase/Showcase'
 import { siteConfig } from '@/lib/site-config'
 
 export const metadata = {
-  title: `${siteConfig.name} | The Calibrator`,
+  title: `${siteConfig.name} | The Watch`,
   description: siteConfig.description,
 }
 

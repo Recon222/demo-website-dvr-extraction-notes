@@ -11,15 +11,14 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 /**
  * Where the ball points. `pan` is degrees around the mount axis, positive
  * toward the visitor's right. `tilt` is degrees up from straight down. `ir`
- * is how far the night switch has gone, 0 to 1.
+ * is how far the night switch has gone, 0 to 1. `zoom` scales the camera from
+ * its ceiling point, so the mount never leaves the top of the box.
  */
-export type Pose = { pan: number; tilt: number; ir: number }
+export type Pose = { pan: number; tilt: number; ir: number; zoom: number }
 
 export type CameraScene = {
   /** Move toward a pose. `snap` skips the easing (scroll scrubbing eases itself). */
   aim(pose: Partial<Pose>, snap?: boolean): void
-  /** Where the lens centre is, in CSS pixels inside the canvas box. */
-  lens(): { x: number; y: number }
   resize(): void
   stats(): { calls: number; triangles: number; geometries: number; textures: number }
   dispose(): void
@@ -125,10 +124,11 @@ export async function createCameraScene(canvas: HTMLCanvasElement, onLost: () =>
 
   const scene = new Scene()
   const camera = new PerspectiveCamera(24, 1, 1, 20)
-  // The visitor stands under the camera and looks up at it.
-  const eye = new Vector3(0, -0.66, 0)
+  // The visitor stands under the camera and looks up at it. The ceiling
+  // point sits at the top edge of the box and the box is 2.4 units tall there.
   const elevation = MathUtils.degToRad(21)
   const distance = 5.6
+  const eye = new Vector3(0, -1.16, 0)
   camera.position.set(0, eye.y - Math.sin(elevation) * distance, Math.cos(elevation) * distance)
   camera.lookAt(eye)
 
@@ -139,7 +139,7 @@ export async function createCameraScene(canvas: HTMLCanvasElement, onLost: () =>
   ])
   environment.mapping = EquirectangularReflectionMapping
   scene.environment = environment
-  scene.environmentRotation.set(0, MathUtils.degToRad((window as unknown as { envTurn?: number }).envTurn ?? -90), 0)
+  scene.environmentRotation.set(0, MathUtils.degToRad(-90), 0)
   occlusion.flipY = false
   occlusion.channel = 1
   occlusion.colorSpace = NoColorSpace
@@ -220,7 +220,7 @@ export async function createCameraScene(canvas: HTMLCanvasElement, onLost: () =>
   }
   ball.add(emitters)
 
-  const now: Pose = { pan: 0, tilt: MAX_TILT, ir: 0 }
+  const now: Pose = { pan: 0, tilt: MAX_TILT, ir: 0, zoom: 1 }
   const goal: Pose = { ...now }
   const facing = new Vector3()
   const toEye = new Vector3()
@@ -233,10 +233,11 @@ export async function createCameraScene(canvas: HTMLCanvasElement, onLost: () =>
 
   const draw = () => {
     ball.rotation.set(MathUtils.degToRad(90 - now.tilt), MathUtils.degToRad(now.pan), 0)
+    root.scale.setScalar(now.zoom)
     ball.updateWorldMatrix(true, false)
     // An emitter is a narrow beam: it flares when the lens faces the visitor.
     facing.set(0, 0, 1).transformDirection(ball.matrixWorld)
-    centre.set(0, BALL_Y, 0)
+    centre.set(0, BALL_Y * now.zoom, 0)
     toEye.copy(camera.position).sub(centre).normalize()
     const toward = Math.max(0, facing.dot(toEye))
     sprites.forEach((sprite, k) => {
@@ -257,9 +258,9 @@ export async function createCameraScene(canvas: HTMLCanvasElement, onLost: () =>
     last = time
     const ease = 1 - Math.exp(-dt * 7)
     let moving = false
-    for (const key of ['pan', 'tilt', 'ir'] as const) {
+    for (const key of ['pan', 'tilt', 'ir', 'zoom'] as const) {
       const gap = goal[key] - now[key]
-      if (Math.abs(gap) < (key === 'ir' ? 0.002 : 0.02)) now[key] = goal[key]
+      if (Math.abs(gap) < (key === 'pan' || key === 'tilt' ? 0.02 : 0.002)) now[key] = goal[key]
       else {
         now[key] += gap * ease
         moving = true
@@ -282,9 +283,6 @@ export async function createCameraScene(canvas: HTMLCanvasElement, onLost: () =>
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
     renderer.setSize(width, height, false)
     camera.aspect = width / height
-    // Keep the whole camera in a narrow box: fit the width when it is tight.
-    const fit = MathUtils.radToDeg(2 * Math.atan(Math.tan(MathUtils.degToRad(12)) * Math.max(1, 0.95 / camera.aspect)))
-    camera.fov = fit
     camera.updateProjectionMatrix()
     draw()
   }
@@ -296,10 +294,6 @@ export async function createCameraScene(canvas: HTMLCanvasElement, onLost: () =>
       goal.tilt = Math.min(MAX_TILT, Math.max(0, goal.tilt))
       if (snap) Object.assign(now, goal)
       wake()
-    },
-    lens() {
-      const point = new Vector3(0, 0, 0.34).applyMatrix4(ball.matrixWorld).project(camera)
-      return { x: (point.x + 1) / 2 * canvas.clientWidth, y: (1 - point.y) / 2 * canvas.clientHeight }
     },
     resize,
     stats() {

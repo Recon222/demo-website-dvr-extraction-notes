@@ -1,0 +1,520 @@
+/* The Watch. One pinned stage: copy on the left, the camera hanging from the
+   header line, the handset on the right. Every stop is a section whose parts
+   read --x, their distance from the picture in stops (0 at rest, negative
+   before, positive after). */
+.cal {
+  --accent: #ff812f;
+  --chalk: #fafafa;
+  --muted: #c5c5c7;
+  --dim: #8b8b90;
+  --line: #2a2a2e;
+  --ground: #09090b;
+  --view: 100svh;
+  --ceil: clamp(54px, 8svh, 74px);
+  --unit: min(1vw, 1.6svh, 19px);
+  --pad: max(4.65vw, 50vw - 880px);
+  /* Type scale, in units so the stage keeps its proportions on any wide screen. */
+  --t-kicker: clamp(11px, calc(.9 * var(--unit)), 15px);
+  --t-small: clamp(12px, calc(.98 * var(--unit)), 16px);
+  --t-body: clamp(15px, calc(1.32 * var(--unit)), 23px);
+  --t-title: clamp(34px, calc(4.3 * var(--unit)), 78px);
+  --t-display: clamp(36px, calc(4.55 * var(--unit)), 84px);
+  --t-numeral: calc(12.5 * var(--unit));
+  /* Spacing scale. */
+  --s1: calc(.5 * var(--unit));
+  --s2: calc(1 * var(--unit));
+  --s3: calc(1.6 * var(--unit));
+  --s4: calc(2.6 * var(--unit));
+  --s5: calc(4.2 * var(--unit));
+  --copy: min(36vw, 600px);
+  --handset: min(20.5vw, 31svh, 340px);
+  --device-x: calc(100% - var(--pad) - var(--handset) * .5 - 2.2vw);
+  --device-y: calc(var(--ceil) + (var(--view) - var(--ceil)) * .485);
+  --rig: min(66svh, 45vw);
+  /* The camera hangs in the middle of the gap between the copy and the handset. */
+  --rig-x: calc((var(--pad) + var(--copy) + 100% - var(--pad) - var(--handset) - 2.2vw) * .5);
+  position: relative;
+  text-align: left;
+  font: 400 16px/1.4 D, system-ui, sans-serif;
+  color: var(--chalk);
+  background: var(--ground);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+.cal *, .cal *::before, .cal *::after { box-sizing: border-box }
+.cal :is(h1, h2, p, ol, li, nav, button, a, img, div, footer, dialog) { margin: 0; padding: 0 }
+.cal ol { list-style: none }
+.cal a { color: inherit; text-decoration: none }
+.cal button { color: inherit; border: 0; font: inherit; letter-spacing: inherit; background: none; cursor: pointer }
+.cal :is(a, button, summary):focus-visible { outline: 2px solid #ff9b57; outline-offset: 5px }
+.cal ::selection { color: #100b07; background: var(--accent) }
+.cal-arrow { display: inline-block; height: 1.05em; width: 1.05em; vertical-align: middle; flex: none }
+.cal-out { transform: rotate(-45deg) }
+.cal-down { transform: rotate(90deg) }
+.cal-up { transform: rotate(-90deg) }
+.cal-left { transform: rotate(180deg) }
+.cal .cal-kicker, .cal .cal-explore {
+  color: var(--accent);
+  font: 400 var(--t-kicker)/1.5 M, monospace;
+  text-transform: uppercase;
+  letter-spacing: .108em;
+}
+.cal-kicker span { margin: 0 .95em; color: var(--dim) }
+.cal-reader { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+.cal .cal-alias { position: absolute; left: 0; top: 0 }
+
+/* The header is the ceiling. Its lower edge is a knurled rail the mount hangs from. */
+.cal-header {
+  position: fixed;
+  z-index: 20;
+  inset: 0 0 auto;
+  height: var(--ceil);
+  padding: 0 var(--pad);
+  display: flex;
+  align-items: center;
+  gap: clamp(18px, 2.4vw, 46px);
+  font-size: clamp(13px, calc(1.06 * var(--unit)), 18px);
+  background: linear-gradient(var(--ground) 70%, #09090bcc);
+  pointer-events: none;
+}
+.cal-header > * { pointer-events: auto }
+.cal-header > :is(a, button) { min-height: 42px; display: flex; align-items: center; gap: .65em; transition: color .18s }
+.cal .cal-logo { font: 700 clamp(22px, calc(1.9 * var(--unit)), 34px)/1 D, system-ui, sans-serif; gap: .44em; letter-spacing: -.069em; margin-right: .6em }
+.cal-logo img { width: 1.19em; height: 1.19em; border-radius: 23%; box-shadow: 0 1px 4px #0008 }
+.w-grid-icon { display: grid; grid-template-columns: 5px 5px; gap: 2px }
+.w-grid-icon i { width: 5px; height: 5px; background: currentColor; border-radius: 1px }
+.w-grid-icon i:first-child { background: var(--accent) }
+@media (hover: hover) {
+  .cal-header > :is(a, button):hover, .cal footer a:hover, .cal .cal-explore:hover { color: var(--accent) }
+}
+.w-ceiling {
+  position: absolute; z-index: 6; left: 0; right: 0; top: var(--ceil); height: 1px;
+  background: linear-gradient(90deg, transparent, #3a3a3f 12%, #55555b 50%, #3a3a3f 88%, transparent);
+  pointer-events: none;
+}
+/* The pan scale: graduations either side of the mount and an index that
+   follows the ball. It is the Calibrator's tick ruler, read from below. */
+.w-ceiling::before {
+  content: ''; position: absolute; top: 1px; height: 9px;
+  left: calc(var(--rig-x) - var(--rig) * .42); width: calc(var(--rig) * .84);
+  background:
+    repeating-linear-gradient(90deg, #77777d 0 1px, transparent 1px calc(100% / 12)) 0 0 / 100% 9px no-repeat,
+    repeating-linear-gradient(90deg, #4a4a50 0 1px, transparent 1px calc(100% / 60)) 0 0 / 100% 5px no-repeat;
+  mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent);
+}
+.w-ceiling i {
+  position: absolute; top: 1px; width: 2px; height: 13px; margin-left: -1px;
+  left: calc(var(--rig-x) + var(--rig) * .0058 * var(--pan, 0));
+  background: var(--accent); border-radius: 0 0 1px 1px;
+}
+
+.cal-stage { --lit: 0; --grid: 0; --pick: 0; --ch: 1; position: relative; isolation: isolate }
+.cal[data-moving=true] .cal-stage { position: sticky; top: 0; height: var(--view); overflow: hidden }
+.cal .cal-markers { position: relative; margin-top: calc(-1 * var(--view)); pointer-events: none; z-index: -1 }
+/* How far the visitor scrolls to get from one stop to the next. */
+.cal-markers > div { position: relative; height: 62svh }
+.cal-markers > div[data-kind=start] { height: 95svh }
+.cal-markers > div[data-kind=group] { height: 88svh }
+.cal-markers > div[data-next=group], .cal-markers > div[data-next=wall], .cal-markers > div[data-kind=wall] { height: 80svh }
+.cal-markers > div:last-child { height: var(--view) }
+
+/* The camera. Poster first, canvas over it in the same box. */
+.w-rig {
+  position: absolute; z-index: 2;
+  top: calc(var(--ceil) - 1px); left: var(--rig-x);
+  width: var(--rig); height: var(--rig);
+  translate: -50% 0;
+  pointer-events: none;
+}
+.w-rig :is(img, canvas) { position: absolute; inset: 0; width: 100%; height: 100%; display: block }
+.w-rig img { object-fit: contain; object-position: top; opacity: 0; transition: opacity .5s }
+.w-rig img[data-shown=true] { opacity: 1 }
+.w-rig canvas { opacity: 0; transition: opacity .6s }
+.w-rig[data-live=true] canvas { opacity: 1 }
+.w-rig[data-live=true] img { opacity: 0; transition-delay: .5s }
+/* A pool of light under the camera once the IR ring is on. */
+.w-rig::after {
+  content: ''; position: absolute; inset: 8% -10% -6%; z-index: -1;
+  background: radial-gradient(closest-side, #ff812f1a, #ff812f07 55%, transparent 100%);
+  opacity: var(--lit);
+}
+
+/* Stops. */
+.w-stop { --x: 0; position: relative }
+.cal[data-moving=true] .w-stop { position: absolute; inset: 0; visibility: hidden; pointer-events: none }
+.cal[data-moving=true] .w-stop[data-near] { visibility: visible }
+.cal[data-moving=true] .w-stop:not([inert]) :is(a, button, [role=tablist]) { pointer-events: auto }
+.w-stop {
+  --enter: clamp(0, (var(--x) + .5) / .34, 1);
+  --leave: clamp(0, (var(--x) - .16) / .34, 1);
+}
+.w-copy {
+  position: absolute; z-index: 4;
+  left: var(--pad); top: var(--device-y);
+  width: var(--copy);
+  transform: translateY(-50%) translateY(calc(var(--x) * -1.6 * var(--unit)));
+}
+.w-line, .w-in, .w-rule {
+  --e: clamp(0, var(--enter) * 1.9 - var(--n, 0) * .15, 1);
+  --l: clamp(0, var(--leave) * 1.9 - var(--n, 0) * .15, 1);
+}
+.w-line { display: block; overflow: hidden; padding-bottom: .11em; margin-bottom: -.11em }
+.w-line > span { display: block; transform: translateY(calc((1 - var(--e)) * 108% - var(--l) * 108%)); will-change: transform }
+.w-in { opacity: calc(var(--e) - var(--l)); transform: translateY(calc((1 - var(--e) - var(--l)) * var(--unit))) }
+.w-rule {
+  display: block; height: 1px; width: 100%; margin: var(--s2) 0 0;
+  background: linear-gradient(90deg, var(--accent) 0 2.6em, #3c3c41 2.6em);
+  transform-origin: 0 50%; transform: scaleX(calc(var(--e) - var(--l)));
+}
+.cal :is(h1, h2) {
+  color: var(--chalk);
+  font: 700 var(--t-title)/.99 D, system-ui, sans-serif;
+  letter-spacing: -.058em;
+  margin: var(--s3) 0;
+}
+.cal h1 { font-size: var(--t-display) }
+.cal p {
+  color: var(--muted);
+  font-size: var(--t-body);
+  line-height: 1.42;
+  letter-spacing: -.02em;
+  max-width: 21em;
+}
+.w-body span:last-child { display: none }
+.w-feature .w-body { min-height: 4.26em }
+.cal-policy { display: inline-flex; align-items: center; gap: .5em; margin-top: var(--s2); color: #ddd; font-size: var(--t-small) }
+.cal-policy:hover { color: var(--accent) }
+/* While the visitor surfs channels only the channel and its title change. */
+.cal[data-surf] .w-feature :is(.w-body, .cal-rocker, .cal-policy) { opacity: 0 }
+.w-feature :is(.w-body, .cal-rocker) { transition: opacity .18s }
+
+/* Raised instrument keys and the rocker. */
+.cal .cal-actions { display: flex; gap: clamp(18px, calc(var(--unit) * 1.9), 38px); margin-top: var(--s4) }
+.cal .cal-key, .cal-skip a {
+  position: relative;
+  display: inline-flex; gap: 1.2em; justify-content: center; align-items: center;
+  font-weight: 700; letter-spacing: -.02em;
+  font-size: clamp(14px, calc(var(--unit) * 1.14), 20px);
+  line-height: 1.3;
+  padding: .8em 1.4em;
+  background: linear-gradient(#393a3c, #202123);
+  color: #fff;
+  border: 1px solid #505153;
+  border-radius: .57em;
+  box-shadow: 0 3px 0 1px #060607, 0 0 0 4px #111214, 0 3px 0 3px #525254, 0 9px 16px #0006, inset 0 1px 0 #ffffff25;
+  transition: transform .1s, box-shadow .1s, filter .16s;
+  user-select: none;
+}
+.cal .cal-key[data-hot=true] { color: #190e04; border-color: #ffa16b #e15c1c #bc4001; background: linear-gradient(#ff9046, #f25e0e) }
+@media (hover: hover) { .cal .cal-key:hover, .cal-skip a:hover { filter: brightness(1.12) } }
+.cal .cal-key:active, .cal-skip a:active {
+  transform: translateY(3px) scale(.99); filter: brightness(.92);
+  box-shadow: 0 0 0 4px #060607, 0 2px 0 3px #525254, inset 0 3px 7px #0007;
+}
+.cal .cal-explore {
+  position: absolute; z-index: 4; display: flex; align-items: center; gap: 1em;
+  color: #f5f5f6; left: var(--pad); bottom: 3.7svh; min-height: 44px; transition: color .18s;
+}
+.cal-explore svg { color: var(--accent); transition: translate .22s }
+.cal-explore:hover svg { translate: 0 3px }
+.cal .cal-rocker {
+  font: 700 clamp(13px, calc(var(--unit) * 1.08), 19px)/1.2 D, system-ui, sans-serif;
+  display: flex; gap: .43em;
+  padding: .5em;
+  margin-top: var(--s4);
+  width: min(100%, 25em);
+  border: 1px solid #050506;
+  border-bottom-color: #4c4d4f;
+  border-radius: .82em;
+  background: linear-gradient(#09090a, #151618);
+  box-shadow: inset 1px 4px 10px #000e, 0 1px 2px #fff1;
+}
+.cal-rocker button {
+  flex: 1; letter-spacing: -.015em; padding: .8em .28em; min-height: 44px;
+  color: #ceced0;
+  background: linear-gradient(170deg, #232426, #161719 85%);
+  box-shadow: inset 0 1px 0 #ffffff18, 0 2px 0 #050506, 0 3px 5px #0009;
+  border-radius: .44em;
+  transition: background-color .16s, box-shadow .14s, color .18s, transform .13s;
+}
+.cal-rocker button:hover { color: #fff; background: linear-gradient(#29292b, #19191b) }
+.cal-rocker button:active, .cal-rocker button[aria-pressed=true] {
+  background: linear-gradient(#0b0c0e, #131416); color: #ff873f;
+  box-shadow: inset 1px 4px 8px #000, inset 0 0 0 1px #0007, 0 1px 1px #ffffff20;
+  transform: translateY(2px) scale(.985); text-shadow: 0 0 14px #ff792d38;
+}
+.cal[data-ready=false] .cal-rocker, .cal[data-ready=false] .cal-enlarge { display: none }
+
+/* Group openers: a numeral, a title and the group's line-up. */
+.w-group .w-copy { width: min(31vw, 520px) }
+.w-numeral {
+  font: 400 var(--t-numeral)/.82 M, monospace; letter-spacing: -.07em;
+  color: transparent; -webkit-text-stroke: 1px #5d5d63;
+  margin: var(--s2) 0 var(--s2) -.04em;
+}
+.w-group h2 { margin-top: 0 }
+.w-lineup { margin-top: var(--s4); border-top: 1px solid var(--line); font-size: var(--t-small) }
+.w-lineup a {
+  display: flex; align-items: baseline; gap: 1.4em; padding: .62em 0; border-bottom: 1px solid var(--line);
+  color: #e8e8ea; transition: color .16s, padding .2s;
+}
+.w-lineup b { font: 400 .86em/1 M, monospace; letter-spacing: .1em; color: var(--dim); min-width: 3.6em }
+.w-lineup a:is(:hover, :focus-visible) { color: var(--accent); padding-left: .5em }
+.w-lineup a:is(:hover, :focus-visible) b { color: var(--accent) }
+
+/* The handset, relit from the camera's side once it is being watched. */
+.cal-phone::before {
+  content: ''; position: absolute; inset: -12% -40%; z-index: -1; pointer-events: none;
+  background: radial-gradient(closest-side at 40% 40%, #ff812f20, #ff812f08 55%, transparent 100%);
+  opacity: var(--lit);
+}
+.cal[data-moving=true] .cal-phone[data-open=false] .cal-bezel { box-shadow: inset 0 0 0 .65px #fff6, 0 0 0 .6px #000, calc(-3px * var(--lit)) calc(-2px * var(--lit)) 9px -2px rgb(255 129 47 / calc(.55 * var(--lit))) }
+.cal[data-moving=true][data-kind=wall] .cal-phone, .cal[data-moving=true][data-kind=group] .cal-phone { pointer-events: none }
+.w-plate {
+  position: absolute; left: 0; right: 0; bottom: calc(100% + 1.5svh);
+  display: flex; align-items: center; justify-content: center; gap: .8em;
+  font: 400 var(--t-kicker)/1 M, monospace; letter-spacing: .1em; text-transform: uppercase; white-space: nowrap;
+  color: #dcdcde; opacity: var(--lit);
+}
+.w-plate i { width: .5em; height: .5em; border-radius: 50%; background: var(--accent); box-shadow: 0 0 8px var(--accent) }
+.cal-display img { position: absolute; inset: 0 }
+.cal[data-moving=true] .cal-display .w-screen { animation: w-fade .4s ease-out }
+@keyframes w-fade { from { opacity: 0 } }
+/* The multi-view: the group's channels on one screen. The first tile grows
+   to fill the handset as its feature arrives. */
+.w-multi {
+  --cols: 2;
+  position: absolute; inset: 0; z-index: 5;
+  display: grid; grid-template-columns: repeat(var(--cols), 1fr); grid-auto-rows: calc(100% / var(--cols));
+  background: #050608;
+  opacity: var(--grid);
+  transform-origin: 0 0;
+  transform: scale(calc(1 + (var(--cols) - 1) * var(--pick)));
+  pointer-events: none;
+}
+.w-multi[data-count="9"] { --cols: 3 }
+.w-multi span { position: relative; overflow: hidden; box-shadow: inset 0 0 0 1px #050608 }
+.w-multi img { width: 100%; height: 100%; object-fit: cover }
+.w-multi b {
+  position: absolute; left: 6%; top: 4%; padding: .25em .5em; border-radius: 2px;
+  font: 400 calc(var(--handset) * .034)/1 M, monospace; letter-spacing: .08em; color: #fff; background: #000a;
+  opacity: calc(1 - var(--pick) * 2);
+}
+.w-multi .w-idle { background: repeating-linear-gradient(135deg, #0b0c0f 0 6px, #101216 6px 12px) }
+.w-multi .w-idle b { left: 50%; top: 50%; translate: -50% -50%; color: #6d6d73; background: none; white-space: nowrap }
+.w-multi span:first-child::after {
+  content: ''; position: absolute; inset: 0; border: 2px solid var(--accent);
+  opacity: calc(var(--pick) * 6 * (1 - var(--pick)));
+}
+
+/* Progress: the wall in miniature. One cell per channel, a gap between groups. */
+.w-matrix {
+  position: absolute; z-index: 5; left: var(--pad); bottom: 3.4svh;
+  display: flex; align-items: center; gap: clamp(14px, 1.7vw, 34px);
+  font: 400 var(--t-small)/1 M, monospace; letter-spacing: .1em;
+  transition: opacity .3s, visibility .3s;
+}
+.w-matrix[data-shown=false] { opacity: 0; visibility: hidden }
+.w-cells { display: flex; gap: 9px }
+.w-cells > div { display: flex; gap: 2px; padding-bottom: 5px; border-bottom: 1px solid #3a3a3f; transition: border-color .25s }
+.w-cells > div[data-on=true] { border-bottom-color: var(--accent) }
+.w-cells a { position: relative; width: clamp(9px, .92vw, 15px); height: 44px; display: grid; place-items: center }
+.w-cells a::before { content: ''; width: 100%; height: 15px; border-radius: 1.5px; background: #3b3b40; transition: background .18s, transform .2s }
+.w-cells a[data-past=true]::before { background: #cfcfd2 }
+.w-cells a[aria-current]::before { background: var(--accent); transform: scaleY(1.5); box-shadow: 0 0 12px #ff812f66 }
+.w-cells a:is(:hover, :focus-visible)::before { background: var(--accent) }
+.w-cells a span {
+  position: absolute; left: 0; bottom: 100%; padding: .5em .7em; border-radius: 4px;
+  color: #ececee; background: #1a1a1d; border: 1px solid #38383d;
+  opacity: 0; transition: opacity .15s; pointer-events: none; white-space: nowrap; font-size: .82em; text-transform: uppercase;
+}
+.w-cells a:is(:hover, :focus-visible) span { opacity: 1 }
+.w-readout { color: #dadadd; white-space: nowrap }
+.w-reel { display: inline-block; height: 1em; overflow: hidden; vertical-align: bottom; color: var(--accent) }
+.w-reel > span { display: block; transform: translateY(calc((1 - var(--ch)) * 1em)) }
+.w-reel i { display: block; height: 1em; font-style: normal }
+.cal-skip { display: flex; gap: 14px }
+.cal-skip a { padding: 0; height: 33px; width: 37px; border-radius: 7px; font-size: 16px }
+
+/* The wall. */
+.w-channels .w-copy {
+  top: auto; bottom: 4.4svh; transform: translateY(calc(var(--x) * -1.6 * var(--unit)));
+  width: calc(100% - var(--pad) * 2 - var(--handset) - 6vw);
+}
+.w-channels h2 { position: absolute; left: 0; bottom: calc(100% + 3svh); margin: 0; width: var(--copy) }
+.w-channels .cal-kicker { position: absolute; left: 0; bottom: calc(100% + 3svh + var(--t-title) * 1.25) }
+.w-pages { display: flex; gap: .5em; flex-wrap: wrap; font-size: var(--t-small) }
+.w-pages button {
+  display: flex; align-items: center; gap: .7em; min-height: 40px; padding: 0 1em;
+  border: 1px solid #2f2f34; border-radius: 8px; color: #cfcfd2; background: #111113; white-space: nowrap;
+  transition: color .16s, border-color .16s, background .16s;
+}
+.w-pages button span, .w-pages button small { font: 400 .82em/1 M, monospace; letter-spacing: .08em; color: var(--dim) }
+.w-pages button:hover { color: #fff; border-color: #55555b }
+.w-pages button[aria-selected=true] { color: var(--accent); border-color: #7a431f; background: #150e09; box-shadow: inset 0 2px 6px #000 }
+.w-pages button[aria-selected=true] span { color: var(--accent) }
+.w-tiles { --tile: min(34svh, 15.5vw * 2.17); display: flex; gap: clamp(8px, .9vw, 16px); margin-top: var(--s3); height: var(--tile) }
+.w-tile {
+  position: relative; flex: none; height: 100%; aspect-ratio: 603 / 1311; overflow: hidden;
+  border-radius: 9px; background: #050608; box-shadow: 0 0 0 1px #2c2c31;
+  transition: box-shadow .16s, translate .2s;
+  animation: w-tile .4s cubic-bezier(.2,.75,.3,1) backwards;
+}
+.w-tile:nth-child(2) { animation-delay: .04s } .w-tile:nth-child(3) { animation-delay: .08s }
+.w-tile:nth-child(4) { animation-delay: .12s } .w-tile:nth-child(5) { animation-delay: .16s } .w-tile:nth-child(6) { animation-delay: .2s }
+@keyframes w-tile { from { opacity: 0; translate: 0 10px } }
+.w-feed, .w-feed img { display: block; width: 100%; height: 100% }
+.w-feed img { object-fit: cover; opacity: .78; transition: opacity .2s }
+.w-osd {
+  position: absolute; inset: auto 0 0; padding: 2.2em .7em .65em;
+  font: 400 clamp(10px, calc(.78 * var(--unit)), 13px)/1.25 M, monospace; letter-spacing: .06em; text-transform: uppercase;
+  color: #f2f2f3; background: linear-gradient(transparent, #050608f2 55%);
+}
+.w-osd b { display: block; font-weight: 400; color: var(--accent); margin-bottom: .3em }
+.w-tile:is(:hover, :focus-visible) { box-shadow: 0 0 0 2px var(--accent), 0 10px 30px #000a; translate: 0 -4px }
+.w-tile:is(:hover, :focus-visible) img, .w-tile[aria-current] img { opacity: 1 }
+.w-tile[aria-current] { box-shadow: 0 0 0 1px var(--accent) }
+.cal .w-wall-count { margin-top: var(--s2); font: 400 var(--t-kicker)/1 M, monospace; letter-spacing: .1em; text-transform: uppercase; color: var(--dim) }
+.w-wall-count span { margin: 0 .6em }
+
+/* The same wall as a dialog, from the header. */
+.cal .w-index {
+  width: min(1180px, 94vw); max-width: none; max-height: 92svh; margin: auto; overflow: auto;
+  color: var(--chalk); background: none; border: 0;
+}
+.w-index::backdrop { background: #050506d9; backdrop-filter: blur(6px) }
+.w-index-panel {
+  padding: clamp(18px, 2.4vw, 36px);
+  border: 1px solid #444446; border-radius: 16px;
+  background: linear-gradient(145deg, #1c1c1f, #0e0e10 60%);
+  box-shadow: 0 1px 0 #fff2 inset, 0 0 0 3px #060607, 0 4px 0 1px #5a5a5d, 0 24px 60px #000c;
+}
+.w-index-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px }
+.w-close { width: 44px; height: 44px; display: grid; place-items: center; color: var(--accent); border-radius: 10px }
+.w-close:hover { background: #ffffff10 }
+.w-index .w-tiles { --tile: min(46svh, 16vw * 2.17, 420px) }
+.w-index-foot { display: flex; align-items: center; gap: 2em; margin-top: 22px; padding-top: 16px; border-top: 1px solid #ffffff20; font-size: 15px; color: #d8d8db }
+.w-index-foot a { display: inline-flex; align-items: center; gap: .5em; min-height: 44px }
+.w-index-foot a:hover { color: var(--accent) }
+.w-static { margin-left: auto; display: flex; gap: 1em; min-height: 44px; align-items: center }
+.w-static span { color: var(--accent) }
+.w-static[aria-pressed=false] span { color: #99999d }
+@media (prefers-reduced-motion: reduce) { .w-static { display: none } }
+
+/* Close. */
+.w-close-stop { }
+.cal footer {
+  position: absolute; z-index: 4; bottom: 4svh; left: var(--pad);
+  display: flex; align-items: center; gap: 2em; color: #ceced0; font-size: var(--t-small);
+}
+.cal footer span { color: #a7a7a9 }
+.cal footer a { display: inline-flex; align-items: center; gap: .4em; min-height: 44px }
+
+/* Reading mode: nothing is pinned and every stop is an in-flow section. It
+   is also what a visitor with reduced motion gets. */
+.cal[data-moving=false] .w-stop { min-height: 100svh; padding: calc(var(--ceil) + 6svh) var(--pad) 8svh; display: flex; flex-direction: column; justify-content: center; border-bottom: 1px solid #1b1b1e }
+.cal[data-moving=false] .w-copy { position: relative; left: auto; top: auto; bottom: auto; transform: none }
+.cal[data-moving=false] :is(.w-in, .w-line > span, .w-rule) { opacity: 1; transform: none }
+.cal[data-moving=false] .w-rig { position: absolute; left: var(--rig-x) }
+.cal[data-moving=false] .w-feature { display: grid; grid-template-columns: var(--copy) 1fr; align-items: center }
+.cal[data-moving=false] .w-feature .cal-phone { position: relative; left: auto; top: auto; justify-self: center }
+.cal[data-moving=false] .w-channels .w-copy { width: 100% }
+.cal[data-moving=false] .w-channels :is(h2, .cal-kicker) { position: static; width: auto }
+.cal[data-moving=false] .w-channels h2 { margin: var(--s3) 0 }
+.cal[data-moving=false] :is(.cal-explore, footer) { position: static; margin-top: var(--s5) }
+.cal[data-moving=false] *, .cal[data-moving=false] *::before { transition: none; animation: none }
+
+/* Short, wide screens. */
+@media (min-aspect-ratio: 2/1) {
+  .cal { --unit: min(1vw, 1.75svh, 19px); --rig: min(72svh, 40vw) }
+  .w-matrix, .cal .cal-explore { bottom: 1.6svh }
+}
+@media (max-width: 1100px) and (min-aspect-ratio: 1/1) {
+  .cal { --copy: 39vw; --handset: min(22vw, 31svh) }
+  .cal-header > a:not(.cal-logo) { display: none }
+}
+
+/* Phones and upright tablets. The camera moves to the top right, the title
+   sits beside it, the handset takes the middle and the copy goes under it. */
+@media (max-width: 760px), (max-aspect-ratio: 4/5) {
+  .cal {
+    --ceil: 54px;
+    --pad: 5.2vw;
+    --unit: min(2.5vw, 1.18svh);
+    --t-kicker: clamp(10px, 2.75vw, 14px);
+    --t-small: clamp(11px, 3vw, 15px);
+    --t-body: clamp(14px, min(3.9vw, 1.95svh), 20px);
+    --t-title: min(8.3vw, 4.5svh);
+    --t-display: min(7.9vw, 4.3svh);
+    --t-numeral: min(22vw, 11svh);
+    --copy: calc(100% - var(--pad) * 2);
+    --handset: min(47vw, 20.4svh);
+    --device-x: 50%;
+    --device-y: calc(var(--ceil) + (var(--view) - var(--ceil)) * .5);
+    --rig: min(50vw, 26svh);
+    --rig-x: calc(100% - var(--rig) * .44);
+  }
+  .cal-header { gap: 14px }
+  .cal-header > a:not(.cal-logo) { display: none }
+  .cal-header .w-open { margin-left: auto }
+  .cal .cal-logo { font-size: clamp(19px, 5.6vw, 28px); margin-right: 0 }
+  .cal[data-moving=true] .w-copy {
+    top: calc(var(--ceil) + 2.2svh); bottom: 9svh; width: var(--copy);
+    transform: none; display: flex; flex-direction: column;
+  }
+  .cal[data-moving=true] .w-copy > :is(h1, h2) { margin: 1.1svh 0 auto; max-width: 62vw }
+  .cal[data-moving=true] .w-copy > .cal-kicker { max-width: 60vw }
+  .w-rule { display: none }
+  .cal p { max-width: none }
+  .w-feature .w-body { min-height: 0 }
+  .w-body span:first-child { display: none }
+  .w-body span:last-child { display: inline }
+  .cal[data-moving=true] .cal-rocker { display: none }
+  .cal .cal-actions { margin-top: 1.8svh; gap: 4.5vw }
+  .cal .cal-key { font-size: clamp(13px, 3.7vw, 17px); padding: .74em 1.1em; gap: .7em; flex: 1 }
+  .cal .cal-explore { display: none }
+  .w-plate { bottom: calc(100% + .9svh) }
+  .w-numeral { margin: .6svh 0 -.6svh }
+  .w-group .w-copy { width: var(--copy) }
+  .w-group h2 { margin-bottom: .8svh }
+  .cal[data-moving=true] .w-group h2 { margin-bottom: auto }
+  .cal[data-moving=true] .w-group p { max-width: none; font-size: var(--t-small); margin-bottom: 1.2svh }
+  .cal[data-moving=true] .cal-enlarge { display: none }
+  .cal[data-moving=true] .w-lineup { display: grid; grid-template-columns: 1fr 1fr; column-gap: 5vw; margin-top: 0; border-top: 0 }
+  .w-lineup a { padding: .5em 0; gap: .7em }
+  .w-lineup b { min-width: 0 }
+  .w-matrix { left: var(--pad); right: var(--pad); bottom: 1.4svh; justify-content: space-between; gap: 3vw }
+  .w-cells { flex: 1; gap: 5px; min-width: 0 }
+  .w-cells > div { flex: 1 1 0; min-width: 0; padding-bottom: 4px }
+  .w-cells > div[data-on=true] { flex-grow: 5 }
+  .w-cells a { flex: 1; width: auto; min-width: 2px; height: 40px }
+  .w-cells > div:not([data-on=true]) a { pointer-events: none }
+  .w-cells a::before { height: 10px }
+  .w-cells a span { display: none }
+  .cal-skip { gap: 10px }
+  .cal-skip a { width: 34px; height: 32px }
+  /* On the wall the tiles need the room: the handset steps back. */
+  .cal[data-moving=true][data-kind=wall] .cal-phone[data-open=false] { opacity: 0; visibility: hidden }
+  .cal[data-moving=true] .cal-phone { transition: opacity .3s, visibility .3s }
+  .cal[data-moving=true] .w-channels .w-copy { top: calc(var(--ceil) + 2.2svh); bottom: 3svh; width: var(--copy) }
+  .w-channels :is(h2, .cal-kicker) { position: static; width: auto }
+  .cal[data-moving=true] .w-channels h2 { margin: 1.1svh 0 0; flex: none }
+  .cal[data-moving=true] .w-channels .w-copy > div:last-child { margin-top: auto }
+  .w-pages { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 calc(-1 * var(--pad)); padding: 2px var(--pad) }
+  .w-pages button { min-height: 44px }
+  .w-tiles { --tile: min(30svh, 29vw * 2.17); height: auto; flex-wrap: wrap; gap: 2.4vw }
+  .w-tile { height: var(--tile) }
+  .w-index .w-tiles { --tile: min(30svh, 26vw * 2.17) }
+  .w-index-foot { flex-wrap: wrap; gap: 1em 1.6em }
+  .cal footer { left: var(--pad); right: var(--pad); bottom: 1.6svh; justify-content: space-between; gap: 6px }
+  .cal[data-moving=true] .w-close .w-copy { bottom: 8svh }
+  .cal[data-moving=false] .w-feature { display: block }
+  .cal[data-moving=false] .w-feature .cal-phone { margin: 6svh auto 0; --handset: 62vw }
+  .cal[data-moving=false] .w-stop { padding-top: calc(var(--ceil) + 4svh) }
+  .cal[data-moving=false] .w-home, .cal[data-moving=false] .w-close { padding-top: calc(var(--ceil) + var(--rig) * .8) }
+}
+@media (max-height: 330px) {
+  .cal { --view: 430px; --handset: min(32vw, 162px); --unit: min(1vw, 7px) }
+}
+.cal .cal-audio[hidden] { display: none }
+.cal .cal-audio { top: calc((var(--ceil) - 42px) / 2); z-index: 21 }

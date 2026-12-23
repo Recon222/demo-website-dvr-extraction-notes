@@ -9,15 +9,21 @@ export function RecordingProvider({ clips, children }: { clips: Clips; children:
   return <Recordings.Provider value={clips}>{children}</Recordings.Provider>
 }
 
-type Props = { slug: string; expanded?: boolean; staticView?: boolean }
+type Props = { slug: string; expanded?: boolean; staticView?: boolean; loop?: boolean }
 
-/** Key only on the source. Changing the phone's geometry never replaces its decoder. */
-export function FeatureRecording({ slug, expanded = false, staticView = false }: Props) {
-  const src = useContext(Recordings)[slug]
-  return src ? <Clip key={src} src={src} expanded={expanded} staticView={staticView} /> : null
+/** Fetch the head of the next clip so the change of channel does not wait on the network. */
+export function NextRecording({ slug }: { slug?: string }) {
+  const src = useContext(Recordings)[slug ?? '']
+  return src ? <video key={src} src={src} muted playsInline preload="metadata" hidden aria-hidden="true" /> : null
 }
 
-function Clip({ src, expanded, staticView }: { src: string; expanded: boolean; staticView: boolean }) {
+/** Key only on the source. Changing the phone's geometry never replaces its decoder. */
+export function FeatureRecording({ slug, expanded = false, staticView = false, loop = false }: Props) {
+  const src = useContext(Recordings)[slug]
+  return src ? <Clip key={src} src={src} expanded={expanded} staticView={staticView} loop={loop} /> : null
+}
+
+function Clip({ src, expanded, staticView, loop }: { src: string; expanded: boolean; staticView: boolean; loop: boolean }) {
   const ref = useRef<HTMLVideoElement>(null)
   const [failed, setFailed] = useState(false)
   const [started, setStarted] = useState(false)
@@ -84,15 +90,15 @@ function Clip({ src, expanded, staticView }: { src: string; expanded: boolean; s
     aria-label={expanded ? 'Feature screen recording' : undefined}
     controls={expanded}
     data-static={staticView ? "" : undefined}
-    muted playsInline
-    preload={expanded ? 'metadata' : 'none'}
+    muted playsInline loop={loop}
+    preload={expanded ? 'metadata' : 'auto'}
     onError={() => setFailed(true)}
     onPlaying={() => setStarted(true)}
     onSeeked={() => setStarted(true)}
     style={{
       position: 'absolute', inset: 0, width: '100%', height: '100%', zIndex: 3,
       borderRadius: 'inherit', objectFit: 'contain', backgroundColor: started ? '#050709' : 'transparent',
-      opacity: expanded || started ? 1 : 0, pointerEvents: expanded ? 'auto' : 'none',
+      opacity: expanded || started ? 1 : 0, transition: 'opacity .35s ease-out', pointerEvents: expanded ? 'auto' : 'none',
     }}
   />
 }

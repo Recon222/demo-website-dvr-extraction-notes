@@ -21,6 +21,8 @@ export function Narration({ slug, expanded }: { slug: string; expanded: boolean 
   const [duration, setDuration] = useState(0)
   const playing = status === 'playing' || status === 'waiting'
   const key = slug as keyof typeof scripts
+  // Only features are narrated. On any other stop the control steps aside.
+  const silent = !(slug in scripts)
   const bars: number[] = (waves as Record<string, number[]>)[key] ?? []
   const screen = useCallback(() => dock.current?.closest('.cal')?.querySelector<HTMLVideoElement>(
     '[data-screen="' + slug + '"] video'
@@ -28,7 +30,7 @@ export function Narration({ slug, expanded }: { slug: string; expanded: boolean 
 
   const play = useCallback((restart: boolean) => {
     const audio = sound.current
-    if (!audio || document.hidden) return
+    if (!audio || document.hidden || silent) return
     const ticket = ++request.current
     const changed = audio.dataset.chapter !== slug || !!audio.error
     if (changed) {
@@ -48,7 +50,7 @@ export function Narration({ slug, expanded }: { slug: string; expanded: boolean 
     }).catch(() => {
       if (ticket === request.current) setStatus('retry')
     })
-  }, [slug, screen])
+  }, [slug, screen, silent])
 
   const pause = useCallback(() => {
     request.current++
@@ -128,7 +130,7 @@ export function Narration({ slug, expanded }: { slug: string; expanded: boolean 
   const label = playing ? 'Pause narration' : status === 'ended' ? 'Replay narration'
     : status === 'retry' ? 'Retry narration' : status === 'paused' ? 'Resume narration' : 'Listen to the walkthrough'
 
-  return <div className="cal-audio" ref={dock} data-expanded={expanded} data-status={status}
+  return <div className="cal-audio" ref={dock} data-expanded={expanded} data-status={status} hidden={silent}
     role="group" aria-label="Chapter narration">
     <audio ref={sound} preload="none"
       onDurationChange={e => {

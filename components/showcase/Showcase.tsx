@@ -1,11 +1,19 @@
 'use client'
 
-import { useEffect, useRef, useState, type MouseEvent } from 'react'
-import { catalog, chapters, number, stops } from './chapters'
-import { Phone } from './Phone'
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent } from 'react'
+import { padded, site, type Stop } from './catalog'
+import { number, screenPath, type Chapter } from './chapters'
+import { CameraRig } from './camera/CameraRig'
+import { NextRecording } from './FeatureRecording'
 import { Narration } from './Narration'
-import { useTrack } from './useTrack'
-import './calibrator.css'
+import { Phone, type Tile } from './Phone'
+import { useScrub } from './useScrub'
+import { Wall } from './Wall'
+import './phone.css'
+import './watch.css'
+
+const clamp = (n: number) => Math.max(0, Math.min(1, n))
+const order = (n: number) => ({ '--n': n }) as CSSProperties
 
 function Arrow({ direction = 'out' }: { direction?: 'down' | 'up' | 'out' | 'left' | 'right' }) {
   return <svg aria-hidden="true" className={'cal-arrow cal-' + direction} width="18" height="18" viewBox="0 0 20 20" fill="none">
@@ -13,187 +21,276 @@ function Arrow({ direction = 'out' }: { direction?: 'down' | 'up' | 'out' | 'lef
   </svg>
 }
 
-function Actions({ beta = false }: { beta?: boolean }) {
-  return <div className="cal-actions">
-    <a className="cal-key" data-hot={!beta} href="/demo">Try the demo <Arrow /></a>
-    <a className="cal-key" data-hot={beta} href="/beta">Join the beta</a>
+function Actions({ beta = false, onAttend }: { beta?: boolean; onAttend?: (point?: { x: number; y: number }) => void }) {
+  const attend = (event: { currentTarget: HTMLElement }) => {
+    const box = event.currentTarget.getBoundingClientRect()
+    onAttend?.({ x: box.left + box.width / 2, y: box.top + box.height / 2 })
+  }
+  const release = () => onAttend?.()
+  const watch = { onMouseEnter: attend, onFocus: attend, onMouseLeave: release, onBlur: release }
+  return <div className="cal-actions w-in" style={order(5)}>
+    <a className="cal-key" data-hot={!beta} href="/demo" {...watch}>Try the demo <Arrow /></a>
+    <a className="cal-key" data-hot={beta} href="/beta" {...watch}>Join the beta</a>
   </div>
 }
 
-function Instrument() {
-  return <>
-    <div className="cal-art" aria-hidden="true">
-      <div className="cal-plate">
-        <div className="cal-outer" />
-        <div className="cal-inner" />
-        <div className="cal-shine" />
-      </div>
-    </div>
-    <div className="cal-face" aria-hidden="true">
-      <div className="cal-label">DVR time</div>
-      <div data-reading=""><span>16:04:43</span></div>
-      <div className="cal-rule" />
-      <div className="cal-label">Actual time</div>
-      <div data-reading=""><span>16:02:43</span></div>
-    </div>
-  </>
+/** Each line rises out of its own mask, one after the other. */
+function Lines({ text, from = 1 }: { text: string; from?: number }) {
+  return <>{text.split('\n').map((line, i) =>
+    <span className="w-line" key={i} style={order(from + i)}><span>{line}</span></span>)}</>
 }
 
-export default function Showcase() {
-  const { root, active, motion, ready, go, still, setStill } = useTrack()
+/** The group opener nearest a stop: the one it is, the one it leads to, or the one it came from. */
+function opener(stops: readonly Stop[], at: number) {
+  for (const i of [at, at + 1, at - 1]) if (stops[i]?.kind === 'group') return i
+  return -1
+}
+
+export default function Showcase({ full = false }: { full?: boolean }) {
+  const catalog = full ? padded : site
+  const { stops, features, groups } = catalog
+  const ids = useMemo(() => stops.map(stop => stop.id), [stops])
+  const { root, active, motion, ready, go, still, setStill, subscribe } = useScrub(ids)
   const [selection, setSelection] = useState<Record<string, boolean>>({})
   const [expandedSlug, setExpandedSlug] = useState<string>()
+  const [preview, setPreview] = useState<string>()
+  const [attention, setAttention] = useState<{ x: number; y: number }>()
   const expanded = !!expandedSlug
-  const menu = useRef<HTMLDetailsElement>(null)
+  const index = useRef<HTMLDialogElement>(null)
   const end = stops.length - 1
-  const current = catalog[Math.min(Math.max(0, active - 1), catalog.length - 1)]
-  const tour = active > 1 && active < end
+  const stop = stops[active]
+  const bySlug = useMemo(() => Object.fromEntries(features.map(feature => [feature.slug, feature])), [features])
+
+  // The feature the visitor is on, or was last on: the wall and the matrix keep it marked.
+  let recent: Chapter | undefined
+  for (let i = active; i >= 0 && !recent; i--) {
+    const s = stops[i]
+    if (s.kind === 'feature') recent = s.chapter
+  }
+  const channel = recent ? features.indexOf(recent) + 1 : 0
+  const near = opener(stops, active)
+  const nearGroup = near >= 0 ? (stops[near] as Extract<Stop, { kind: 'group' }>).group : undefined
+  const tiles: Tile[] | undefined = nearGroup?.features.map(feature => ({
+    src: screenPath(feature.image ?? feature.slug), tag: 'CH ' + number(features.indexOf(feature) + 1),
+  }))
+
+  // What the handset shows at this stop.
+  const onScreen: Chapter | undefined = stop.kind === 'feature' ? stop.chapter
+    : stop.kind === 'group' ? stop.group.features[0]
+    : stop.kind === 'wall' ? bySlug[preview ?? ''] ?? recent
+    : undefined
+  const live = stop.kind === 'feature' || stop.kind === 'start' || stop.kind === 'close' || (stop.kind === 'wall' && !!preview)
+  const plate = stop.kind === 'feature' ? 'CH ' + number(stop.channel) + ' · ' + stop.chapter.label
+    : stop.kind === 'group' ? 'Multi-view · ' + stop.group.title
+    : stop.kind === 'wall' && onScreen ? 'CH ' + number(features.indexOf(onScreen) + 1) + ' · ' + onScreen.label
+    : undefined
+  const upNext = stops.slice(active + 1).find(s => s.kind === 'feature') as Extract<Stop, { kind: 'feature' }> | undefined
 
   useEffect(() => {
-    const dismiss = (event: Event) => {
-      const details = menu.current
-      if (details?.open && !details.contains(event.target as Node)) details.open = false
-    }
-    const navigate = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || expanded || event.target instanceof HTMLInputElement ||
-          event.altKey || event.metaKey || event.ctrlKey || event.shiftKey) return
-      const details = menu.current
-      if (details?.open) {
-        if (event.key === 'Escape') {
-          details.open = false
-          details.querySelector('summary')?.focus()
-        }
-        return
+    const stage = root.current?.querySelector<HTMLElement>('[data-stage]')
+    if (!stage || !motion) return
+    return subscribe(({ position }) => {
+      // The multi-view on the handset: it fades in on the way to an opener,
+      // then its first tile grows to full screen on the way to the feature.
+      const k = opener(stops, Math.round(position))
+      const x = k < 0 ? -1 : position - k
+      const grid = k < 0 ? 0 : clamp((x + 0.5) / 0.3) * (1 - clamp((x - 0.86) / 0.12))
+      stage.style.setProperty('--grid', grid.toFixed(3))
+      stage.style.setProperty('--pick', (k < 0 ? 0 : clamp((x - 0.12) / 0.7)).toFixed(3))
+      // The channel counter rolls with the scroll.
+      const i = Math.floor(position)
+      const count = (n: number) => {
+        const s = stops[Math.min(end, n)]
+        return s.kind === 'feature' ? s.channel : s.kind === 'group' ? features.indexOf(s.group.features[0]) + 1 : s.kind === 'start' ? 1 : features.length
       }
+      stage.style.setProperty('--ch', (count(i) + (count(i + 1) - count(i)) * (position - i)).toFixed(3))
+    })
+  }, [root, motion, subscribe, stops, features, end])
+
+  useEffect(() => {
+    const navigate = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || expanded || index.current?.open || event.target instanceof HTMLInputElement ||
+          event.altKey || event.metaKey || event.ctrlKey || event.shiftKey) return
       if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
       event.preventDefault()
       go(Math.min(end, Math.max(0, active + (event.key === 'ArrowLeft' ? -1 : 1))))
     }
-    document.addEventListener('click', dismiss)
-    document.addEventListener('focusin', dismiss)
     window.addEventListener('keydown', navigate)
-    return () => {
-      document.removeEventListener('click', dismiss)
-      document.removeEventListener('focusin', dismiss)
-      window.removeEventListener('keydown', navigate)
-    }
+    return () => window.removeEventListener('keydown', navigate)
   }, [active, go, end, expanded])
 
-  function jump(index: number) {
+  function jump(to: number) {
     return (event: MouseEvent<HTMLAnchorElement>) => {
       if (event.button || event.altKey || event.metaKey || event.ctrlKey || event.shiftKey) return
       event.preventDefault()
-      const details = menu.current
-      if (details?.open) {
-        details.open = false
-        details.querySelector('summary')?.focus()
-      }
-      go(index)
+      go(to)
     }
   }
+  const pick = (slug: string) => {
+    index.current?.close()
+    setPreview(undefined)
+    setAttention(undefined)
+    go(catalog.at[slug])
+  }
 
-  const anchor = (i: number) => motion ? {} : { id: stops[i], 'data-mark': '' }
+  const anchor = (i: number) => motion ? { 'data-stop': '' } : { id: stops[i].id, 'data-mark': '', 'data-stop': '' }
+  const hidden = (i: number) => expanded || (motion && active !== i)
+  const expandedLabel = expandedSlug ? bySlug[expandedSlug]?.label ?? 'App walkthrough' : undefined
 
-  return <main ref={root} className="cal" data-moving={motion} data-ready={ready} data-expanded={expandedSlug} data-active={active} data-ended={active === end}>
-    <header className="cal-header" inert={expanded}>
+  return <main ref={root} className="cal w" data-moving={motion} data-ready={ready} data-expanded={expandedSlug}
+    data-active={active} data-kind={stop.kind} data-ended={active === end}>
+    <header className="cal-header w-header" inert={expanded}>
       <a className="cal-logo" href="#start" onClick={jump(0)} aria-label="DVREN home">
         <img src="/showcase/icon.webp" width={40} height={40} alt="" />DVREN
       </a>
-      <details className="cal-menu" ref={menu}>
-        <summary>Features <span aria-hidden="true" /></summary>
-        <nav className="cal-directory" aria-label="Jump to a feature">
-          <div className="cal-kicker">Feature index</div>
-          {chapters.map((chapter, i) =>
-            <a key={chapter.slug} href={'#' + chapter.slug} onClick={jump(i + 2)} aria-current={active === i + 2 ? 'step' : undefined}>
-              <span>{number(i + 1)}</span> {chapter.label} <Arrow direction="right" />
-            </a>)}
-          <div className="cal-menu-links"><a href="/demo">Live demo <Arrow /></a><a href="/beta">Join the beta <Arrow /></a></div>
-          {ready && <button type="button" className="cal-static" onClick={() => {
-            if (menu.current) menu.current.open = false
-            history.replaceState(null, '', '#' + stops[active])
-            setStill(!still)
-          }} aria-pressed={still}>Static view <span>{still ? 'On' : 'Off'}</span></button>}
-        </nav>
-      </details>
+      <button type="button" className="w-open" aria-haspopup="dialog" onClick={() => index.current?.showModal()}>
+        <span className="w-grid-icon" aria-hidden="true"><i /><i /><i /><i /></span>Channels
+      </button>
       <a href="/demo">Live demo</a>
       <a href="/beta">Join the beta <Arrow /></a>
     </header>
 
+    <dialog className="w-index" ref={index} aria-label="All channels"
+      onClick={event => { if (event.target === event.currentTarget) event.currentTarget.close() }}>
+      <div className="w-index-panel">
+        <div className="w-index-head">
+          <div className="cal-kicker">All channels</div>
+          <button type="button" className="w-close" onClick={() => index.current?.close()} aria-label="Close channels">
+            <svg aria-hidden="true" width="19" height="19" viewBox="0 0 20 20" fill="none">
+              <path d="M4 4l12 12M16 4 4 16" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+            </svg>
+          </button>
+        </div>
+        <Wall catalog={catalog} current={recent?.slug} onPick={pick} />
+        <div className="w-index-foot">
+          <a href="/demo">Live demo <Arrow /></a><a href="/beta">Join the beta <Arrow /></a>
+          {ready && <button type="button" className="w-static" aria-pressed={still} onClick={() => {
+            index.current?.close()
+            history.replaceState(null, '', '#' + stop.id)
+            setStill(!still)
+          }}>Static view <span>{still ? 'On' : 'Off'}</span></button>}
+        </div>
+      </div>
+    </dialog>
+
     <div className="cal-stage" data-stage="" role={expanded ? 'dialog' : undefined}
       aria-modal={expanded || undefined}
-      aria-label={expanded ? 'Enlarged DVREN screen · ' + catalog.find(c => c.slug === expandedSlug)?.label : undefined}>
-      <Instrument />
-      <section className="cal-home" {...anchor(0)} inert={expanded || (motion && active !== 0)}>
-        <div className="cal-lead">
-          <div className="cal-kicker">DVR Extraction Notes <span>/</span> iOS</div>
-          <h1>DVR Extractions<br />From Request<br />to Report</h1>
-          <p>Document each camera, check the DVR clock and build your report on site.</p>
-          <Actions />
-        </div>
-        <a className="cal-explore" href="#calibration" onClick={jump(1)}><Arrow direction="down" /> Explore the app</a>
-      </section>
+      aria-label={expanded ? 'Enlarged DVREN screen · ' + expandedLabel : undefined}>
+      <div className="w-ceiling" aria-hidden="true"><i /></div>
+      <CameraRig stops={stops} active={active} subscribe={subscribe} attention={attention} />
 
-      {catalog.map((chapter, i) => {
-        const step = i + 1
-        const second = !!selection[chapter.slug]
-        const content = second ? chapter.detail : chapter
-        const visible = active === step || (active === 0 && i === 0) || (active === end && step === end - 1)
-        return <section key={chapter.slug} className="cal-feature" data-selected={visible}
-          data-preview={i === 0} {...anchor(step)}
-          aria-labelledby={'title-' + chapter.slug} inert={motion ? active !== step : expanded && expandedSlug !== chapter.slug}>
-          {!motion && i === 1 && <span id="features" className="cal-alias" />}
-          <div className="cal-kicker" inert={expanded}>{i ? number(i) : 'Preview'} <span>/</span> {chapter.label}</div>
-          <div className="cal-prose" inert={expanded}>
-            <h2 id={'title-' + chapter.slug}>{chapter.title}</h2>
-            <p key={Number(second)}><span>{content.copy}</span><span>{content.short}</span></p>
-            {step === end - 1 && <a className="cal-policy" href="/privacy">Privacy policy <Arrow /></a>}
+      {stops.map((item, i) => {
+        if (item.kind === 'start') return <section key={item.id} className="w-stop w-home" {...anchor(i)} inert={hidden(i)}>
+          <div className="w-copy">
+            <div className="cal-kicker w-in" style={order(0)}>DVR Extraction Notes <span>/</span> iOS</div>
+            <h1 data-aim=""><Lines text={'DVR Extractions\nFrom Request\nto Report'} /></h1>
+            <p className="w-in" style={order(4)}>Document each camera, check the DVR clock and build your report on site.</p>
+            <Actions onAttend={setAttention} />
           </div>
-          <div className="cal-rocker" inert={expanded} role="group" aria-label={chapter.label + ' views'}>
-            {chapter.keys.map((text, n) =>
-              <button type="button" key={text} aria-pressed={n === Number(second)}
-                onClick={() => setSelection(s => ({ ...s, [chapter.slug]: n === 1 }))}>{text}</button>
-            )}
+          <a className="cal-explore w-in" style={order(6)} href={'#' + stops[1].id} onClick={jump(1)}><Arrow direction="down" /> Start the tour</a>
+        </section>
+
+        if (item.kind === 'group') return <section key={item.id} className="w-stop w-group" {...anchor(i)}
+          aria-labelledby={'title-' + item.id} inert={hidden(i)}>
+          {!motion && item.index === 0 && <span id="features" className="cal-alias" />}
+          <div className="w-copy">
+            <div className="cal-kicker w-in" style={order(0)}>Group {number(item.index + 1)} <span>/</span> {number(groups.length)}</div>
+            <div className="w-numeral" aria-hidden="true"><Lines text={number(item.index + 1)} from={0} /></div>
+            <h2 id={'title-' + item.id} data-aim=""><Lines text={item.group.title} /></h2>
+            <p className="w-in" style={order(3)}>{item.group.line}</p>
+            <ol className="w-lineup w-in" style={order(4)}>
+              {item.group.features.map(feature =>
+                <li key={feature.slug}><a href={'#' + feature.slug} onClick={jump(catalog.at[feature.slug])}>
+                  <b>CH {number(features.indexOf(feature) + 1)}</b>{feature.label}</a></li>)}
+            </ol>
           </div>
-          {!motion && <Phone chapter={chapter} second={second} live={expanded ? expandedSlug === chapter.slug : active === step}
-            expanded={expandedSlug === chapter.slug} onExpand={setExpandedSlug} />}
-          {i === 0 && <a className="cal-explore" inert={expanded} href="#cases-locations" onClick={jump(2)}><Arrow direction="down" />Start feature tour</a>}
+        </section>
+
+        if (item.kind === 'feature') {
+          const { chapter } = item
+          const second = !!selection[chapter.slug]
+          const content = second ? chapter.detail : chapter
+          const last = stops[i + 1].kind === 'wall'
+          return <section key={item.id} className="w-stop w-feature" data-first={item.first} {...anchor(i)}
+            aria-labelledby={'title-' + chapter.slug} inert={motion ? active !== i : expanded && expandedSlug !== chapter.slug}>
+            <div className="w-copy">
+              <div className="cal-kicker w-in" style={order(0)} inert={expanded}>
+                CH {number(item.channel)} <span>/</span> {chapter.label}
+              </div>
+              <i className="w-rule" aria-hidden="true" />
+              <h2 id={'title-' + chapter.slug} data-aim="" inert={expanded}><Lines text={chapter.title} /></h2>
+              <p className="w-body w-in" style={order(3)} key={Number(second)} inert={expanded}>
+                <span>{content.copy}</span><span>{content.short}</span>
+              </p>
+              {last && chapter.slug === 'on-device' && <a className="cal-policy w-in" style={order(4)} href="/privacy">Privacy policy <Arrow /></a>}
+              <div className="cal-rocker w-in" style={order(4)} inert={expanded} role="group" aria-label={chapter.label + ' views'}>
+                {chapter.keys.map((text, n) =>
+                  <button type="button" key={text} aria-pressed={n === Number(second)}
+                    onClick={() => setSelection(s => ({ ...s, [chapter.slug]: n === 1 }))}>{text}</button>)}
+              </div>
+            </div>
+            {!motion && <Phone chapter={chapter} second={second} live={expanded ? expandedSlug === chapter.slug : active === i}
+              expanded={expandedSlug === chapter.slug} onExpand={setExpandedSlug} />}
+          </section>
+        }
+
+        if (item.kind === 'wall') return <section key={item.id} className="w-stop w-channels" {...anchor(i)}
+          aria-labelledby="title-channels" inert={hidden(i)}>
+          <div className="w-copy">
+            <div className="cal-kicker w-in" style={order(0)}>All channels <span>/</span> {number(features.length)}</div>
+            <h2 id="title-channels"><Lines text="Every channel." /></h2>
+            <div className="w-in" style={order(2)}>
+              <Wall catalog={catalog} current={recent?.slug} onPick={pick}
+                onPreview={motion ? setPreview : undefined} onAttend={motion ? setAttention : undefined} />
+            </div>
+          </div>
+        </section>
+
+        return <section key={item.id} className="w-stop w-close" {...anchor(i)} inert={hidden(i)}>
+          <div className="w-copy">
+            <div className="cal-kicker w-in" style={order(0)}>DVR Extraction Notes <span>/</span> iOS</div>
+            <h2 data-aim=""><Lines text={'Your next\nextraction.'} /></h2>
+            <p className="w-in" style={order(4)}>Try a case in the live demo or join the beta to use DVREN on your iPhone.</p>
+            <Actions beta onAttend={setAttention} />
+          </div>
+          <footer className="w-in" style={order(6)}><span>FVA Development</span><a href="/privacy">Privacy</a><a href="/roadmap">Roadmap</a>
+            <a href="#start" onClick={jump(0)}>Back to top <Arrow direction="up" /></a></footer>
         </section>
       })}
 
-      {motion && <Phone chapter={current} second={active > 0 && !!selection[current.slug]}
-        live={active !== 0 && active !== end} expanded={expanded} onExpand={setExpandedSlug}
-        slot={Math.max(0, active - 1)} />}
+      {motion && <Phone chapter={onScreen} second={stop.kind === 'feature' && !!selection[stop.chapter.slug]}
+        live={live} expanded={expanded} onExpand={setExpandedSlug}
+        slot={stop.kind === 'feature' ? stop.channel : 0} plate={plate} tiles={tiles} />}
+      {motion && <NextRecording slug={upNext?.chapter.slug} />}
 
-      <Narration slug={expandedSlug ?? stops[active]} expanded={expanded} />
+      <Narration slug={expandedSlug && bySlug[expandedSlug] ? expandedSlug : stop.kind === 'feature' ? stop.id : ''} expanded={expanded} />
 
-      {motion && tour && <nav className="cal-ruler" inert={expanded} aria-label="Tour progress">
-        <div className="cal-ticks">
-          {chapters.map((chapter, i) => <a key={chapter.slug} href={'#' + chapter.slug} onClick={jump(i + 2)}
-            aria-label={'Go to ' + chapter.label} aria-current={active === i + 2 ? 'step' : undefined}
-            data-past={active > i + 2}><span>{chapter.label}</span></a>)}
+      {motion && <nav className="w-matrix" inert={expanded} aria-label="Tour progress" data-shown={stop.kind === 'feature' || stop.kind === 'group'}>
+        <div className="w-cells">
+          {groups.map(group => <div key={group.id} data-on={group === (stop.kind === 'group' ? stop.group : stop.kind === 'feature' ? stop.group : undefined)}>
+            {group.features.map(feature => {
+              const n = features.indexOf(feature) + 1
+              return <a key={feature.slug} href={'#' + feature.slug} onClick={jump(catalog.at[feature.slug])}
+                aria-label={'Go to channel ' + n + ', ' + feature.label}
+                aria-current={stop.kind === 'feature' && stop.chapter === feature ? 'step' : undefined}
+                data-past={catalog.at[feature.slug] < active}><span>CH {number(n)} · {feature.label}</span></a>
+            })}
+          </div>)}
         </div>
-        <span aria-live="polite">{number(active - 1)} / {number(chapters.length)}<span className="cal-reader"> {current.label}</span></span>
+        <span className="w-readout" aria-live="polite">
+          <span aria-hidden="true">CH <span className="w-reel"><span>{features.map((_, n) => <i key={n}>{number(n + 1)}</i>)}</span></span> / {number(features.length)}</span>
+          <span className="cal-reader">{stop.kind === 'feature' ? 'Channel ' + stop.channel + ' of ' + features.length + ', ' + stop.chapter.label : stop.kind === 'group' ? 'Group ' + stop.group.title : ''}</span>
+        </span>
         <div className="cal-skip">
-          <a href={'#' + stops[active - 1]} onClick={jump(active - 1)} aria-label="Previous chapter"><Arrow direction="left" /></a>
-          <a href={'#' + stops[active + 1]} onClick={jump(active + 1)} aria-label="Next chapter"><Arrow direction="right" /></a>
+          <a href={'#' + stops[Math.max(0, active - 1)].id} onClick={jump(Math.max(0, active - 1))} aria-label="Previous stop"><Arrow direction="left" /></a>
+          <a href={'#' + stops[Math.min(end, active + 1)].id} onClick={jump(Math.min(end, active + 1))} aria-label="Next stop"><Arrow direction="right" /></a>
         </div>
       </nav>}
-
-      <section className="cal-close" {...anchor(end)} inert={expanded || (motion && active !== end)}>
-        <div className="cal-lead">
-          <div className="cal-kicker">DVR Extraction Notes <span>/</span> iOS</div>
-          <h2>Your next<br />extraction.</h2>
-          <p>Try a case in the live demo or join the beta to use DVREN on your iPhone.</p>
-          <Actions beta />
-        </div>
-        <a href="/demo" className="cal-power" aria-label="Launch live demo">
-          <span className="cal-mark" aria-hidden="true"><i /><i /><i /></span>Live demo <Arrow />
-        </a>
-        <footer><span>FVA Development</span><a href="/privacy">Privacy</a><a href="/roadmap">Roadmap</a>
-          <a href="#start" onClick={jump(0)}>Back to top <Arrow direction="up" /></a></footer>
-      </section>
     </div>
 
-    {motion && <div aria-hidden="true" className="cal-markers">{stops.map(stop => <div id={stop} key={stop} data-mark="">{stop === chapters[0].slug && <span id="features" className="cal-alias" />}</div>)}</div>}
+    {motion && <div aria-hidden="true" className="cal-markers">{stops.map((item, i) =>
+      <div id={item.id} key={item.id} data-mark="" data-kind={item.kind} data-next={stops[i + 1]?.kind}>
+        {i === 1 && <span id="features" className="cal-alias" />}
+      </div>)}</div>}
   </main>
 }

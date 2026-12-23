@@ -1,15 +1,25 @@
-import { useCallback, useLayoutEffect, useRef, useState } from 'react'
-import { preview, screenPath, type Chapter } from './chapters'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { screenPath, type Chapter } from './chapters'
 import { FeatureRecording } from './FeatureRecording'
 
+/** One tile of the multi-view a group opener shows on the handset. */
+export type Tile = { src: string; tag: string }
+
 type PhoneProps = {
-  chapter: Chapter
+  /** The feature on screen. Without one the handset plays the app walkthrough. */
+  chapter?: Chapter
   second: boolean
   live: boolean
   slot?: number
   expanded: boolean
   onExpand: (slug?: string) => void
+  /** Channel plate printed above the handset once the camera is on it. */
+  plate?: string
+  /** Channels of the group opener nearest the picture, first one picked. */
+  tiles?: Tile[]
 }
+
+const WALKTHROUGH = 'walkthrough'
 
 function pose(from: DOMRect, to: DOMRect) {
   return `translate3d(${from.left - to.left}px,${from.top - to.top}px,0) scale(${from.width / to.width})`
@@ -20,11 +30,20 @@ function pose(from: DOMRect, to: DOMRect) {
  * fixed while enlarged. Moving the frame, rather than moving a video into a
  * second tree, preserves both the decoder and the user's playback position.
  */
-export function Phone({ chapter, second, live, slot, expanded, onExpand }: PhoneProps) {
-  const normal = chapter.image ?? (chapter === preview ? 'time-calibration' : chapter.slug)
-  const image = second ? chapter.detail.image : normal
-  const recording = !second && chapter !== preview && (live || expanded)
+export function Phone({ chapter, second, live, slot, expanded, onExpand, plate, tiles }: PhoneProps) {
+  const slug = chapter?.slug ?? WALKTHROUGH
+  const label = chapter?.label ?? 'App walkthrough'
+  const normal = chapter ? chapter.image ?? chapter.slug : WALKTHROUGH
+  const image = chapter && second ? chapter.detail.image : normal
+  const recording = !second && (live || expanded)
   const src = screenPath(image)
+  const alt = chapter ? (second ? chapter.detail.alt : chapter.alt) : 'DVREN on an iPhone, moving from the case list through a visit to the report.'
+  // The outgoing screen stays under the incoming one while it fades in.
+  const [under, setUnder] = useState(src)
+  useEffect(() => {
+    const timer = setTimeout(() => setUnder(src), 420)
+    return () => clearTimeout(timer)
+  }, [src])
   const staticView = slot === undefined
   const [detail, setDetail] = useState(false)
   const [closing, setClosing] = useState(false)
@@ -104,6 +123,7 @@ export function Phone({ chapter, second, live, slot, expanded, onExpand }: Phone
 
   return <div ref={outer} className="cal-phone" data-phone="" data-pose={slot ? slot % 4 : 0}
     data-open={expanded} data-detail={detail} data-closing={closing}>
+    {plate && !expanded && <div className="w-plate" aria-hidden="true"><i />{plate}</div>}
     <div className="cal-lens">
       {expanded && <div className="cal-tools">
         <button type="button" ref={dismiss} className="cal-dismiss" aria-label="Close enlarged screen"
@@ -125,9 +145,9 @@ export function Phone({ chapter, second, live, slot, expanded, onExpand }: Phone
         </button>
       </div>}
       {expanded && !detail && <div className="cal-caption">
-        <div className="cal-kicker">{chapter.label}</div>
-        <strong>{chapter.keys[Number(second)]}</strong>
-        <p>{(second ? chapter.detail : chapter).short}</p>
+        <div className="cal-kicker">{label}</div>
+        <strong>{chapter ? chapter.keys[Number(second)] : 'From request to report'}</strong>
+        <p>{chapter ? (second ? chapter.detail : chapter).short : 'One visit, start to finish, as it looks in the app.'}</p>
       </div>}
       <div className="cal-pan" ref={pan} tabIndex={detail ? 0 : undefined}
         aria-label={detail ? 'Scroll enlarged screen' : undefined}
@@ -142,20 +162,25 @@ export function Phone({ chapter, second, live, slot, expanded, onExpand }: Phone
                 <i className="cal-down-key" /><i className="cal-power-key" />
               </i>
               <div className="cal-bezel">
-                <div className="cal-display" data-screen={chapter.slug}>
-                  <img key={src} src={src} data-zoom={second && image === normal && !expanded}
-                    alt={second ? chapter.detail.alt : chapter.alt} width={603} height={1311}
+                <div className="cal-display" data-screen={slug}>
+                  {under !== src && <img key={under} src={under} alt="" width={603} height={1311} draggable={false} />}
+                  <img key={src} className="w-screen" src={src} data-zoom={second && image === normal && !expanded}
+                    alt={alt} width={603} height={1311}
                     loading={staticView ? 'lazy' : 'eager'} draggable={false} />
-                  {recording && <FeatureRecording slug={chapter.slug} expanded={expanded} staticView={staticView} />}
+                  {recording && <FeatureRecording slug={slug} expanded={expanded} staticView={staticView} loop={!chapter} />}
+                  {tiles && !expanded && <div className="w-multi" data-count={tiles.length > 4 ? 9 : 4} aria-hidden="true">
+                    {tiles.map(tile => <span key={tile.tag}><img src={tile.src} alt="" loading="lazy" draggable={false} /><b>{tile.tag}</b></span>)}
+                    {Array.from({ length: (tiles.length > 4 ? 9 : 4) - tiles.length }, (_, n) => <span key={n} className="w-idle"><b>No signal</b></span>)}
+                  </div>}
                 </div>
               </div>
             </div>
           </div>
-          <a className="cal-trigger" href={src} aria-label={'Enlarge ' + chapter.label + ' screen'} ref={trigger}
+          <a className="cal-trigger" href={src} aria-label={'Enlarge ' + label + ' screen'} ref={trigger}
             aria-haspopup="dialog" hidden={expanded} inert={!live && !staticView} onClick={event => {
               event.preventDefault()
               source.current = frame.current!.getBoundingClientRect()
-              onExpand(chapter.slug)
+              onExpand(slug)
             }}>
             <span className="cal-enlarge"><span>Tap to enlarge</span><span>Enlarge screen</span>
               <svg aria-hidden="true" width="15" height="15" viewBox="0 0 18 18" fill="none">

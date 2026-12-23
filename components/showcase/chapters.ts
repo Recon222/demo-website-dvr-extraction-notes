@@ -1,4 +1,4 @@
-/** Ordered to match the app’s feature catalog. Each rocker has a second view. */
+/** The app's features in the order of the job. Each rocker has a second view. */
 export type Chapter = {
   slug: string
   label: string
@@ -9,22 +9,6 @@ export type Chapter = {
   alt: string
   keys: [string, string]
   detail: { image: string; alt: string; copy: string; short: string }
-}
-
-export const preview: Chapter = {
-  slug: 'calibration',
-  label: 'Time offset',
-  title: 'Two minutes\nahead.',
-  copy: 'Photograph the DVR clock. Check the time DVREN read, then see which part of the recording covers your request.',
-  short: 'Capture the DVR clock and check which time range to request.',
-  alt: 'The DVR reads 16:04:43. Actual time is 16:02:43. The DVR is two minutes ahead.',
-  keys: ['Time difference', 'Adjusted ranges'],
-  detail: {
-    image: 'adjusted-ranges',
-    alt: 'Requested time 02:00 to 02:30. Adjusted DVR time 02:02 to 02:32.',
-    copy: 'The request covers 02:00 to 02:30. On this DVR, that same stretch of footage starts at 02:02 and ends at 02:32.',
-    short: 'For a 02:00 to 02:30 request, look for 02:02 to 02:32 on this DVR.',
-  },
 }
 
 export const chapters: Chapter[] = [
@@ -90,15 +74,19 @@ export const chapters: Chapter[] = [
     },
   },
   {
-    ...preview,
     slug: 'time-calibration',
+    label: 'Time offset',
     title: 'Find the right\nfootage.',
-    detail: {
-      ...preview.detail,
-      copy: 'The request covers 02:00 to 02:30. DVREN adds the two-minute offset to both ends. On the DVR, look for 02:02 to 02:32.',
-    },
     copy: 'DVREN checks your phone against a time server as you capture the DVR clock. Here, the recording runs two minutes fast.',
     short: 'DVREN checks the phone against a time server. This DVR runs two minutes fast.',
+    alt: 'The DVR reads 16:04:43. Actual time is 16:02:43. The DVR is two minutes ahead.',
+    keys: ['Time difference', 'Adjusted ranges'],
+    detail: {
+      image: 'adjusted-ranges',
+      alt: 'Requested time 02:00 to 02:30. Adjusted DVR time 02:02 to 02:32.',
+      copy: 'The request covers 02:00 to 02:30. DVREN adds the two-minute offset to both ends. On the DVR, look for 02:02 to 02:32.',
+      short: 'For a 02:00 to 02:30 request, look for 02:02 to 02:32 on this DVR.',
+    },
   },
   {
     slug: 'evidence-capture',
@@ -192,7 +180,5 @@ export const chapters: Chapter[] = [
   },
 ]
 
-export const stops = ['start', preview.slug, ...chapters.map(chapter => chapter.slug), 'try-dvren']
-export const catalog = [preview, ...chapters]
 export const number = (value: number) => String(value).padStart(2, '0')
 export const screenPath = (slug: string) => '/showcase/screens/' + slug + '.webp'
