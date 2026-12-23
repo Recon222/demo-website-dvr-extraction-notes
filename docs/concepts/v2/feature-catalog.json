@@ -1,0 +1,695 @@
+{
+  "generatedFrom": "d328dacc0d58fab62786dd97f9aab706a31bbe52",
+  "groups": [
+    {
+      "slug": "request",
+      "label": "The request",
+      "blurb": "See what is waiting, open the case and bring the request in.",
+      "features": [
+        {
+          "slug": "dashboard",
+          "label": "Dashboard",
+          "title": "The open\nworkload.",
+          "copy": "DVREN opens on your open cases. See how many locations are In Queue, Working or Complete, and which queued sites are closest to being recorded over.",
+          "short": "See every open location, its status and which sites are running out of time.",
+          "keys": ["Retention", "Queue"],
+          "detail": {
+            "copy": "Switch to Queue to see how many days each request has waited, with the three oldest called out. Tap one to open that location.",
+            "short": "Switch to Queue to see how long each request has waited."
+          },
+          "status": "shipped",
+          "siteStatus": "new",
+          "screens": [
+            "/(tabs)/home (Retention view)",
+            "/(tabs)/home (Queue view)",
+            "/(tabs)/home (Locations view, one location's details open)",
+            "/(tabs)/home (Case Details panel)"
+          ],
+          "evidence": [
+            "app/(tabs)/home.tsx",
+            "src/features/case-management/dashboard/components/Dashboard.tsx",
+            "src/features/case-management/dashboard/components/RetentionPlot.tsx",
+            "src/features/case-management/dashboard/components/QueueAgePlot.tsx",
+            "src/features/case-management/dashboard/components/QueueSpotlight.tsx",
+            "src/features/case-management/dashboard/components/LocationDetails.tsx",
+            "src/features/case-management/dashboard/hooks/useDashboardData.ts"
+          ]
+        },
+        {
+          "slug": "cases-locations",
+          "label": "Cases & locations",
+          "title": "One case.\nMany sites.",
+          "copy": "Start with the occurrence number. Add a location for each address and keep its contacts, notes and recordings together.",
+          "short": "File the contacts, notes and recordings for each address under one case.",
+          "keys": ["Case list", "Location actions"],
+          "detail": {
+            "copy": "Press and hold a location to duplicate it, copy its request to a new address or mark it complete. Each location shows as In Queue, Working or Complete.",
+            "short": "Press and hold a location to duplicate it or mark it complete."
+          },
+          "status": "shipped",
+          "siteStatus": "changed",
+          "screens": [
+            "/(tabs)/cases",
+            "/(tabs)/cases > New Case sheet",
+            "/(tabs)/cases > Add Location sheet",
+            "/(tabs)/cases > location long-press sheet (Duplicate Location)"
+          ],
+          "evidence": [
+            "app/(tabs)/cases.tsx",
+            "src/features/case-management/components/CaseCard.tsx",
+            "src/features/case-management/components/NewCaseModal.tsx",
+            "src/features/case-management/components/NewLocationModal.tsx",
+            "src/features/case-management/components/DuplicateLocationModal.tsx",
+            "src/features/case-management/services/duplicate-location-service.ts",
+            "src/features/case-management/utils/location-status-label.ts"
+          ]
+        },
+        {
+          "slug": "import",
+          "label": "Request import",
+          "title": "Skip the\nretyping.",
+          "copy": "Pick the request PDF from your files or paste the text of the email. DVREN reads the requester, the address, the DVR details and the time ranges on your phone.",
+          "short": "Pick a request PDF or paste the email, and DVREN reads it on your phone.",
+          "keys": ["Import request", "Import result"],
+          "detail": {
+            "copy": "The import adds a location to the case you chose and shows what it found. Open the location and correct any field in the wizard.",
+            "short": "Check what the import found, then correct it in the wizard."
+          },
+          "status": "shipped",
+          "siteStatus": "changed",
+          "screens": [
+            "/(tabs)/cases > Import (on a case card) > Import Recovery Request sheet",
+            "Import Recovery Request sheet > Paste Text > Paste Request Text",
+            "import progress terminal",
+            "Import Complete result",
+            "/(form)/submission"
+          ],
+          "evidence": [
+            "app/(tabs)/cases.tsx",
+            "src/features/import/json-import/components/ImportPickerModal.tsx",
+            "src/features/import/json-import/components/ImportFlowModal.tsx",
+            "src/features/import/json-import/components/ImportResultBody.tsx",
+            "src/features/import/pdf-import/components/ImportTerminalProgress.tsx",
+            "src/features/import/pdf-import/services/pdf-import-orchestrator.ts",
+            "src/features/import/pdf-import/services/providers/apple-foundation-provider.ts",
+            "src/features/import/services/persist-mapped-import.ts"
+          ]
+        },
+        {
+          "slug": "map",
+          "label": "Case map",
+          "title": "Every site.\nOne map.",
+          "copy": "Pick a case and see its incident location and recovery locations on one map. Show or hide pins by status to find the sites that are still open.",
+          "short": "See a case’s incident and recovery locations on one map.",
+          "keys": ["Case map", "Site details"],
+          "detail": {
+            "copy": "Tap a pin for the site’s contacts, scopes, DVR details and notes. Call or email the site contact or the requester from there.",
+            "short": "Tap a pin for the site’s details and call or email its contacts."
+          },
+          "status": "shipped",
+          "siteStatus": "changed",
+          "screens": [
+            "/(tabs)/map (case picker)",
+            "/(tabs)/map (map with the Locations sheet)",
+            "/(tabs)/map (a location's details)",
+            "/(tabs)/map > Map features (statuses, Camera markers)",
+            "/(tabs)/map > Basemap"
+          ],
+          "evidence": [
+            "app/(tabs)/map.tsx",
+            "src/features/case-management/components/MapPicker.tsx",
+            "src/features/location/map-view/components/MapHost.tsx",
+            "src/features/location/map-view/components/CaseMapView.tsx",
+            "src/features/location/map-view/components/MapControls.tsx",
+            "src/features/location/map-view/components/MapContacts.tsx",
+            "src/features/location/map-view/components/LocationList.tsx"
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "on-scene",
+      "label": "On scene",
+      "blurb": "Work through the visit and record what the site, the DVR and the cameras show.",
+      "features": [
+        {
+          "slug": "notes",
+          "label": "Notes wizard",
+          "title": "Take notes\nas you go.",
+          "copy": "Work through the visit one step at a time: the request, the requested times, the DVR, the cameras and the export. The menu shows which steps are complete.",
+          "short": "Work through the visit one step at a time.",
+          "keys": ["Wizard step", "Step menu"],
+          "detail": {
+            "copy": "Say whether you recovered at the location or in the office. In the office, DVREN asks when the DVR was received and records the recovery start and end instead.",
+            "short": "Record a recovery at the location or in the office."
+          },
+          "status": "shipped",
+          "siteStatus": "changed",
+          "screens": [
+            "/(form)/submission",
+            "/(form)/requested-scope",
+            "/(form)/arrival-departure",
+            "/(form) step menu (right drawer)",
+            "/(form)/export-information",
+            "/(form)/completion"
+          ],
+          "evidence": [
+            "app/(form)/_layout.tsx",
+            "app/(form)/submission.tsx",
+            "app/(form)/requested-scope.tsx",
+            "app/(form)/arrival-departure.tsx",
+            "app/(form)/export-information.tsx",
+            "src/features/form-customization/config/wizard-steps.ts",
+            "src/components/layout/CustomDrawerContent.tsx",
+            "src/hooks/use-section-completion.ts"
+          ]
+        },
+        {
+          "slug": "location",
+          "label": "Location & GPS",
+          "title": "Pin every\ncamera.",
+          "copy": "Save the site with GPS, or type the address and pick a suggestion. DVREN keeps the street address and the coordinates together in the case.",
+          "short": "Use GPS or type the address to save the site’s coordinates.",
+          "keys": ["Site address", "Camera pin"],
+          "detail": {
+            "copy": "Stand under a camera and save its position. If the GPS fix is off, paste the coordinates from a map pin instead.",
+            "short": "Stand under each camera and save its position, or paste it from a map pin."
+          },
+          "status": "shipped",
+          "siteStatus": "changed",
+          "screens": [
+            "/(form)/submission (Location Information)",
+            "/(form)/cameras (a camera's position buttons)"
+          ],
+          "evidence": [
+            "app/(form)/submission.tsx",
+            "app/(form)/cameras.tsx",
+            "src/features/location/components/LocationForm.tsx",
+            "src/features/location/components/AddressAutocomplete.tsx",
+            "src/features/location/components/CoordinateEntryFields.tsx",
+            "src/features/location/services/gps-service.ts",
+            "src/features/location/services/mapbox-service.ts",
+            "src/features/location/camera-gps/components/CameraGpsCapture.tsx"
+          ]
+        },
+        {
+          "slug": "time-calibration",
+          "label": "Time offset",
+          "title": "Find the right\nfootage.",
+          "copy": "Photograph the DVR clock. DVREN reads the time, checks your phone against a time server and shows how far the DVR is off.",
+          "short": "Capture the DVR clock and see how far it is off.",
+          "keys": ["Time difference", "Adjusted ranges"],
+          "detail": {
+            "copy": "DVREN applies the offset to each requested range, so you know which times to look for on the DVR. Check the reading before you confirm it, or enter the DVR time by hand.",
+            "short": "See each requested range converted to the DVR’s clock."
+          },
+          "status": "shipped",
+          "siteStatus": "changed",
+          "screens": [
+            "/(form)/time-offset",
+            "/(form)/ocr-capture (camera with the guide box)",
+            "/(form)/ocr-capture (confirmation)",
+            "/(form)/time-offset (DVR Time Difference, Adjusted Time Ranges)",
+            "/(form)/extracted-video-scope"
+          ],
+          "evidence": [
+            "app/(form)/time-offset.tsx",
+            "app/(form)/ocr-capture.tsx",
+            "app/(form)/extracted-video-scope.tsx",
+            "src/features/ocr-time-capture/components/OcrCaptureFlow.tsx",
+            "src/features/ocr-time-capture/components/ConfirmationScreen.tsx",
+            "src/features/ocr-time-capture/components/ReadingNotes.tsx",
+            "src/features/precision-time-sync/services/unified-sync.ts",
+            "src/features/precision-time-sync/services/ntp-sync.ts",
+            "src/lib/utils/bidirectional-time.ts"
+          ]
+        },
+        {
+          "slug": "dvr-retention",
+          "label": "DVR retention",
+          "title": "Before it\nrecords over.",
+          "copy": "Enter the earliest date still on the DVR. DVREN works out roughly how many days it keeps and how long each requested range has left.",
+          "short": "Enter the DVR’s earliest date and see how long the footage has left.",
+          "keys": ["Retention details", "Status by scope"],
+          "detail": {
+            "copy": "Each requested range gets its own status, from safe to likely overwritten. Every figure is marked approximate, because it comes from one reading of the DVR.",
+            "short": "Each requested range shows whether it is safe, at risk or likely overwritten."
+          },
+          "status": "shipped",
+          "siteStatus": "new",
+          "screens": [
+            "/(form)/dvr-information (Retention Details)",
+            "/(form)/dvr-information (Retention Status By Scope)",
+            "/(tabs)/home (Retention view)"
+          ],
+          "evidence": [
+            "app/(form)/dvr-information.tsx",
+            "src/lib/utils/retention-calculation.ts",
+            "src/lib/utils/retention-wording.ts",
+            "src/features/case-management/dashboard/utils/retention-view.ts",
+            "src/features/documentation/notes/formatters/retention-formatter.ts"
+          ]
+        },
+        {
+          "slug": "dvr-details",
+          "label": "DVR & cameras",
+          "title": "The system\non record.",
+          "copy": "Record where the DVR sits, its brand, its serial number and its login. Add the number of channels, the recording mode, the resolution and the frame rate.",
+          "short": "Record the DVR’s location, brand, login and recording setup.",
+          "keys": ["DVR details", "Camera list"],
+          "detail": {
+            "copy": "List each camera by name or channel with its own resolution and frame rate. The list goes into the report as a table.",
+            "short": "List each camera with its name, resolution and frame rate."
+          },
+          "status": "shipped",
+          "siteStatus": "new",
+          "screens": ["/(form)/dvr-information", "/(form)/cameras"],
+          "evidence": [
+            "app/(form)/dvr-information.tsx",
+            "app/(form)/cameras.tsx",
+            "src/features/documentation/case-notes/templates/case-notes-template.ts"
+          ]
+        },
+        {
+          "slug": "evidence-capture",
+          "label": "Media capture",
+          "title": "Filed as\nyou shoot.",
+          "copy": "Take photos, shoot video or record audio from inside the location. Name the file, add a note, and it goes straight into that site’s folder.",
+          "short": "Photos, video and audio go straight into the folder for this address.",
+          "keys": ["Camera", "Audio recorder"],
+          "detail": {
+            "copy": "Record an interview and pause or resume as you need. The recording keeps going when the phone locks.",
+            "short": "Audio keeps recording when the phone locks."
+          },
+          "status": "shipped",
+          "siteStatus": "changed",
+          "screens": [
+            "/(form) step menu > Media > Capture Media",
+            "/(form)/media-capture (camera)",
+            "/(form)/media-capture (review, Filename and Notes)",
+            "/(form) step menu > Media > Record Audio",
+            "/(form)/audio-recording"
+          ],
+          "evidence": [
+            "app/(form)/media-capture.tsx",
+            "app/(form)/audio-recording.tsx",
+            "src/features/media/video-image-capture/components/VisionCameraScreen.tsx",
+            "src/features/media/video-image-capture/components/MediaCaptureFlow.tsx",
+            "src/features/media/audio-recording/components/RecorderScreen.tsx",
+            "src/features/media/shared/components/MetadataForm.tsx",
+            "src/features/case-management/services/media-service.ts",
+            "app.config.js"
+          ]
+        },
+        {
+          "slug": "media-library",
+          "label": "Media library",
+          "title": "Every file.\nOne library.",
+          "copy": "Open the location’s library to see its photos, videos and recordings grouped by capture day. Search by file name or note.",
+          "short": "Browse a location’s photos, videos and recordings by day.",
+          "keys": ["Gallery", "Viewer"],
+          "detail": {
+            "copy": "Open a file and swipe to the next one. Zoom a photo, play a video or listen to a recording without leaving the case.",
+            "short": "Swipe between files, zoom photos and play video or audio."
+          },
+          "status": "shipped",
+          "siteStatus": "new",
+          "screens": [
+            "/(form) step menu > Media > Media Library",
+            "/(form)/media-library (gallery, Photos / Video / Audio)",
+            "/(form)/media-library (viewer)",
+            "/(form)/media-library (Select)"
+          ],
+          "evidence": [
+            "app/(form)/media-library.tsx",
+            "src/features/media/media-library/components/MediaLibraryScreen.tsx",
+            "src/features/media/media-library/components/GalleryList.tsx",
+            "src/features/media/media-library/components/ControlShelf.tsx",
+            "src/features/media/media-library/components/Inspector.tsx",
+            "src/features/media/media-library/components/ViewerPager.tsx"
+          ]
+        },
+        {
+          "slug": "autosave",
+          "label": "Autosave",
+          "title": "Saved as\nyou work.",
+          "copy": "DVREN saves two seconds after you stop typing, when you change steps and when you leave the app. If a save fails, the step says so and you tap to retry.",
+          "short": "Your entries save as you type and when you change steps.",
+          "keys": ["Wizard step", "Waiting capture"],
+          "detail": {
+            "copy": "A photo, video or recording you have not saved yet is kept. DVREN offers it again when you return to capture at that location.",
+            "short": "A capture you have not saved yet is kept until you save or discard it."
+          },
+          "status": "shipped",
+          "siteStatus": "new",
+          "screens": [
+            "/(form)/submission (type, then change step)",
+            "/(form)/media-capture (a waiting capture offered for review)"
+          ],
+          "evidence": [
+            "src/lib/services/form-saver.ts",
+            "src/lib/services/form-persistence.ts",
+            "src/hooks/useScreenSave.ts",
+            "src/hooks/useExitSaveGuard.ts",
+            "src/hooks/useAutoSave.ts",
+            "src/features/media/shared/services/unsaved-captures.ts"
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "report-export",
+      "label": "Report and export",
+      "blurb": "Turn the visit into notes, reports and a package you can hand over.",
+      "features": [
+        {
+          "slug": "case-notes",
+          "label": "Case notes",
+          "title": "Notes written\nfor you.",
+          "copy": "DVREN writes your point-form notes from what you entered, one section at a time. Edit any section or add a line of your own.",
+          "short": "Point-form notes are written from what you entered.",
+          "keys": ["Case notes", "Edited section"],
+          "detail": {
+            "copy": "Change an entry in the wizard and the matching section updates. A section you edited by hand is kept, and you can reset it to the generated text.",
+            "short": "Edited sections are kept, and you can reset them to the generated text."
+          },
+          "status": "shipped",
+          "siteStatus": "new",
+          "screens": [
+            "/(form)/notes",
+            "/(form)/notes (an edited section with Reset)",
+            "/(form)/notes > Copy all"
+          ],
+          "evidence": [
+            "app/(form)/notes.tsx",
+            "src/features/documentation/notes/components/NotesSectionEditor.tsx",
+            "src/features/documentation/notes/components/SectionBlock.tsx",
+            "src/features/documentation/notes/components/NotesEditorFooter.tsx",
+            "src/features/documentation/notes/services/section-registry.ts",
+            "src/features/documentation/notes/services/section-reconciler.ts"
+          ]
+        },
+        {
+          "slug": "reports",
+          "label": "Reports",
+          "title": "From notes\nto PDF.",
+          "copy": "Preview the Extraction Notes report built from your entries. Add the completion time and your name, then share it as a PDF.",
+          "short": "Preview the report built from your entries, then share it as a PDF.",
+          "keys": ["Extraction notes", "Time offset report"],
+          "detail": {
+            "copy": "The time offset report documents the DVR timestamp, the photo of the clock, the time check and the offset you applied.",
+            "short": "A second report documents the DVR clock, the time check and the offset."
+          },
+          "status": "shipped",
+          "siteStatus": "changed",
+          "screens": [
+            "/(form)/completion",
+            "/(form)/completion > Preview/Export Extraction Notes",
+            "/(form)/completion > Preview/Export Time Offset Report"
+          ],
+          "evidence": [
+            "app/(form)/completion.tsx",
+            "src/features/documentation/case-notes/templates/case-notes-template.ts",
+            "src/features/documentation/case-notes/hooks/useCaseNotesExport.ts",
+            "src/features/documentation/case-notes/components/CaseNotesPreviewModal.tsx",
+            "src/features/documentation/time-offset-report/templates/time-offset-template.ts",
+            "src/features/documentation/time-offset-report/components/TimeOffsetPreviewModal.tsx",
+            "src/features/documentation/time-offset-report/hooks/useTimeOffsetExport.ts"
+          ]
+        },
+        {
+          "slug": "media-document",
+          "label": "Media document",
+          "title": "Media in\none PDF.",
+          "copy": "Select photos, videos and recordings in the library and give the set a title. DVREN lays them out in one PDF with each file’s note.",
+          "short": "Gather a location’s photos, videos and recordings into one PDF.",
+          "keys": ["Media document", "PDF page"],
+          "detail": {
+            "copy": "Each original file is embedded in the PDF. The reader clicks a tile to open the photo, video or recording itself.",
+            "short": "The original files are embedded and open from their tiles."
+          },
+          "status": "partial",
+          "siteStatus": "new",
+          "screens": [
+            "/(form)/media-library (Select, add to the media document)",
+            "/(form)/media-library > media document sheet",
+            "/(form)/media-library > media document sheet > Create PDF",
+            "the exported PDF in a desktop PDF reader"
+          ],
+          "evidence": [
+            "app/(form)/media-library.tsx",
+            "src/features/media/media-library/components/DocumentTray.tsx",
+            "src/features/documentation/media-document/hooks/useMediaDocumentExport.ts",
+            "src/features/documentation/media-document/services/media-document-export.ts",
+            "src/features/documentation/media-document/layout/layout.ts",
+            "modules/expo-pdf-attach/README.md"
+          ]
+        },
+        {
+          "slug": "secure-export",
+          "label": "Encrypted export",
+          "title": "One secure\nhandoff.",
+          "copy": "Open the Export tab and choose completed locations or a whole case. DVREN packages the reports, the media and the map data in one ZIP.",
+          "short": "Send one site or the whole case as a single ZIP.",
+          "keys": ["Export tab", "Password prompt"],
+          "detail": {
+            "copy": "Turn on export encryption to protect the ZIP with a password, using AES-256. You can also require Face ID before anything leaves the phone.",
+            "short": "Protect the ZIP with a password and require Face ID to export."
+          },
+          "status": "shipped",
+          "siteStatus": "changed",
+          "screens": [
+            "Settings > Export Security",
+            "/(tabs)/export (select completed locations)",
+            "/(tabs)/export > password prompt",
+            "/(tabs)/export > export progress",
+            "system share sheet"
+          ],
+          "evidence": [
+            "app/(tabs)/export.tsx",
+            "src/features/case-management/export-hub/components/ExportHub.tsx",
+            "src/features/case-management/export-hub/types.ts",
+            "src/hooks/useExportFlow.ts",
+            "src/features/case-management/services/pdf-export-service.ts",
+            "src/features/case-management/services/encrypted-share.ts",
+            "src/features/settings/export-security/components/ExportSecuritySection.tsx",
+            "src/features/settings/export-security/components/PasswordModal.tsx"
+          ]
+        },
+        {
+          "slug": "case-map-export",
+          "label": "Case map file",
+          "title": "A map anyone\ncan open.",
+          "copy": "Export the case map as one HTML file. It opens in a browser and shows the incident, each recovery location and the cameras, with their contacts and scopes.",
+          "short": "Share the case map as one file that opens in a browser.",
+          "keys": ["Export map", "Map in a browser"],
+          "detail": {
+            "copy": "Send the file on its own or include it in a case ZIP. For mapping tools, export a location as GeoJSON instead.",
+            "short": "Include the map in a case ZIP, or export a location as GeoJSON."
+          },
+          "status": "shipped",
+          "siteStatus": "new",
+          "screens": [
+            "/(tabs)/map > Export Map",
+            "Case Map.html in a desktop browser",
+            "Settings > Documentation (Include the map in case ZIP exports)",
+            "/(tabs)/cases > location long-press sheet > Export GeoJSON"
+          ],
+          "evidence": [
+            "app/(tabs)/map.tsx",
+            "src/features/case-management/case-map-export/services/case-map-export-service.ts",
+            "src/features/case-management/case-map-export/template/case-map.template.ts",
+            "src/features/case-management/services/geojson-service.ts",
+            "src/features/settings/components/DocumentationSettingsSection.tsx",
+            "src/features/case-management/components/DuplicateLocationModal.tsx"
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "team-cloud",
+      "label": "Team and cloud",
+      "blurb": "Connect the unit’s phones to a cloud database the agency owns.",
+      "features": [
+        {
+          "slug": "agency-cloud",
+          "label": "Agency cloud",
+          "title": "Your agency.\nYour cloud.",
+          "copy": "Set up a cloud database for your unit from the phone. It runs in your agency’s own Supabase account, and your agency owns it.",
+          "short": "Set up a cloud database your agency owns, from the phone.",
+          "keys": ["Cloud setup", "Setup progress"],
+          "detail": {
+            "copy": "Paste an access token from your Supabase account and choose a project. DVREN builds the database, the storage and the admin account, then discards the token.",
+            "short": "Paste a token, choose a project and DVREN builds the rest."
+          },
+          "status": "shipped",
+          "siteStatus": "new",
+          "screens": [
+            "Settings > Cloud Sync (Set up agency cloud)",
+            "Agency Cloud Setup (Connect your Supabase account)",
+            "Agency Cloud Setup (organization and project)",
+            "Agency Cloud Setup (admin account)",
+            "Agency Cloud Setup (progress)",
+            "Agency Cloud Setup (Your agency cloud is ready)"
+          ],
+          "evidence": [
+            "src/features/settings/cloud-sync/components/CloudSyncSettingsSection.tsx",
+            "src/features/agency-cloud/components/ProvisioningWizardModal.tsx",
+            "src/features/agency-cloud/components/steps/TokenStep.tsx",
+            "src/features/agency-cloud/components/steps/ProgressStep.tsx",
+            "src/features/agency-cloud/hooks/useProvisioningWizard.ts",
+            "src/features/agency-cloud/services/provisioning-service.ts",
+            "src/features/agency-cloud/services/provisioning-sql.ts"
+          ]
+        },
+        {
+          "slug": "team-devices",
+          "label": "Devices & users",
+          "title": "Add a phone.\nScan a code.",
+          "copy": "Show the enrollment code on the admin phone and scan it with the next one. Each officer then signs in with their own account.",
+          "short": "Scan a QR code to join a phone, then sign in.",
+          "keys": ["Enroll a device", "Agency users"],
+          "detail": {
+            "copy": "The admin creates each account and hands over a temporary password that is shown once. Accounts can be disabled, re-enabled or reset, behind Face ID.",
+            "short": "Create, disable or reset each officer’s account from the admin phone."
+          },
+          "status": "shipped",
+          "siteStatus": "new",
+          "screens": [
+            "Settings > Cloud Sync > Enroll a device (QR code)",
+            "Settings > Cloud Sync > Join agency cloud (scan)",
+            "Join Agency Cloud (Connected. Now sign in)",
+            "Settings > Cloud Sync > Manage users (Agency Users)"
+          ],
+          "evidence": [
+            "src/features/agency-cloud/components/EnrollmentQRModal.tsx",
+            "src/features/agency-cloud/components/EnrollDeviceModal.tsx",
+            "src/features/agency-cloud/components/UserManagementModal.tsx",
+            "src/features/agency-cloud/services/enrollment-service.ts",
+            "src/features/agency-cloud/services/user-admin-service.ts",
+            "src/features/agency-cloud/hooks/useAgencyUsers.ts"
+          ]
+        },
+        {
+          "slug": "cloud-sync",
+          "label": "Cloud sync",
+          "title": "Synced after\neach save.",
+          "copy": "Turn on cloud sync and DVREN sends each case, location and media file to your agency’s cloud after you save. Sync goes one way, from the phone to the cloud.",
+          "short": "Cases, locations and media go to your agency’s cloud after each save.",
+          "keys": ["Cloud sync", "Sync status"],
+          "detail": {
+            "copy": "The status line says when the phone is up to date and names what did not go. Delete a file on the phone and it is retired in the cloud too.",
+            "short": "See when the phone is up to date and what did not go."
+          },
+          "status": "shipped",
+          "siteStatus": "new",
+          "screens": [
+            "Settings > Cloud Sync (Connected, Enable cloud sync)",
+            "Settings > Cloud Sync (status line: Up to date)"
+          ],
+          "evidence": [
+            "src/features/settings/cloud-sync/components/CloudSyncSettingsSection.tsx",
+            "src/features/settings/cloud-sync/hooks/useCloudSyncSettings.ts",
+            "src/features/sync/services/sync-service.ts",
+            "src/features/sync/services/data-push-service.ts",
+            "src/features/sync/services/media-upload-service.ts",
+            "src/features/sync/services/delete-push-service.ts",
+            "src/lib/services/form-persistence.ts"
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "setup-security",
+      "label": "Setup and security",
+      "blurb": "Fit the app to your unit and decide what protects the data.",
+      "features": [
+        {
+          "slug": "settings",
+          "label": "Settings",
+          "title": "Your unit.\nYour defaults.",
+          "copy": "Set your defaults for video quality, GPS accuracy and the time server region. Enter your profile once and DVREN fills your name in as Completed By.",
+          "short": "Set defaults for capture, GPS and time checks, and enter your profile once.",
+          "keys": ["Settings", "User profile"],
+          "detail": {
+            "copy": "Your profile holds your name, badge, agency, unit and qualifications. Switch between light and dark, and choose whether the map looks up places online.",
+            "short": "Keep your name, badge, agency and unit in your profile."
+          },
+          "status": "shipped",
+          "siteStatus": "changed",
+          "screens": [
+            "/(tabs)/home > Settings",
+            "Settings > Media Capture",
+            "Settings > Location",
+            "Settings > Time Sync",
+            "Settings > User Profile"
+          ],
+          "evidence": [
+            "src/features/settings/components/SettingsModal.tsx",
+            "src/features/settings/components/settings-catalog.tsx",
+            "src/features/settings/components/MediaCaptureSettingsSection.tsx",
+            "src/features/settings/components/LocationSettingsSection.tsx",
+            "src/features/settings/components/MapSettingsSection.tsx",
+            "src/features/settings/time-sync/components/TimeSyncSettingsSection.tsx",
+            "src/features/settings/user-profile/components/UserProfileModal.tsx"
+          ]
+        },
+        {
+          "slug": "form-fields",
+          "label": "Form fields",
+          "title": "Only the fields\nyou use.",
+          "copy": "Choose a profile for the wizard: Forensic keeps every step and Canvas trims it for canvassing. Then turn single steps and fields on or off.",
+          "short": "Pick a profile, then turn wizard steps and fields on or off.",
+          "keys": ["Form fields", "Step menu"],
+          "detail": {
+            "copy": "Hidden steps drop out of the wizard menu. Required fields stay on, and hiding a field never removes saved data from a report.",
+            "short": "Hidden steps leave the menu, and required fields and saved data stay."
+          },
+          "status": "shipped",
+          "siteStatus": "new",
+          "screens": [
+            "Settings > Form Fields (profile picker)",
+            "Settings > Form Fields (a step expanded to its fields)",
+            "/(form) step menu (right drawer)"
+          ],
+          "evidence": [
+            "src/features/form-customization/components/FormCustomizationSection.tsx",
+            "src/features/form-customization/components/ProfilePicker.tsx",
+            "src/features/form-customization/config/profiles.ts",
+            "src/features/form-customization/config/invariants.ts",
+            "src/features/form-customization/services/visibility-resolver.ts",
+            "src/components/layout/CustomDrawerContent.tsx"
+          ]
+        },
+        {
+          "slug": "on-device",
+          "label": "Security & privacy",
+          "title": "On your\nphone.",
+          "copy": "DVREN keeps your case data in an encrypted database on your phone. Requests are read on the device, and nothing syncs unless your agency sets up its own cloud.",
+          "short": "Your cases stay in an encrypted database on your phone.",
+          "keys": ["Device lock", "Security"],
+          "detail": {
+            "copy": "Turn on app lock to ask for Face ID each time you return to DVREN. Protect exports the same way, and allow your device passcode as a fallback.",
+            "short": "Choose when you need Face ID and whether to allow a passcode instead."
+          },
+          "status": "shipped",
+          "siteStatus": "changed",
+          "screens": [
+            "lock screen (with app lock on)",
+            "Settings > Security"
+          ],
+          "evidence": [
+            "app.config.js",
+            "app/_layout.tsx",
+            "src/features/case-management/services/database.ts",
+            "src/features/case-management/services/db-encryption-key.ts",
+            "src/features/biometrics/components/SecuritySettingsSection.tsx",
+            "src/features/biometrics/components/LockScreen.tsx",
+            "src/features/biometrics/components/AuthenticationProvider.tsx",
+            "src/features/biometrics/hooks/useProtectedExport.ts"
+          ]
+        }
+      ]
+    }
+  ]
+}

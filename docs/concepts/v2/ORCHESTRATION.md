@@ -8,11 +8,11 @@ session received is [`BRIEF.md`](./BRIEF.md) in this folder.
 
 | Worker | Branch | Session | State |
 |---|---|---|---|
-| Concept **Glass** | `concept/glass` | [open](https://claude.ai/code/session_01AVtA1h7iFDm3AcRAokMuRe) | launched, no report yet |
-| Concept **Housing** | `concept/housing` | [open](https://claude.ai/code/session_01AVtA1j24yp2NFucmAbuvMH) | launched, no report yet |
-| Concept **Playback** | `concept/playback` | [open](https://claude.ai/code/session_01AVtA1ibSPh5MNbQPwnL1KB) | launched, no report yet |
-| App walkthrough capture | `assets/app-walkthrough` | [open](https://claude.ai/code/session_01AVtA1mAVJPNK8dHY92fGzd) | launched, no report yet |
-| Feature catalog from the app repo | this branch, `docs/concepts/v2/feature-catalog.*` | runs inside the orchestrator | running |
+| Concept **Glass** | `concept/glass` | [open](https://claude.ai/code/session_01AVtA1h7iFDm3AcRAokMuRe) | kicked off, Mobbin and Blender working, pitch next |
+| Concept **Housing** | `concept/housing` | [open](https://claude.ai/code/session_01AVtA1j24yp2NFucmAbuvMH) | kicked off, Mobbin and Blender working, pitch next |
+| Concept **Playback** | `concept/playback` | [open](https://claude.ai/code/session_01AVtA1ibSPh5MNbQPwnL1KB) | kicked off, Mobbin and Blender working, pitch next |
+| App walkthrough capture | `assets/app-walkthrough` | [open](https://claude.ai/code/session_01AVtA1mAVJPNK8dHY92fGzd) | kicked off, recording from `/demo` first |
+| Feature catalog from the app repo | this branch, `docs/concepts/v2/feature-catalog.*` | ran inside the orchestrator | done: 23 features in 5 groups |
 
 `concept/calibrator` is the base for all of them and is not touched. This branch
 (`claude/magical-cori-n1ga02`) carries only shared documents.
@@ -61,3 +61,10 @@ which source.
 
 - 23:20 UTC: brief pushed, four sessions created, catalog survey started. Headless Blender 5.3.1
   verified in this environment (`pip install bpy`, glTF export works).
+- 23:21 to 23:26 UTC: all four sessions kicked off. Mobbin works in every concept session.
+  Capture rig: stepped-clock Playwright at 3x scale, 1206x2622 at 30 fps.
+- The owner supplied a public Mapbox token and asked for it to be committed so every branch works
+  on checkout. Each session adds a root `.env` with `NEXT_PUBLIC_MAPBOX_TOKEN`.
+- Feature catalog landed: 23 features in 5 groups, read from the app at `d328dacc`. All 11 old
+  slugs kept. Twelve new entries. The notes file lists site claims that are no longer true and
+  questions for the owner (cloud sync, defaults for encryption and app lock, import limits).
