@@ -60,7 +60,8 @@ One optical verb per job.
   clicked, tabbed and read aloud, and it is what shows when WebGL is unavailable.
 - Copy is switched at thresholds and resolves on its own clock (about 0.5 s, line by line), so
   type is whole wherever the wheel stops. No scroll snapping.
-- Group openers follow the job (The request, On site, The report, Your phone): part number, a
+- Group openers follow the job (The request, On scene, Report and export, Team and cloud, Setup
+  and security): part number, a
   two-line title, one line of copy, and the group's features as a ruled list of links. The phone
   stays visible and already shows the group's first clip.
 - Beside the ring: count (`07 / 24`), previous and next keys, and a "Next part" skip.
@@ -69,7 +70,7 @@ One optical verb per job.
 
 Scroll budget: 1.1 viewports for the handoff, 0.4 from an opener to its first feature, 0.6 per
 step, 1.1 for the close. At 24 features in five groups the page is 18.0 viewports and the first
-feature is 1.5 viewports from the top. At today's 11 features it is 10.2.
+feature is 1.5 viewports from the top. With today's catalog of 23 it is 17.4.
 
 ## The close
 
@@ -156,13 +157,15 @@ described; no teardown photo could be reached to verify it.
 
 ## Known gaps
 
-- The feature catalog is still the Calibrator's 11 features, grouped by hand in
-  `components/showcase/catalog.ts`. The shared `feature-catalog.json` had not landed when this was
-  built; the group and feature shape matches the brief's description so the swap is one constant.
+- The tour runs on the shared catalog (23 features in five groups), trimmed into
+  `components/showcase/features.json` by `scripts/showcase/sync-catalog.mjs`. Its copy is
+  placeholder. The catalog has no group headlines, so the five two-line opener titles are written
+  here (`catalog.ts`). Twelve features are new and borrow the nearest existing still until their
+  own captures land.
 - The walkthrough is a stand-in: the three sample clips joined with crossfades
   (`public/showcase/screens/walkthrough.mp4`). Only three features have clips; the rest show posters.
-- Narration exists for the 11 current features and the close. Group openers and placeholders have
-  none and hide the control.
+- Narration exists for 11 of the 23 features and the close, and was written for the old copy.
+  The other stops hide the control.
 - No phone enlarge mode. On a 390 px screen the pinned phone is about 183 px wide.
 - The stills are captured at 1440x900. On very different aspect ratios the still and the live lens
   differ slightly in angle for the moment they cross.
@@ -177,8 +180,8 @@ pnpm dev            # http://localhost:3000/
 pnpm build && pnpm start
 ```
 
-- `/` is the concept with today's 11 features in four groups.
-- `/prototype?features=24` pads the tour to 24 features in five groups with marked placeholders.
+- `/` is the concept with the shared catalog: 23 features in five groups.
+- `/prototype?features=30` pads the tour with marked placeholders to judge it beyond that.
 - `/lens-lab` is the bare lens viewer used for look development.
 - Checks: `pnpm typecheck`, `pnpm test`, `pnpm build`. `pnpm lint` opens Next's interactive ESLint
   setup because the repository has no ESLint config on this base; that is unchanged by this branch.

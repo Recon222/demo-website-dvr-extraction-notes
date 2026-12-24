@@ -83,12 +83,15 @@ describe('narration', () => {
     expect(Object.keys(scripts)).not.toContain('start')
   })
 
-  it('covers every real feature today', () => {
-    for (const feature of buildGroups().flatMap(group => group.features)) expect(narrated(feature.slug), feature.slug).toBe(true)
+  it('narrates only features that are in the catalog, or the close', () => {
+    const slugs = buildGroups().flatMap(group => group.features).map(feature => feature.slug)
+    for (const slug of Object.keys(scripts)) expect([...slugs, 'try-dvren'], slug).toContain(slug)
+    expect(narrated('notes')).toBe(true)
+    expect(narrated('dashboard')).toBe(false)
   })
 
   it('shows no control on a stop without a recording', () => {
-    const { container, rerender } = render(<Narration slug="placeholder-12" />)
+    const { container, rerender } = render(<Narration slug="dashboard" />)
     expect(container.querySelector('.vf-audio')).toHaveAttribute('hidden')
     rerender(<Narration slug="notes" />)
     expect(container.querySelector('.vf-audio')).not.toHaveAttribute('hidden')
@@ -123,7 +126,7 @@ describe('narration', () => {
     const { container, rerender, getByRole } = render(<Narration slug="notes" />)
     const audio = container.querySelector('audio')!
     await act(async () => { fireEvent.click(getByRole('button', { name: /Listen/ })) })
-    rerender(<Narration slug="group-report" />)
+    rerender(<Narration slug="group-report-export" />)
     await act(async () => { vi.advanceTimersByTime(400) })
     expect(audio.src).toMatch(/notes\.mp3$/)
     rerender(<Narration slug="reports" />)

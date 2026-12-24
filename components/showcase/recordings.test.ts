@@ -23,6 +23,11 @@ describe('marketing screen recordings', () => {
       'time-calibration': '/demos/time-calibration/sync.mp4',
     })
   })
+  it('finds a clip for a feature that exists only in the homepage catalog', () => {
+    expect(findRecordings(file => file === 'showcase/screens/dashboard.mp4')).toEqual({
+      dashboard: '/showcase/screens/dashboard.mp4',
+    })
+  })
   it('finds the landing walkthrough, which has no catalog entry', () => {
     expect(findRecordings(file => file === 'showcase/screens/walkthrough.mp4')).toEqual({
       walkthrough: '/showcase/screens/walkthrough.mp4',

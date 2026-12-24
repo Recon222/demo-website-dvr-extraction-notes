@@ -1,4 +1,4 @@
-import { chapters, type Chapter } from './chapters'
+import source from './features.json'
 
 export type Feature = {
   slug: string
@@ -29,83 +29,69 @@ export type Stop =
   | { kind: 'feature'; id: string; feature: Feature; group: Group; groupIndex: number; number: number; inGroup: number }
   | { kind: 'close'; id: 'try-dvren' }
 
-const bySlug = new Map(chapters.map(chapter => [chapter.slug, chapter]))
-
-function feature(slug: string): Feature {
-  const chapter = bySlug.get(slug) as Chapter
-  return {
-    slug,
-    label: chapter.label,
-    title: chapter.title,
-    copy: chapter.copy,
-    short: chapter.short,
-    alt: chapter.alt,
-    poster: chapter.image ?? slug,
-  }
+/** The catalog names its groups in a word or two. The opener needs a headline. */
+const titles: Record<string, string> = {
+  request: 'Start from\nthe request.',
+  'on-scene': 'Work the\nscene.',
+  'report-export': 'Hand it\nover.',
+  'team-cloud': 'Share it with\nyour unit.',
+  'setup-security': 'Set it up\nyour way.',
 }
 
 /**
- * Groups follow the job from request to report. The shape matches the shared
- * feature catalog (groups of features with a label, a two-line title, body and
- * short copy), so replacing this constant is the whole migration.
+ * Features the site has no capture of yet borrow the nearest existing still.
+ * A dedicated `<slug>.webp` in `public/showcase/screens` replaces the entry.
  */
-const groups: Group[] = [
-  {
-    id: 'request',
-    label: 'The request',
-    title: 'Start from\nthe request.',
-    blurb: 'Open the case and load the request before you leave the office.',
-    features: ['cases-locations', 'import'].map(feature),
-  },
-  {
-    id: 'on-site',
-    label: 'On site',
-    title: 'Work the\nsite.',
-    blurb: 'Notes, camera positions, the DVR clock and your media, captured as you go.',
-    features: ['notes', 'location', 'time-calibration', 'evidence-capture'].map(feature),
-  },
-  {
-    id: 'report',
-    label: 'The report',
-    title: 'Hand it\nover.',
-    blurb: 'Turn the visit into a report, see the whole case and send it securely.',
-    features: ['reports', 'map', 'secure-export'].map(feature),
-  },
-  {
-    id: 'your-phone',
-    label: 'Your phone',
-    title: 'Set it up\nyour way.',
-    blurb: 'Your defaults, your forms, and case data that stays on your device.',
-    features: ['settings', 'on-device'].map(feature),
-  },
-]
+const borrowed: Record<string, string> = {
+  dashboard: 'cases-locations',
+  location: 'site',
+  'dvr-retention': 'adjusted-ranges',
+  'dvr-details': 'cameras',
+  'media-library': 'evidence-capture',
+  autosave: 'notes',
+  'case-notes': 'notes',
+  'media-document': 'evidence-capture',
+  'case-map-export': 'map',
+  'agency-cloud': 'settings',
+  'team-devices': 'security',
+  'cloud-sync': 'settings',
+  'form-fields': 'settings',
+}
 
-const posters = chapters.map(chapter => chapter.image ?? chapter.slug)
+/**
+ * Groups follow the job, from the request to the report. The data is the
+ * shared feature catalog, trimmed by `scripts/showcase/sync-catalog.mjs`.
+ */
+const groups: Group[] = source.groups.map(group => ({
+  id: group.slug,
+  label: group.label,
+  title: titles[group.slug] ?? group.label + '.\n ',
+  blurb: group.blurb,
+  features: group.features.map(feature => ({
+    ...feature,
+    alt: 'DVREN screen: ' + feature.label + '.',
+    poster: borrowed[feature.slug] ?? feature.slug,
+  })),
+}))
+
+const posters = groups.flatMap(group => group.features.map(feature => feature.poster))
 
 /**
  * Pads the tour with clearly marked placeholders so the layout can be judged
- * at the size the new catalog will have. Existing groups grow first, then a
- * fifth group takes the remainder.
+ * beyond the size of today's catalog. The shortest group grows first.
  */
 export function buildGroups(count?: number): Group[] {
   const real = groups.reduce((sum, group) => sum + group.features.length, 0)
   if (!count || count <= real) return groups
   const padded = groups.map(group => ({ ...group, features: [...group.features] }))
-  padded.push({
-    id: 'placeholder-group',
-    label: 'Placeholder group',
-    title: 'More to\ncome.',
-    blurb: 'Placeholder group. The new feature catalog fills these slots.',
-    features: [],
-  })
   for (let n = real + 1; n <= count; n++) {
     const target = padded.reduce((least, group) => group.features.length < least.features.length ? group : least)
     target.features.push({
       slug: 'placeholder-' + n,
       label: 'Placeholder ' + n,
       title: 'Feature ' + n + '\ngoes here.',
-      copy: 'Placeholder copy. This slot is held for a feature from the new catalog, with two short sentences about what the officer does and what they get.',
-      short: 'Placeholder copy for a feature from the new catalog.',
+      copy: 'Placeholder copy. This slot is held for a future feature, with two short sentences about what the officer does and what they get.',
+      short: 'Placeholder copy for a future feature.',
       alt: 'Placeholder screen.',
       poster: posters[n % posters.length],
       placeholder: true,

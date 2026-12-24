@@ -1,0 +1,201 @@
+{
+  "generatedFrom": "d328dacc0d58fab62786dd97f9aab706a31bbe52",
+  "groups": [
+    {
+      "slug": "request",
+      "label": "The request",
+      "blurb": "See what is waiting, open the case and bring the request in.",
+      "features": [
+        {
+          "slug": "dashboard",
+          "label": "Dashboard",
+          "title": "The open\nworkload.",
+          "copy": "DVREN opens on your open cases. See how many locations are In Queue, Working or Complete, and which queued sites are closest to being recorded over.",
+          "short": "See every open location, its status and which sites are running out of time."
+        },
+        {
+          "slug": "cases-locations",
+          "label": "Cases & locations",
+          "title": "One case.\nMany sites.",
+          "copy": "Start with the occurrence number. Add a location for each address and keep its contacts, notes and recordings together.",
+          "short": "File the contacts, notes and recordings for each address under one case."
+        },
+        {
+          "slug": "import",
+          "label": "Request import",
+          "title": "Skip the\nretyping.",
+          "copy": "Pick the request PDF from your files or paste the text of the email. DVREN reads the requester, the address, the DVR details and the time ranges on your phone.",
+          "short": "Pick a request PDF or paste the email, and DVREN reads it on your phone."
+        },
+        {
+          "slug": "map",
+          "label": "Case map",
+          "title": "Every site.\nOne map.",
+          "copy": "Pick a case and see its incident location and recovery locations on one map. Show or hide pins by status to find the sites that are still open.",
+          "short": "See a case’s incident and recovery locations on one map."
+        }
+      ]
+    },
+    {
+      "slug": "on-scene",
+      "label": "On scene",
+      "blurb": "Work through the visit and record what the site, the DVR and the cameras show.",
+      "features": [
+        {
+          "slug": "notes",
+          "label": "Notes wizard",
+          "title": "Take notes\nas you go.",
+          "copy": "Work through the visit one step at a time: the request, the requested times, the DVR, the cameras and the export. The menu shows which steps are complete.",
+          "short": "Work through the visit one step at a time."
+        },
+        {
+          "slug": "location",
+          "label": "Location & GPS",
+          "title": "Pin every\ncamera.",
+          "copy": "Save the site with GPS, or type the address and pick a suggestion. DVREN keeps the street address and the coordinates together in the case.",
+          "short": "Use GPS or type the address to save the site’s coordinates."
+        },
+        {
+          "slug": "time-calibration",
+          "label": "Time offset",
+          "title": "Find the right\nfootage.",
+          "copy": "Photograph the DVR clock. DVREN reads the time, checks your phone against a time server and shows how far the DVR is off.",
+          "short": "Capture the DVR clock and see how far it is off."
+        },
+        {
+          "slug": "dvr-retention",
+          "label": "DVR retention",
+          "title": "Before it\nrecords over.",
+          "copy": "Enter the earliest date still on the DVR. DVREN works out roughly how many days it keeps and how long each requested range has left.",
+          "short": "Enter the DVR’s earliest date and see how long the footage has left."
+        },
+        {
+          "slug": "dvr-details",
+          "label": "DVR & cameras",
+          "title": "The system\non record.",
+          "copy": "Record where the DVR sits, its brand, its serial number and its login. Add the number of channels, the recording mode, the resolution and the frame rate.",
+          "short": "Record the DVR’s location, brand, login and recording setup."
+        },
+        {
+          "slug": "evidence-capture",
+          "label": "Media capture",
+          "title": "Filed as\nyou shoot.",
+          "copy": "Take photos, shoot video or record audio from inside the location. Name the file, add a note, and it goes straight into that site’s folder.",
+          "short": "Photos, video and audio go straight into the folder for this address."
+        },
+        {
+          "slug": "media-library",
+          "label": "Media library",
+          "title": "Every file.\nOne library.",
+          "copy": "Open the location’s library to see its photos, videos and recordings grouped by capture day. Search by file name or note.",
+          "short": "Browse a location’s photos, videos and recordings by day."
+        },
+        {
+          "slug": "autosave",
+          "label": "Autosave",
+          "title": "Saved as\nyou work.",
+          "copy": "DVREN saves two seconds after you stop typing, when you change steps and when you leave the app. If a save fails, the step says so and you tap to retry.",
+          "short": "Your entries save as you type and when you change steps."
+        }
+      ]
+    },
+    {
+      "slug": "report-export",
+      "label": "Report and export",
+      "blurb": "Turn the visit into notes, reports and a package you can hand over.",
+      "features": [
+        {
+          "slug": "case-notes",
+          "label": "Case notes",
+          "title": "Notes written\nfor you.",
+          "copy": "DVREN writes your point-form notes from what you entered, one section at a time. Edit any section or add a line of your own.",
+          "short": "Point-form notes are written from what you entered."
+        },
+        {
+          "slug": "reports",
+          "label": "Reports",
+          "title": "From notes\nto PDF.",
+          "copy": "Preview the Extraction Notes report built from your entries. Add the completion time and your name, then share it as a PDF.",
+          "short": "Preview the report built from your entries, then share it as a PDF."
+        },
+        {
+          "slug": "media-document",
+          "label": "Media document",
+          "title": "Media in\none PDF.",
+          "copy": "Select photos, videos and recordings in the library and give the set a title. DVREN lays them out in one PDF with each file’s note.",
+          "short": "Gather a location’s photos, videos and recordings into one PDF."
+        },
+        {
+          "slug": "secure-export",
+          "label": "Encrypted export",
+          "title": "One secure\nhandoff.",
+          "copy": "Open the Export tab and choose completed locations or a whole case. DVREN packages the reports, the media and the map data in one ZIP.",
+          "short": "Send one site or the whole case as a single ZIP."
+        },
+        {
+          "slug": "case-map-export",
+          "label": "Case map file",
+          "title": "A map anyone\ncan open.",
+          "copy": "Export the case map as one HTML file. It opens in a browser and shows the incident, each recovery location and the cameras, with their contacts and scopes.",
+          "short": "Share the case map as one file that opens in a browser."
+        }
+      ]
+    },
+    {
+      "slug": "team-cloud",
+      "label": "Team and cloud",
+      "blurb": "Connect the unit’s phones to a cloud database the agency owns.",
+      "features": [
+        {
+          "slug": "agency-cloud",
+          "label": "Agency cloud",
+          "title": "Your agency.\nYour cloud.",
+          "copy": "Set up a cloud database for your unit from the phone. It runs in your agency’s own Supabase account, and your agency owns it.",
+          "short": "Set up a cloud database your agency owns, from the phone."
+        },
+        {
+          "slug": "team-devices",
+          "label": "Devices & users",
+          "title": "Add a phone.\nScan a code.",
+          "copy": "Show the enrollment code on the admin phone and scan it with the next one. Each officer then signs in with their own account.",
+          "short": "Scan a QR code to join a phone, then sign in."
+        },
+        {
+          "slug": "cloud-sync",
+          "label": "Cloud sync",
+          "title": "Synced after\neach save.",
+          "copy": "Turn on cloud sync and DVREN sends each case, location and media file to your agency’s cloud after you save. Sync goes one way, from the phone to the cloud.",
+          "short": "Cases, locations and media go to your agency’s cloud after each save."
+        }
+      ]
+    },
+    {
+      "slug": "setup-security",
+      "label": "Setup and security",
+      "blurb": "Fit the app to your unit and decide what protects the data.",
+      "features": [
+        {
+          "slug": "settings",
+          "label": "Settings",
+          "title": "Your unit.\nYour defaults.",
+          "copy": "Set your defaults for video quality, GPS accuracy and the time server region. Enter your profile once and DVREN fills your name in as Completed By.",
+          "short": "Set defaults for capture, GPS and time checks, and enter your profile once."
+        },
+        {
+          "slug": "form-fields",
+          "label": "Form fields",
+          "title": "Only the fields\nyou use.",
+          "copy": "Choose a profile for the wizard: Forensic keeps every step and Canvas trims it for canvassing. Then turn single steps and fields on or off.",
+          "short": "Pick a profile, then turn wizard steps and fields on or off."
+        },
+        {
+          "slug": "on-device",
+          "label": "Security & privacy",
+          "title": "On your\nphone.",
+          "copy": "DVREN keeps your case data in an encrypted database on your phone. Requests are read on the device, and nothing syncs unless your agency sets up its own cloud.",
+          "short": "Your cases stay in an encrypted database on your phone."
+        }
+      ]
+    }
+  ]
+}

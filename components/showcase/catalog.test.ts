@@ -3,27 +3,32 @@ import { describe, expect, it } from 'vitest'
 import { buildGroups, buildStops, focalLength, screenPath } from './catalog'
 
 describe('feature catalog', () => {
-  it('ships eleven real features in four groups, each with a poster on disk', () => {
+  it('carries the shared catalog: 23 features in five groups, each with a still on disk', () => {
     const groups = buildGroups()
     const features = groups.flatMap(group => group.features)
-    expect(groups).toHaveLength(4)
-    expect(features).toHaveLength(11)
+    expect(groups.map(group => group.id)).toEqual(['request', 'on-scene', 'report-export', 'team-cloud', 'setup-security'])
+    expect(features).toHaveLength(23)
     expect(features.some(feature => feature.placeholder)).toBe(false)
     for (const feature of features) expect(existsSync('public' + screenPath(feature.poster)), feature.slug).toBe(true)
   })
-  it('pads to the requested size with clearly marked placeholders and a fifth group', () => {
-    const groups = buildGroups(24)
+  it('keeps every slug the site already links to', () => {
+    const slugs = buildGroups().flatMap(group => group.features).map(feature => feature.slug)
+    for (const slug of ['cases-locations', 'import', 'notes', 'location', 'time-calibration', 'evidence-capture',
+      'reports', 'map', 'secure-export', 'settings', 'on-device']) expect(slugs).toContain(slug)
+  })
+  it('pads beyond the catalog with clearly marked placeholders, shortest group first', () => {
+    const groups = buildGroups(30)
     const features = groups.flatMap(group => group.features)
     expect(groups).toHaveLength(5)
-    expect(features).toHaveLength(24)
-    expect(new Set(features.map(feature => feature.slug)).size).toBe(24)
+    expect(features).toHaveLength(30)
+    expect(new Set(features.map(feature => feature.slug)).size).toBe(30)
     const padded = features.filter(feature => feature.placeholder)
-    expect(padded).toHaveLength(13)
+    expect(padded).toHaveLength(7)
     for (const feature of padded) expect(feature.label + feature.copy).toMatch(/placeholder/i)
-    expect(Math.min(...groups.map(group => group.features.length))).toBeGreaterThanOrEqual(4)
+    expect(Math.min(...groups.map(group => group.features.length))).toBeGreaterThanOrEqual(5)
   })
   it('keeps two-line titles', () => {
-    for (const group of buildGroups(24)) {
+    for (const group of buildGroups(30)) {
       expect(group.title.split('\n')).toHaveLength(2)
       for (const feature of group.features) expect(feature.title.split('\n')).toHaveLength(2)
     }
@@ -34,7 +39,7 @@ describe('feature catalog', () => {
     expect(stops[1].kind).toBe('group')
     expect(stops[stops.length - 1].id).toBe('try-dvren')
     expect(stops.filter(stop => stop.kind === 'feature').map(stop => stop.kind === 'feature' && stop.number))
-      .toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11])
+      .toEqual(Array.from({ length: 23 }, (_, i) => i + 1))
     expect(new Set(stops.map(stop => stop.id)).size).toBe(stops.length)
   })
   it('labels groups with focal lengths printed on a real 2.8 to 12 mm lens', () => {
