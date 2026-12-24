@@ -1,0 +1,218 @@
+{
+  "unit": "metre",
+  "axis": "+Z",
+  "axisNote": "Optical axis is glTF +Z: scene side (front_ring) at -Z, image plane (sensor) at +Z. +Y is up: engravings are centred on +Y, the iris motor box points to +X, the lock knobs sit at 45 and 135 degrees.",
+  "origin": "z = 0 is the middle of the assembled stack; each part node sits on the axis at the centre of its own axial extent. Node translations are the assembled positions. Part nodes are empty groups with translation only; their meshes are the listed children (which carry the mesh-quantisation transform, so move the part node, not the children).",
+  "assembledLength": 0.0806,
+  "lensFrontZ": -0.0403,
+  "mountFlangeZ": 0.0147,
+  "imagePlaneZ": 0.0322,
+  "vertexColors": "COLOR_0 carries per-part baked ambient occlusion on every opaque mesh and, on `pcb_parts`, the per-component colour as well. Replacement materials need vertexColors = true.",
+  "textures": {
+    "metal_black": [
+      "baseColor",
+      "normal",
+      "metallicRoughness"
+    ],
+    "pcb": [
+      "baseColor",
+      "normal",
+      "metallicRoughness"
+    ]
+  },
+  "materials": [
+    "glass_front",
+    "glass_inner",
+    "glass_filter_cyan",
+    "glass_filter_clear",
+    "glass_sensor",
+    "metal_black",
+    "metal_bare",
+    "metal_brushed",
+    "plastic_black",
+    "plastic_grey",
+    "pcb",
+    "pcb_parts",
+    "sensor_die",
+    "interior_black",
+    "cable"
+  ],
+  "parts": [
+    {
+      "name": "front_ring",
+      "label": "Retaining ring",
+      "order": 1,
+      "assembledZ": -0.03655,
+      "length": 0.0075,
+      "radius": 0.017,
+      "explodeGap": 0.0,
+      "children": [
+        "front_ring_body"
+      ],
+      "materials": [
+        "metal_black",
+        "interior_black"
+      ]
+    },
+    {
+      "name": "front_group",
+      "label": "Front group",
+      "order": 2,
+      "assembledZ": -0.0351,
+      "length": 0.0086,
+      "radius": 0.014,
+      "explodeGap": 0.014,
+      "children": [
+        "front_group_body",
+        "front_group_glass_front",
+        "front_group_glass_inner"
+      ],
+      "materials": [
+        "glass_front",
+        "glass_inner",
+        "metal_black",
+        "interior_black"
+      ]
+    },
+    {
+      "name": "zoom_barrel",
+      "label": "Zoom ring (W–T)",
+      "order": 3,
+      "assembledZ": -0.02645,
+      "length": 0.0183,
+      "radius": 0.028,
+      "explodeGap": 0.018,
+      "children": [
+        "zoom_barrel_body",
+        "zoom_barrel_glass"
+      ],
+      "materials": [
+        "glass_inner",
+        "metal_black",
+        "metal_bare",
+        "interior_black"
+      ]
+    },
+    {
+      "name": "iris_unit",
+      "label": "DC auto-iris",
+      "order": 4,
+      "assembledZ": -0.001025,
+      "length": 0.03655,
+      "radius": 0.043703,
+      "explodeGap": 0.02,
+      "children": [
+        "iris_unit_body"
+      ],
+      "materials": [
+        "metal_black",
+        "metal_bare",
+        "metal_brushed",
+        "plastic_black",
+        "plastic_grey",
+        "interior_black",
+        "cable"
+      ]
+    },
+    {
+      "name": "focus_barrel",
+      "label": "Focus ring (N–∞)",
+      "order": 5,
+      "assembledZ": -0.0012,
+      "length": 0.0158,
+      "radius": 0.031,
+      "explodeGap": 0.016,
+      "children": [
+        "focus_barrel_body",
+        "focus_barrel_glass"
+      ],
+      "materials": [
+        "glass_inner",
+        "metal_black",
+        "metal_bare",
+        "interior_black"
+      ]
+    },
+    {
+      "name": "rear_group",
+      "label": "CS mount, rear group",
+      "order": 6,
+      "assembledZ": 0.01195,
+      "length": 0.0145,
+      "radius": 0.018,
+      "explodeGap": 0.018,
+      "children": [
+        "rear_group_body",
+        "rear_group_glass_rear",
+        "rear_group_glass_inner"
+      ],
+      "materials": [
+        "glass_inner",
+        "metal_black",
+        "metal_bare",
+        "metal_brushed",
+        "interior_black"
+      ]
+    },
+    {
+      "name": "cs_ring",
+      "label": "Back-focus ring (C/CS)",
+      "order": 7,
+      "assembledZ": 0.0195,
+      "length": 0.0092,
+      "radius": 0.015775,
+      "explodeGap": 0.014,
+      "children": [
+        "cs_ring_body"
+      ],
+      "materials": [
+        "metal_black",
+        "metal_bare",
+        "interior_black"
+      ]
+    },
+    {
+      "name": "ir_cut",
+      "label": "IR-cut filter",
+      "order": 8,
+      "assembledZ": 0.02663,
+      "length": 0.01306,
+      "radius": 0.021014,
+      "explodeGap": 0.014,
+      "children": [
+        "ir_cut_body",
+        "ir_cut_filter_cyan",
+        "ir_cut_filter_clear"
+      ],
+      "materials": [
+        "glass_filter_cyan",
+        "glass_filter_clear",
+        "metal_brushed",
+        "plastic_black",
+        "pcb_parts"
+      ]
+    },
+    {
+      "name": "sensor_board",
+      "label": "CMOS sensor board",
+      "order": 9,
+      "assembledZ": 0.03589,
+      "length": 0.00882,
+      "radius": 0.026249,
+      "explodeGap": 0.014,
+      "children": [
+        "sensor_board_body",
+        "sensor_board_glass"
+      ],
+      "materials": [
+        "glass_sensor",
+        "metal_bare",
+        "metal_brushed",
+        "plastic_black",
+        "pcb",
+        "pcb_parts",
+        "sensor_die"
+      ]
+    }
+  ]
+}
