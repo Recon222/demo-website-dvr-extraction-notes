@@ -13,6 +13,9 @@ export const lens = {
   /** The phone's box in stage pixels: the image plane is anchored to it. */
   phone: { x: 0, y: 0, width: 1, height: 1 },
   narrow: false,
+  /** How far the phone rises on a narrow stage when the tour begins, in pixels, and how much of that applies now. */
+  rise: 0,
+  lift: 0,
   /** Pixels between the tour's copy column and the centre of the phone: the camera's radius has to fit in it. */
   clear: 0,
   /** 0 to 1 over the opening beat, as the lens takes itself apart. */

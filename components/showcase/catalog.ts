@@ -15,10 +15,8 @@ export type Chapter = {
   copy: string
   short: string
   alt: string
-  /** True when `/showcase/screens/<slug>.webp` exists. Without it the phone shows the shot list instead. */
+  /** True when `/showcase/screens/<slug>.webp` exists. Without it the phone shows a slate instead. */
   captured: boolean
-  /** The app screens a recording of this feature should show, from the catalog. */
-  shots: string[]
   /** True for features the site did not have before this catalog. */
   fresh: boolean
 }
@@ -46,8 +44,8 @@ const WORDS: Record<string, string> = {
  * against the folder, so adding a capture means adding its slug here.
  */
 const CAPTURED = new Set([
-  'cases-locations', 'import', 'map', 'notes', 'location', 'time-calibration', 'evidence-capture', 'reports',
-  'secure-export', 'settings', 'on-device',
+  'dashboard', 'cases-locations', 'import', 'map', 'notes', 'location', 'time-calibration', 'dvr-retention', 'dvr-details',
+  'evidence-capture', 'autosave', 'case-notes', 'reports', 'secure-export', 'agency-cloud', 'settings', 'form-fields', 'on-device',
 ])
 
 const acts: Act[] = source.groups.map(group => ({
@@ -63,7 +61,6 @@ const acts: Act[] = source.groups.map(group => ({
     short: feature.short,
     alt: `DVREN, ${feature.label}: ${feature.short}`,
     captured: CAPTURED.has(feature.slug),
-    shots: feature.screens,
     fresh: feature.siteStatus === 'new',
   })),
 }))

@@ -28,10 +28,6 @@ describe('the catalog', () => {
     for (const chapter of allChapters()) expect(existsSync('public' + screenPath(chapter)), chapter.slug).toBe(chapter.captured)
   })
 
-  it('carries a shot list for every chapter, for the ones still to be recorded', () => {
-    for (const chapter of allChapters()) expect(chapter.shots.length, chapter.slug).toBeGreaterThan(0)
-  })
-
   it('gives every chapter a unique slug and a two-line title', () => {
     const chapters = allChapters()
     expect(new Set(chapters.map(chapter => chapter.slug)).size).toBe(chapters.length)

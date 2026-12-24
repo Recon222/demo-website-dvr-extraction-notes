@@ -35,8 +35,8 @@ try {
 
 /**
  * The stills are cut from the same box the stylesheet places them in, framed on
- * the phone: from 3.2 phone-widths left of the screen's centre to 0.6 right of
- * it, and from 0.6 above to 1.3 below. At 1440x900, the viewport they are
+ * the phone: from 3.2 phone-widths left of the screen's centre to 0.8 right of
+ * it, and from one phone-width above to 1.3 below. At 1440x900, the viewport they are
  * captured at, a still and the canvas coincide.
  */
 async function stills() {
@@ -48,10 +48,10 @@ async function stills() {
     await settle(page, 4000)
     const phone = await page.locator('[data-phone]').boundingBox()
     const w = phone.width, cx = phone.x + w / 2, cy = phone.y + phone.height / 2
-    const clip = { x: cx - 3.2 * w, y: cy - 0.6 * w, width: 3.8 * w, height: 1.9 * w }
+    const clip = { x: cx - 3.2 * w, y: cy - w, width: 4 * w, height: 2.3 * w }
     const png = join(out, `still-${name}.png`)
     await page.screenshot({ path: png, clip, omitBackground: true })
-    ffmpeg('-i', png, '-c:v', 'libwebp', '-q:v', '80', '-vf', 'scale=1368:-2', join(out, `still-${name}.webp`))
+    ffmpeg('-i', png, '-c:v', 'libwebp', '-q:v', '80', '-vf', 'scale=1440:-2', join(out, `still-${name}.webp`))
     rmSync(png)
     console.log('still', name, JSON.stringify(clip))
   }

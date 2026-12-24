@@ -15,17 +15,20 @@ export type Part = {
 }
 
 /**
- * The order the camera goes together in, dealt to the acts in turn. Each act
- * opens with a part that can be seen from the front, where the tour is watched
- * from: the body, the focus ring, the iris unit, the ring of LEDs, the
- * sunshield. A part the list does not name is fitted last.
+ * The order the camera goes together in, dealt to the acts in turn. The tour
+ * is watched from the front with the phone over the bore, so what goes inside
+ * is hidden the moment it seats. The outside therefore goes on first, one
+ * recognisable piece at each act's opener: the body with its ring of LEDs,
+ * the black face, the sunshield, the bracket, the rear cap and its lead. The
+ * inner parts follow within each act as the quieter events. A part the list
+ * does not name is fitted last.
  */
 const ASSEMBLY = [
-  'housing', 'sensor_board', 'main_board', 'ir_cut',
-  'focus_barrel', 'cs_ring', 'rear_group',
-  'iris_unit', 'zoom_barrel', 'front_group',
-  'ir_board', 'front_ring', 'front_bezel',
-  'sunshield', 'rear_cap', 'bracket',
+  'housing', 'ir_board', 'sensor_board', 'main_board',
+  'front_bezel', 'ir_cut', 'cs_ring',
+  'sunshield', 'rear_group', 'focus_barrel',
+  'bracket', 'iris_unit', 'zoom_barrel',
+  'rear_cap', 'front_group', 'front_ring',
 ]
 
 /** Parts that turn as they seat, like a thread taking up. Boards, the body and the bracket slide. */
@@ -81,7 +84,7 @@ export type PartPose = {
  * their slots would hide what has been built: a part that has not seated waits
  * off to the side and slides in when its turn comes.
  */
-export function partPoses(parts: Part[], acts: number, state: LensState, spread: number, aside = 0, intro = 1): PartPose[] {
+export function partPoses(parts: Part[], acts: number, state: LensState, spread: number, aside = 0, intro = 1, rearAside = aside): PartPose[] {
   const dealt = dealParts(parts, acts)
   const scale = dealt.length / Math.max(1, acts)
   // How much of a group is home at a stop. An act's opener brings in its first
@@ -93,7 +96,9 @@ export function partPoses(parts: Part[], acts: number, state: LensState, spread:
     const at = stop.act * scale
     if (group < Math.floor(at)) return size
     if (group > Math.floor(at)) return 0
-    return stop.steps ? 1 + Math.round(((size - 1) * stop.step) / stop.steps) : size
+    // The very first opener brings in two: the body and the ring of LEDs that makes it a camera.
+    const first = Math.min(size, group === 0 ? 2 : 1)
+    return stop.steps ? first + Math.round(((size - first) * stop.step) / stop.steps) : size
   }
   const seated = new Map<string, number>()
   dealt.forEach((group, g) => {
@@ -104,7 +109,7 @@ export function partPoses(parts: Part[], acts: number, state: LensState, spread:
     })
   })
   const poses: PartPose[] = []
-  const chain = (members: Part[], direction: 1 | -1, gapOf: (index: number) => number) => {
+  const chain = (members: Part[], direction: 1 | -1, gapOf: (index: number) => number, away = aside) => {
     let slot = 0
     members.forEach((part, index) => {
       const s = seated.get(part.name) ?? 1
@@ -112,7 +117,7 @@ export function partPoses(parts: Part[], acts: number, state: LensState, spread:
       poses.push({
         name: part.name,
         offset: slot * (1 - s) * spread * intro * direction,
-        aside: (1 - s) * aside,
+        aside: (1 - s) * away,
         turn: (THREADED.has(part.name) ? (1 - s) * (index % 2 ? -1 : 1) * 1.1 : 0) + (DIALS[part.name] ?? 0) * state.dial * DETENT,
         seated: s,
       })
@@ -124,7 +129,9 @@ export function partPoses(parts: Part[], acts: number, state: LensState, spread:
   chain(front, 1, index => (index ? front[index - 1].explodeGap : front[0].explodeGap * 0.5))
   // Behind the image plane, from the main board back. A rear part's gap is the space in front of it.
   const rear = parts.filter(part => part.side === 'rear').sort((a, b) => a.order - b.order)
-  chain(rear, -1, index => rear[index].explodeGap)
+  // Laid out behind the phone they would only show as scraps round its edges, so
+  // wherever the camera lies apart the rear parts wait off the stage instead.
+  chain(rear, -1, index => rear[index].explodeGap, rearAside)
   return poses
 }
 
@@ -152,6 +159,8 @@ export type RigPose = {
   spread: number
   /** 1 where unseated parts wait off to the side of the stage, 0 where they lie on the axis. */
   aside: number
+  /** The same, for the parts behind the image plane. */
+  rearAside: number
   /** 0 hides the lens, 1 shows it at full strength. */
   light: number
 }
@@ -159,24 +168,46 @@ export type RigPose = {
 export type RigSet = Record<StopKind, RigPose>
 
 export const DESKTOP: RigSet = {
-  hero: { x: 0, y: 0.05, fall: 21, lean: 32, size: 0.56, roll: 0, spread: 1, aside: 0, light: 1 },
-  act: { x: 0, y: 0, fall: 22, lean: 86, size: 1.72, roll: 0, spread: 0.3, aside: 1, light: 1 },
-  chapter: { x: 0, y: 0, fall: 22, lean: 90, size: 1.84, roll: 0, spread: 0.3, aside: 1, light: 0.92 },
+  hero: { x: 0, y: 0.05, fall: 21, lean: 32, size: 0.56, roll: 0, spread: 1, aside: 0, rearAside: 1, light: 1 },
+  act: { x: 0, y: 0, fall: 22, lean: 86, size: 1.72, roll: 0, spread: 0.3, aside: 1, rearAside: 1, light: 1 },
+  chapter: { x: 0, y: 0, fall: 22, lean: 90, size: 1.84, roll: 0, spread: 0.3, aside: 1, rearAside: 1, light: 0.92 },
   // The bookend: the landing's own diagonal, aimed into the phone, with the camera whole and clear of the handset.
-  close: { x: -1.42, y: 0.28, fall: 21, lean: 32, size: 0.66, roll: 0, spread: 0, aside: 0, light: 1 },
+  close: { x: -1.42, y: 0.28, fall: 21, lean: 32, size: 0.66, roll: 0, spread: 0, aside: 0, rearAside: 0, light: 1 },
 }
 
 // On a narrow screen the stack is seen more nearly end-on, so the camera's face
 // and the run of parts behind it fit in the column beside the phone.
 export const MOBILE: RigSet = {
-  hero: { x: -0.1, y: 0.02, fall: 42, lean: 56, size: 0.66, roll: 0, spread: 0.62, aside: 0, light: 1 },
-  act: { x: 0, y: 0, fall: 42, lean: 87, size: 1.6, roll: 0, spread: 0.12, aside: 1, light: 1 },
-  chapter: { x: 0, y: 0, fall: 42, lean: 90, size: 1.76, roll: 0, spread: 0.05, aside: 1, light: 0.92 },
-  close: { x: -0.86, y: 0.26, fall: 42, lean: 50, size: 0.74, roll: 0, spread: 0, aside: 0, light: 1 },
+  hero: { x: -0.1, y: 0.02, fall: 42, lean: 56, size: 0.66, roll: 0, spread: 0.62, aside: 0, rearAside: 1, light: 1 },
+  act: { x: 0, y: 0, fall: 42, lean: 87, size: 1.6, roll: 0, spread: 0.12, aside: 1, rearAside: 1, light: 1 },
+  chapter: { x: 0, y: 0, fall: 42, lean: 90, size: 1.76, roll: 0, spread: 0.05, aside: 1, rearAside: 1, light: 0.92 },
+  close: { x: -0.86, y: 0.26, fall: 42, lean: 50, size: 0.74, roll: 0, spread: 0, aside: 0, rearAside: 0, light: 1 },
+}
+
+/**
+ * In the tour the camera faces the visitor with its face held on the phone,
+ * and is turned a little differently in each act, the way a product is turned
+ * to show another side. The body trails away behind the face, always to the
+ * right, off the stage, never toward the copy: `fall` near 0 points the front
+ * of the camera left, so the rest of it goes right.
+ */
+const VIEWS = [
+  { fall: 20, lean: 80 },
+  { fall: -28, lean: 78 },
+  { fall: 48, lean: 80 },
+  { fall: -8, lean: 76 },
+  { fall: 12, lean: 85 },
+]
+
+function poseAt(set: RigSet, stop: Stop): RigPose {
+  const base = set[stop.kind]
+  if (stop.kind !== 'act' && stop.kind !== 'chapter') return base
+  const view = VIEWS[stop.act % VIEWS.length]
+  return { ...base, fall: view.fall, lean: stop.kind === 'act' ? view.lean - 4 : view.lean }
 }
 
 export function rigAt(set: RigSet, state: LensState): RigPose {
-  const a = set[state.from], b = set[state.to], m = state.mix
+  const a = poseAt(set, state.stops[0]), b = poseAt(set, state.stops[1]), m = state.mix
   const mixed = {} as RigPose
   for (const key of Object.keys(a) as (keyof RigPose)[]) mixed[key] = a[key] + (b[key] - a[key]) * m
   return mixed

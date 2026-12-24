@@ -47,21 +47,12 @@ function Clip({ src, poster, alt, active, manual }: { src?: string; poster: stri
 }
 
 /**
- * The screen for a feature that has not been recorded yet: its name and the
- * shots its recording should show, drawn as a slate. Never another feature's screen.
- */
-/** A shot from the catalog, without the app's route syntax: the view named in brackets, or the last part of the path. */
-function shotName(shot: string) {
-  const view = shot.match(/\(([^()]+)\)\s*$/)
-  const text = view ? view[1] : shot.split(/[>/]/).pop()!.replace(/[-_]/g, ' ').replace(/[[\]()]/g, '').trim()
-  return text.charAt(0).toUpperCase() + text.slice(1)
-}
-
+/** The screen for a feature that has not been recorded yet: a slate with its name and one line about it. Never another feature's screen. */
 function Pending({ chapter }: { chapter: Chapter }) {
   return <div className="pb-pending" role="img" aria-label={`${chapter.label}: screen recording to come.`}>
     <p><i />Recording to come</p>
     <strong>{chapter.label}</strong>
-    <ol>{chapter.shots.slice(0, 4).map((shot, i) => <li key={shot}><i>{String(i + 1).padStart(2, '0')}</i>{shotName(shot)}</li>)}</ol>
+    <span>{chapter.short}</span>
   </div>
 }
 

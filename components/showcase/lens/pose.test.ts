@@ -62,13 +62,15 @@ describe('where the parts sit', () => {
     }
   })
 
-  it('brings the first part of each act in with its opener', () => {
+  it('brings a part in with each act\'s opener, and the body with its LED ring at the first', () => {
     const groups = dealParts(parts, timeline.acts)
     acts.forEach((act, a) => {
       const here = poses(act.slug)
       expect(here.find(pose => pose.name === groups[a][0].name)!.seated, act.slug).toBe(1)
-      if (groups[a].length > 1) expect(here.find(pose => pose.name === groups[a][groups[a].length - 1].name)!.seated).toBe(0)
+      expect(here.find(pose => pose.name === groups[a][groups[a].length - 1].name)!.seated).toBe(0)
     })
+    const first = poses(acts[0].slug)
+    for (const name of ['housing', 'ir_board']) expect(first.find(pose => pose.name === name)!.seated).toBe(1)
   })
 
   it('keeps unseated parts off to the side in the tour', () => {
@@ -79,9 +81,9 @@ describe('where the parts sit', () => {
     expect(poses(last, 0.3, 1).every(pose => pose.aside === 0)).toBe(true)
   })
 
-  it('opens every act with a part that can be seen from the front', () => {
-    const fromFront = new Set(['housing', 'focus_barrel', 'iris_unit', 'zoom_barrel', 'ir_board', 'front_bezel', 'sunshield', 'bracket'])
-    for (const group of dealParts(parts, 5)) expect(fromFront.has(group[0].name), group[0].name).toBe(true)
+  it('opens every act with a part of the outside of the camera', () => {
+    const outside = new Set(['housing', 'ir_board', 'front_bezel', 'sunshield', 'bracket', 'rear_cap'])
+    for (const group of dealParts(parts, 5)) expect(outside.has(group[0].name), group[0].name).toBe(true)
   })
 
   it('stays assembled through the opening beat until the intro releases it', () => {
@@ -96,16 +98,20 @@ describe('where the parts sit', () => {
 })
 
 describe('holding the camera in the frame', () => {
-  it('is end-on to the phone in a chapter and on the landing diagonal at both ends', () => {
-    expect(rigAt(DESKTOP, at(acts[0].chapters[0].slug)).lean).toBe(90)
+  it('faces the visitor in the tour, turned differently in each act, and never toward the copy', () => {
+    const views = acts.map(act => rigAt(DESKTOP, at(act.chapters[0].slug)))
+    for (const view of views) {
+      expect(view.lean).toBeGreaterThanOrEqual(75)
+      // The face is held on the phone, so a front pointing left sends the body right, away from the copy column.
+      expect(Math.cos((view.fall * Math.PI) / 180)).toBeGreaterThan(0)
+    }
+    expect(new Set(views.map(view => view.fall)).size).toBe(views.length)
+  })
+
+  it('lies on the same diagonal on the landing and at the closing, whole at the end', () => {
     const landing = rigAt(DESKTOP, at(0))
     const closing = rigAt(DESKTOP, at('try-dvren'))
     expect(landing.fall).toBe(closing.fall)
     expect(closing.spread).toBe(0)
-  })
-
-  it('moves evenly between two kinds of stop', () => {
-    const mid = rigAt(DESKTOP, at(0, { from: 'act', to: 'chapter', mix: 0.5 }))
-    expect(mid.lean).toBeCloseTo((DESKTOP.act.lean + DESKTOP.chapter.lean) / 2)
   })
 })

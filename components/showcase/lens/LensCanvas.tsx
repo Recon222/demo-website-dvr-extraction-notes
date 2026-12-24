@@ -26,7 +26,7 @@ const FOV = 11.5
 const DISTANCE = 70
 const AXIS = new THREE.Vector3(0, 0, -1)
 const FORWARD = new THREE.Vector3(0, 0, 1)
-const RIG_KEYS: (keyof RigPose)[] = ['x', 'y', 'fall', 'lean', 'size', 'roll', 'spread', 'aside', 'light']
+const RIG_KEYS: (keyof RigPose)[] = ['x', 'y', 'fall', 'lean', 'size', 'roll', 'spread', 'aside', 'rearAside', 'light']
 
 /** Reports where an act's group of parts is on screen, so its label can follow it. */
 type CalloutSink = (act: number, x: number, y: number, show: number) => void
@@ -40,7 +40,7 @@ function Model({ onFirstFrame, onCallout, onAxis, shell }: { onFirstFrame: () =>
   const drawn = useRef(false)
   const eased = useRef<{ rig?: RigPose; parts: Record<string, { offset: number; turn: number; aside: number }> }>({ parts: {} })
 
-  const { nodes, plane, radius } = useMemo(() => {
+  const { nodes, plane, face, radius } = useMemo(() => {
     const materials = makeMaterials()
     scene.traverse(object => {
       const mesh = object as THREE.Mesh
@@ -74,7 +74,8 @@ function Model({ onFirstFrame, onCallout, onAxis, shell }: { onFirstFrame: () =>
     // The body sets the scale; the image plane is where the camera meets the phone.
     const body = (manifest as { housingRadius?: number }).housingRadius
       ?? (parts.find(part => part.name === 'zoom_barrel') ?? parts[0]).radius
-    return { nodes: found, plane: (manifest as { imagePlaneZ?: number }).imagePlaneZ ?? 0, radius: body }
+    const front = parts.find(part => part.name === 'front_bezel') ?? parts.reduce((best, part) => (part.order < best.order ? part : best))
+    return { nodes: found, plane: (manifest as { imagePlaneZ?: number }).imagePlaneZ ?? 0, face: front.assembledZ - front.length / 2, radius: body }
   }, [scene])
 
   useLayoutEffect(() => {
@@ -130,7 +131,7 @@ function Model({ onFirstFrame, onCallout, onAxis, shell }: { onFirstFrame: () =>
       current[key] += gap * k
       if (Math.abs(gap) > 0.002) moving = true
     }
-    const poses = partPoses(parts, lens.acts, lens.state, current.spread, current.aside, lens.intro)
+    const poses = partPoses(parts, lens.acts, lens.state, current.spread, current.aside, lens.intro, current.rearAside)
     for (const pose of poses) {
       const entry = nodes[pose.name]
       if (!entry) continue
@@ -145,7 +146,7 @@ function Model({ onFirstFrame, onCallout, onAxis, shell }: { onFirstFrame: () =>
     const unit = (2 * DISTANCE * Math.tan(THREE.MathUtils.degToRad(FOV / 2))) / size.height
     const phone = lens.phone
     const px = phone.x + phone.width / 2 + current.x * phone.width
-    const py = phone.y + phone.height / 2 + current.y * phone.height
+    const py = phone.y - lens.lift + phone.height / 2 + current.y * phone.height
     group.position.set((px - size.width / 2) * unit, -(py - size.height / 2) * unit, 0)
     const fall = THREE.MathUtils.degToRad(current.fall), lean = THREE.MathUtils.degToRad(current.lean)
     direction.set(-Math.cos(fall) * Math.cos(lean), -Math.sin(fall) * Math.cos(lean), Math.sin(lean))
@@ -163,6 +164,9 @@ function Model({ onFirstFrame, onCallout, onAxis, shell }: { onFirstFrame: () =>
     roll.setFromAxisAngle(AXIS, -lean2 - THREE.MathUtils.degToRad(current.roll))
     group.quaternion.copy(turn).multiply(roll)
     group.scale.setScalar((current.size * phone.width * unit) / (2 * radius))
+    // In the tour it is the camera's face, not its image plane, that is held on the phone:
+    // the rig backs off along its axis by the depth of the face, so the body trails behind it.
+    group.position.addScaledVector(direction, -(plane - face) * group.scale.x * current.aside)
     // Parts waiting their turn stand off the right-hand edge of the stage and slide in along the screen.
     const reach = (size.width * unit * 0.62 + radius * group.scale.x * 2.6) / group.scale.x
     away.set(1, -0.12, 0).applyQuaternion(undo.copy(group.quaternion).invert())

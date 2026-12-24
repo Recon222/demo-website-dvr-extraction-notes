@@ -105,7 +105,7 @@ export function locate(timeline: Timeline, offset: number): Position {
   if (offset <= stop.to) return { index, t: 0, active: index, reading: index }
   const t = (offset - stop.to) / (stops[index + 1].from - stop.to)
   const active = t < 0.5 ? index : index + 1
-  const reading = !isLong(timeline, index) ? active : t < 0.2 ? index : t > 0.72 ? index + 1 : -1
+  const reading = !isLong(timeline, index) ? active : t < 0.26 ? index : t > 0.64 ? index + 1 : -1
   return { index, t, active, reading }
 }
 

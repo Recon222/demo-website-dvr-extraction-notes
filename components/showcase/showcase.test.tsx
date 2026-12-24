@@ -39,6 +39,12 @@ describe('the page as a document', () => {
     expect(container.querySelector('main')).toHaveAttribute('data-count', '11')
   })
 
+  it('shows visitors nothing internal from the catalog: no routes, no shot lists, no evidence paths', () => {
+    const { container } = mount()
+    expect(container.textContent).not.toMatch(/\(tabs\)|\(form\)|\.tsx|src\//)
+    expect(container.querySelectorAll('.pb-pending ol')).toHaveLength(0)
+  })
+
   it('has no clock readout in the hero', () => {
     const { container } = mount()
     expect(container.querySelector('.pb-hero')!.textContent).not.toMatch(/\d{1,2}:\d{2}/)

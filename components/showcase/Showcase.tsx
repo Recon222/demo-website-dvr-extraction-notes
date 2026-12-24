@@ -45,6 +45,9 @@ function canDraw() {
  */
 const STILLS = 5
 
+/** The narrow layout: phones, and tablets held upright. The stylesheet uses the same query. */
+const NARROW = '(max-width: 699px), (max-width: 1023px) and (orientation: portrait)'
+
 /** Seconds each stop is held when the tour is left to play. */
 const DWELL = 4.6
 
@@ -80,7 +83,7 @@ export default function Showcase({ clips = {}, walkthrough, poster, only = 'all'
     : stop.kind === 'close' ? chapters[chapters.length - 1] : chapters[0]
   const upcoming = stops.slice(active + 1).find(s => s.kind === 'chapter')
   // The page opens and closes on the whole camera; in between, on the camera as built so far.
-  const frame = stop.kind === 'hero' || stop.kind === 'close' ? 'whole' : String(Math.round(((stop.act + 1) * STILLS) / timeline.acts))
+  const frame = stop.kind === 'hero' || stop.kind === 'close' ? 'whole' : String(Math.max(1, Math.round(((stop.act + 1) * STILLS) / timeline.acts)))
 
   useLayoutEffect(() => {
     const still = matchMedia('(prefers-reduced-motion: reduce)')
@@ -137,12 +140,14 @@ export default function Showcase({ clips = {}, walkthrough, poster, only = 'all'
 
     const measure = () => {
       unit = stage.offsetHeight
-      const box = phone.getBoundingClientRect(), frame = stage.getBoundingClientRect()
-      lens.phone = { x: box.left - frame.left, y: box.top - frame.top, width: box.width, height: box.height }
-      lens.narrow = matchMedia('(max-width: 1023px)').matches
+      // Layout position, not the painted one: on a narrow stage the phone is lifted by a transform as the tour begins.
+      const box = { left: phone.offsetLeft, top: phone.offsetTop, width: phone.offsetWidth, height: phone.offsetHeight }
+      lens.phone = { x: box.left, y: box.top, width: box.width, height: box.height }
+      lens.rise = parseFloat(getComputedStyle(host).getPropertyValue('--lift')) / 100 * unit || 0
+      lens.narrow = matchMedia(NARROW).matches
       lens.acts = timeline.acts
       const column = stage.querySelector<HTMLElement>('.pb-chapter .pb-copy')?.getBoundingClientRect()
-      lens.clear = column ? box.left + box.width / 2 - column.right - 20 : 0
+      lens.clear = column ? box.left + box.width / 2 - (column.right - stage.getBoundingClientRect().left) - 20 : 0
     }
 
     // Studio: `/?lens-still=<0..n|whole>` holds the lens in one stage of assembly
@@ -164,6 +169,7 @@ export default function Showcase({ clips = {}, walkthrough, poster, only = 'all'
       css.setProperty('--whole', state.whole.toFixed(4))
       // The filter carrier slides across the screen as the lens comes onto the phone's axis.
       css.setProperty('--wipe', position.index === 0 ? span(position.t, 0.52, 0.8).toFixed(4) : '1')
+      lens.lift = lens.rise * state.dock
       drawLens(state)
       if (position.reading !== reading || position.index !== passed) {
         reading = position.reading
@@ -205,7 +211,8 @@ export default function Showcase({ clips = {}, walkthrough, poster, only = 'all'
       const share = whole ? 1 : Number(studio) / STILLS
       const reached = whole ? stops[end] : [...stops].reverse().find(s => s.kind !== 'close' && s.kind !== 'hero' && s.to <= timeline.tour[0] + (timeline.tour[1] - timeline.tour[0]) * share + 1e-6) ?? stops[0]
       const state = lensAt(timeline, locate(timeline, reached.from))
-      drawLens({ ...state, dock: 0, dial: 0, whole: whole ? 1 : 0, from: whole ? 'close' : 'hero', to: whole ? 'close' : 'hero', mix: 0 })
+      // Stage 0 is the camera laid apart as on the landing; the later stages are the tour's own view.
+      drawLens(studio === '0' ? lensAt(timeline, locate(timeline, 0)) : { ...state, dial: 0 })
     }
 
     const top = (offset: number) => trigger.start + offset * unit
@@ -305,7 +312,9 @@ export default function Showcase({ clips = {}, walkthrough, poster, only = 'all'
   const onCallout = useCallback((name: number, x: number, y: number, show: number) => {
     const el = labels.current[name]
     if (!el) return
-    el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`
+    // A marker whose parts lie behind the handset is drawn at its edge, on the axis, not under it.
+    const edge = lens.phone.x - 22
+    el.style.transform = `translate3d(${Math.min(edge, x).toFixed(1)}px, ${y.toFixed(1)}px, 0)`
     el.style.opacity = show.toFixed(3)
     el.style.visibility = show > 0.02 ? 'visible' : 'hidden'
   }, [])
@@ -344,16 +353,16 @@ export default function Showcase({ clips = {}, walkthrough, poster, only = 'all'
           {/* Only the still for the current stage is requested, and none once the canvas has drawn. */}
           {lensMode !== 'drawn' && <picture key={frame}>
             {/* A narrow stage has its own still of the whole camera, framed for it. */}
-            <source media="(max-width: 1023px)" srcSet="/showcase/lens/still-narrow.webp" width={780} height={1688} />
-            <img className="pb-poster" data-on="true" src={`/showcase/lens/still-${frame}.webp`} alt="" width={1368} height={684} />
+            <source media={NARROW} srcSet="/showcase/lens/still-narrow.webp" width={780} height={1688} />
+            <img className="pb-poster" data-on="true" src={`/showcase/lens/still-${frame}.webp`} alt="" width={1440} height={828} />
           </picture>}
-          {!moving && <img className="pb-poster pb-poster-whole" src="/showcase/lens/still-whole.webp" alt="" width={1368} height={684} loading="lazy" />}
+          {!moving && <img className="pb-poster pb-poster-whole" src="/showcase/lens/still-whole.webp" alt="" width={1440} height={828} loading="lazy" />}
           {lensMode !== 'poster' && <LensCanvas onFirstFrame={opening} onLost={() => setLensMode('poster')} onCallout={onCallout} onAxis={onAxis} />}
         </div>
 
         <section className="pb-item pb-hero" data-stop="" {...here(0)} aria-labelledby="pb-title">
           <div className="pb-copy">
-            <p className="pb-kicker">DVR Extraction Notes <span>/</span> iOS <span>/</span> {pad(timeline.acts)} acts, {pad(chapters.length)} chapters</p>
+            <p className="pb-kicker">DVR Extraction Notes <span>/</span> iOS<u><span>/</span> {pad(timeline.acts)} acts, {pad(chapters.length)} chapters</u></p>
             <h1 id="pb-title"><small>DVR extractions</small><Lines text={'From request\nto report.'} /></h1>
             <div className="pb-intro">
               <p className="pb-lede">Document each camera, check the DVR clock and build your report on site.</p>
