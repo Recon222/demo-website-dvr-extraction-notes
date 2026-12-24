@@ -28,6 +28,8 @@ export const LENS_GL = {
 } as const
 
 export const LENS_EXPOSURE = 1.0
+/** Intensity of the hemisphere fill that lights white parts (the dome housing). */
+const HEMISPHERE_FILL = 1.46
 
 export function configureLensRenderer({ gl }: { gl: THREE.WebGLRenderer }) {
   gl.toneMapping = THREE.ACESFilmicToneMapping
@@ -122,6 +124,9 @@ export function LensStudio({ intensity = 1, resolution = 512 }: LensStudioProps)
       </Environment>
       {/* Both direct lights sit on the far (+X) side of the lens from the page's cameras, low and
           high, so they only ever graze it: a hard rim along the shadow-side outline. */}
+      {/* Broad shadowless fill. Black anodising and glass barely answer to it (no albedo); a
+          white housing gets the smooth near-white to light-grey gradient of a product shot. */}
+      <hemisphereLight args={['#ffffff', '#aeb4c2', HEMISPHERE_FILL]} />
       <directionalLight position={[6, -2.5, 6.5]} intensity={2.2} color="#eaf0ff" />
       <directionalLight position={[6.5, 3, -6]} intensity={2.0} color="#ffffff" />
     </>

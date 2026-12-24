@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 
+import { createBubbleMaterial } from './bubbleMaterial'
 import { finishRepeating, heightField, normalFromHeight } from './lensMaterials'
 
 /**
@@ -14,22 +15,26 @@ export type DomeMaterials = {
   glow: THREE.MeshBasicMaterial
   /** Materials that need the studio environment bound as their own envMap, because they scale it. */
   shells: THREE.MeshStandardMaterial[]
+  /** The bubble's inner surface (the outer one is `byName.BubbleGlass`). */
+  bubbleInner: THREE.Material
   dispose: () => void
 }
 
 /** Brightness of the LED dies and glow at ir = 1. 850 nm emitters show a dull deep red. */
-const DIE_EMISSIVE = 0.9
-const GLOW_OPACITY = 0.6
+const DIE_EMISSIVE = 0.55
+const GLOW_OPACITY = 0.3
 /** Share of the studio environment the white housing takes. */
-const BODY_ENVIRONMENT = 0.62
+const BODY_ENVIRONMENT = 0.5
+/** Share of the two hard rim lights the white housing takes. */
+const BODY_DIRECT = 0.3
 
 function glowMap(size = 64) {
   const data = new Uint8Array(size * size * 4)
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) {
       const d = Math.hypot((x + 0.5) / size - 0.5, (y + 0.5) / size - 0.5) * 2
-      const core = Math.exp(-d * d * 22)
-      const halo = Math.pow(Math.max(0, 1 - d), 2.4) * 0.45
+      const core = Math.exp(-d * d * 9) * 0.6
+      const halo = Math.pow(Math.max(0, 1 - d), 2.6) * 0.4
       const v = Math.min(1, core + halo)
       data.set([255 * v, 255 * v * v * v * 0.22, 255 * v * v * v * 0.16, 255], (y * size + x) * 4)
     }
@@ -73,11 +78,12 @@ export function createDomeMaterials(): DomeMaterials {
   const SIZE = 256
   // Powder coat over a die casting: a fine orange-peel.
   const peel = finishRepeating(normalFromHeight(heightField(SIZE, 41, 2, 2), SIZE, 2.4), 10, 10)
+  const foam = finishRepeating(normalFromHeight(heightField(SIZE, 77, 1, 1), SIZE, 3.5), 18, 6)
   const glowTexture = glowMap()
 
   const die = new THREE.MeshStandardMaterial({
     color: 0x1a0606,
-    emissive: 0xd00a06,
+    emissive: 0xa00604,
     emissiveIntensity: 0,
     roughness: 0.5,
     metalness: 0,
@@ -93,9 +99,11 @@ export function createDomeMaterials(): DomeMaterials {
     side: THREE.DoubleSide,
   })
 
-  const epoxy = clearShell(0.14, 0.1, 1.5, 0.9)
+  const epoxy = clearShell(0.1, 0.12, 1.5, 0.45)
   // Clear, not smoked: these IR domes are clear polycarbonate over a black liner.
-  const bubble = clearShell(0.035, 0.04, 1.585, 0.5)
+  const bubble = createBubbleMaterial({ highlight: 0.34, rim: 0.3, key: [-0.42, 0.62, 0.66], size: [0.7, 0.5], opacity: 0.03, wear: 0.55 })
+  // The inner surface repeats the highlight fainter, smaller and nearer the centre.
+  const bubbleInner = createBubbleMaterial({ highlight: 0.14, rim: 0.1, key: [-0.3, 0.46, 0.84], size: [0.5, 0.36], opacity: 0.02, wear: 0.2 })
   // Die-cast housing in a fine-matte warm off-white powder coat. Albedo is held near
   // 0.75 and its share of the studio environment is cut so the white keeps its form
   // under softboxes that were tuned for black anodising.
@@ -108,6 +116,21 @@ export function createDomeMaterials(): DomeMaterials {
     envMapIntensity: BODY_ENVIRONMENT,
     vertexColors: true,
   })
+  // The two rim lights are hard and one-sided: right for outlining black metal, wrong
+  // for a white casting, where they leave a sharp terminator. The housing takes only a
+  // share of them and is lit mostly by the studio's hemisphere fill.
+  const DIFFUSE = 'vec3 totalDiffuse = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse;'
+  body.onBeforeCompile = (shader) => {
+    if (!shader.fragmentShader.includes(DIFFUSE)) {
+      console.warn('dome housing: three changed its diffuse sum; rim lights are not softened')
+      return
+    }
+    shader.fragmentShader = shader.fragmentShader.replace(
+      DIFFUSE,
+      `vec3 totalDiffuse = reflectedLight.directDiffuse * ${BODY_DIRECT.toFixed(2)} + reflectedLight.indirectDiffuse;`,
+    )
+  }
+  body.customProgramCacheKey = () => 'dome-body-soft-direct'
 
   const byName: Record<string, THREE.Material> = {
     CastBody: body,
@@ -121,7 +144,7 @@ export function createDomeMaterials(): DomeMaterials {
       polygonOffsetUnits: -2,
     }),
     Liner: new THREE.MeshStandardMaterial({ color: 0x0b0b0c, metalness: 0, roughness: 0.78, vertexColors: true }),
-    GimbalMetal: new THREE.MeshStandardMaterial({ color: 0x0d0d0e, metalness: 0, roughness: 0.55, vertexColors: true }),
+    GimbalMetal: new THREE.MeshStandardMaterial({ color: 0x141416, metalness: 0, roughness: 0.48, vertexColors: true }),
     Rubber: new THREE.MeshStandardMaterial({ color: 0x0a0a0b, metalness: 0, roughness: 0.74, vertexColors: true }),
     Pcb: new THREE.MeshPhysicalMaterial({
       color: 0x0b0b0c,
@@ -143,7 +166,11 @@ export function createDomeMaterials(): DomeMaterials {
     Smd: new THREE.MeshStandardMaterial({ color: 0x09090a, metalness: 0, roughness: 0.5, vertexColors: true }),
     CdS: new THREE.MeshStandardMaterial({ color: 0x7a1c10, roughness: 0.25 }),
     StatusLed: new THREE.MeshStandardMaterial({ color: 0x0c3a16, emissive: 0x2cff5a, emissiveIntensity: 0.5, roughness: 0.3 }),
-    LedCeramic: new THREE.MeshStandardMaterial({ color: 0xd8d6cc, roughness: 0.6, vertexColors: true }),
+    LedCeramic: new THREE.MeshStandardMaterial({ color: 0x8f8d86, roughness: 0.7, vertexColors: true }),
+    // Foam light seal round the lens front: dead matte, open-cell texture.
+    Foam: new THREE.MeshStandardMaterial({ color: 0x0c0c0d, roughness: 1, normalMap: foam, normalScale: new THREE.Vector2(1.4, 1.4), vertexColors: true }),
+    // Wire loom: colours come from the vertex colours the build script painted.
+    Wire: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.45, vertexColors: true }),
     LogoGrey: new THREE.MeshStandardMaterial({
       color: 0x8b8b8d,
       roughness: 0.7,
@@ -171,10 +198,13 @@ export function createDomeMaterials(): DomeMaterials {
     byName,
     die,
     glow,
-    shells: [epoxy, bubble, body],
+    shells: [epoxy, body],
+    bubbleInner,
     dispose() {
       for (const m of Object.values(byName)) m.dispose()
+      bubbleInner.dispose()
       peel.dispose()
+      foam.dispose()
       glowTexture.dispose()
     },
   }

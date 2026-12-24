@@ -79,7 +79,7 @@ export function DomeModel({ ref, iris = 0, zoom = 0, focus = 0, ir = 0, state, p
       const name = (node.material as THREE.Material).name
       const next = materials.byName[name]
       if (!next) throw new Error(`dome.glb uses unknown material "${name}"`)
-      node.material = next
+      node.material = node.name === 'Bubble_Inner' ? materials.bubbleInner : next
       const order = ORDER[node.name as keyof typeof ORDER]
       if (order) node.renderOrder = order
       if (node.name.startsWith('Bubble_')) restoreBubbleNormals(node)

@@ -89,6 +89,8 @@ L.MATERIAL_COLOURS.update({
     "BubbleGlass": (0.4, 0.45, 0.5),
     "Sensor": (0.02, 0.05, 0.06),
     "LogoGrey": (0.30, 0.30, 0.31),
+    "Foam": (0.006, 0.006, 0.006),
+    "Wire": (1.0, 1.0, 1.0),
 })
 L.MATERIALS[:] = list(L.MATERIAL_COLOURS)
 
@@ -371,7 +373,11 @@ def build_ir_board(root):
         (1.068, 1.90, 0.02),
         (0.975, 1.90, 0.02),
     ], closed=True)
-    b.add(*L.lathe(shield, seg=96, closed=True, u_tiles=8), "Rubber")
+    # foam, not moulded rubber: its cut edge is slightly ragged
+    def ragged(r, z, j):
+        return 0.006 * math.sin(j * 1.7) * math.sin(j * 0.37 + z * 40) if z > 1.6 else 0.0
+
+    b.add(*L.lathe(shield, seg=96, closed=True, rmod=ragged, u_tiles=8), "Foam")
 
     ang = math.radians(SENSOR_ANGLE)
     m = Matrix.Translation((1.46 * math.cos(ang), 1.46 * math.sin(ang), z1))
@@ -421,6 +427,56 @@ def build_leds(root):
     clear.to_object("IrLedLenses", root, sharp_deg=50)
     metal.to_object("IrLeds", root)
     glow.to_object("IrGlow", root)
+
+
+WIRES = ((0.75, 0.04, 0.03), (0.9, 0.32, 0.03), (0.85, 0.7, 0.05), (0.02, 0.02, 0.02), (0.7, 0.7, 0.66))
+
+
+def build_loom(root):
+    """Wire loom from the camera block to the IR board: five thin leads (red, orange,
+    yellow, black, white) running forward along the far upper flank of the barrel, clear of
+    the rings, to a connector on the back of the board. The colours are painted into
+    vertex colours, so the loom is one draw call and is left out of the AO bake."""
+    b = L.Builder()
+    ranges = []
+    # Upper +X flank, 48 degrees round: beyond the barrel's horizon as the tour sees it (the
+    # viewer stands at about 174 degrees), outside the thumbscrews' reach, clear of the pod.
+    a0 = math.radians(48)
+    radial = Vector((math.cos(a0), math.sin(a0), 0))
+    tangent = Vector((-math.sin(a0), math.cos(a0), 0))
+    for k, colour in enumerate(WIRES):
+        off = (k - 2) * 0.07
+        sag = 0.05 * math.sin(k * 2.1)
+        ctrl = [
+            radial * 0.80 + tangent * off * 0.6 + Vector((0, 0, BLOCK_Z[1] - 0.25)),
+            radial * 1.20 + tangent * off + Vector((0, 0, BLOCK_Z[1] + 0.05)),
+            radial * (1.42 + sag) + tangent * off + Vector((0, 0, -0.75)),
+            radial * (1.50 + sag) + tangent * (off + 0.05) + Vector((0, 0, 0.0)),
+            radial * (1.46 - sag) + tangent * off + Vector((0, 0, 0.75)),
+            radial * 1.50 + tangent * off * 0.7 + Vector((0, 0, 1.25)),
+            radial * 1.56 + tangent * off * 0.5 + Vector((0, 0, BOARD_Z[0] - 0.02)),
+        ]
+        path = L.catmull(ctrl, samples=5)
+        start = len(b.verts)
+        vs, faces, uvs, _f, _t = L.sweep(path, lambda _t, _arc: 0.03, seg=6)
+        b.add(vs, faces, uvs, "Wire")
+        ranges.append((start, len(b.verts), colour))
+    # connector on the back of the board
+    m = Matrix.Translation(radial * 1.56 + Vector((0, 0, BOARD_Z[0] - 0.06))) @ Matrix.Rotation(a0 + math.pi / 2, 4, "Z")
+    start = len(b.verts)
+    box_part(b, (0.44, 0.16, 0.12), 0.015, "Wire", m, 1)
+    ranges.append((start, len(b.verts), (0.72, 0.70, 0.62)))
+    ob = b.to_object("Loom", root)
+    return ob, ranges
+
+
+def paint_loom(ob, ranges):
+    attr = ob.data.color_attributes["Color"]
+    flat = [1.0] * (len(ob.data.vertices) * 4)
+    for a, bb, (r, g, bl) in ranges:
+        for i in range(a, bb):
+            flat[i * 4 : i * 4 + 3] = (r, g, bl)
+    attr.data.foreach_set("color", flat)
 
 
 def build_pigtail(root):
@@ -485,11 +541,13 @@ def main():
     build_ir_board(root)
     build_leds(root)
     build_pigtail(root)
+    loom, loom_ranges = build_loom(root)
 
     meshes = [o for o in bpy.data.objects if o.type == "MESH"]
     for ob in meshes:
         L.set_white(ob)
-    skip = [o for o in meshes if o.name.startswith("Bubble_") or o.name in ("IrLedLenses", "IrGlow")]
+    paint_loom(loom, loom_ranges)
+    skip = [o for o in meshes if o.name.startswith("Bubble_") or o.name in ("IrLedLenses", "IrGlow", "Loom")]
     if not L.SKIP_AO:
         L.bake_ao([o for o in meshes if o not in skip], skip)
 

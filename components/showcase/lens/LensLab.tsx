@@ -14,6 +14,8 @@ export type LensLabParams = {
   /** Camera up vector; the dome hangs bubble-down when this is minus its apex direction. */
   up: [number, number, number]
   fov: number
+  /** Near plane; the tour cuts away everything nearer than the barrel. */
+  near: number
   iris: number
   zoom: number
   focus: number
@@ -40,6 +42,7 @@ function Rig({ params }: { params: LensLabParams }) {
     camera.lookAt(new THREE.Vector3(...params.target))
     if (camera instanceof THREE.PerspectiveCamera) {
       camera.fov = params.fov
+      camera.near = params.near
       camera.updateProjectionMatrix()
     }
     invalidate()

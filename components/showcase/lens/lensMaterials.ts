@@ -117,6 +117,8 @@ const MAGENTA = 252 // peaks at 706 and 423 nm, null at 529
 const GREEN = 189 // peak at 529 nm
 const AMBER = 214 // peak at 599 nm, null at 449
 const BLUE = 164 // peak at 459 nm
+// Front element of an IR-corrected CCTV lens: the dull red glint seen in every dome photo.
+const IR_RED = 236 // peaks at 661 and 396 nm, null at 496
 
 function glass(thickness: number, opacity: number, envMapIntensity: number) {
   const material = new THREE.MeshPhysicalMaterial({
@@ -280,7 +282,7 @@ export function createLensMaterials(): LensMaterials {
   // One material per refracting surface, keyed by shell node name. From either end of
   // the lens the first three surfaces read magenta, green (or amber), amber (or green).
   const glassByNode: Record<string, THREE.MeshPhysicalMaterial> = {
-    Glass_Front_F: glass(MAGENTA, 0.03, 0.16),
+    Glass_Front_F: glass(IR_RED, 0.03, 0.16),
     Glass_Front_R: glass(GREEN, 0.03, 0.1),
     Glass_Inner1_F: glass(AMBER, 0.03, 0.1),
     Glass_Inner1_R: glass(BLUE, 0.03, 0.1),

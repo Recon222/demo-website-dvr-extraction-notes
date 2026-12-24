@@ -2,7 +2,7 @@ import { LensLab, type LensLabParams } from '@/components/showcase/lens/LensLab'
 
 // Bare bench for judging the lens asset on its own. Query parameters:
 //   model=dome|lens (dome is the default)  ir=0..1 (dome IR LEDs)
-//   cam=x,y,z  target=x,y,z  up=x,y,z  fov=24  iris=0..1  zoom=rad  focus=rad
+//   cam=x,y,z  target=x,y,z  up=x,y,z  fov=24  near=0.02  iris=0..1  zoom=rad  focus=rad
 //   cable=0 (hide the iris cable)  backdrop=1 (checkerboard DOM behind the canvas)  env=1
 export const metadata = {
   title: 'Lens lab',
@@ -29,6 +29,7 @@ export default async function LensLabPage({ searchParams }: { searchParams: Prom
     target: vec(q.target, [0.55, -0.2, -0.6]),
     up: vec(q.up, q.model === 'lens' ? [0, 1, 0] : [0.498, -0.1812, -0.848]),
     fov: num(q.fov, 24),
+    near: num(q.near, 0.02),
     iris: num(q.iris, 0),
     zoom: num(q.zoom, 0),
     focus: num(q.focus, 0),

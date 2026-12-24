@@ -1,0 +1,137 @@
+import * as THREE from 'three'
+
+/**
+ * The polycarbonate bubble as a reflection-only shell with its own, designed highlight.
+ *
+ * A sphere mirrors the whole studio, and the studio is a ring of strips built for the
+ * lens: on the bubble that became a cage of hard bars round the module. Real bubbles in
+ * the reference photos show one large soft highlight, a fainter copy from the inner
+ * surface and a bright rim. So the bubble does not sample the environment: it draws one
+ * soft window, placed relative to the viewer so it sits on the upper shoulder of the
+ * bubble from every camera, plus a Fresnel rim, and breaks both with faint dust and
+ * hairline scratches so the surface is not CG-clean.
+ *
+ * Blend is reflection + background x (1 - alpha), as for the lens elements, so the
+ * module and the page stay visible through it. No transmission pass.
+ */
+export type BubbleOptions = {
+  /** Peak brightness of the window highlight (scene-linear, before tone mapping). */
+  highlight: number
+  /** Brightness of the rim where the wall is seen edge-on. */
+  rim: number
+  /** Direction of the window in view space (x right, y up, z towards the viewer). */
+  key: [number, number, number]
+  /** Half-size of the window, as tangents of its half-angles. */
+  size: [number, number]
+  /** Veil the clear wall itself adds over what is behind it. */
+  opacity: number
+  /** Strength of dust and scratches, 0 = clean. */
+  wear: number
+}
+
+const vertexShader = /* glsl */ `
+  varying vec3 vViewNormal;
+  varying vec3 vViewPosition;
+  varying vec3 vLocal;
+  void main() {
+    vec4 mv = modelViewMatrix * vec4(position, 1.0);
+    vViewPosition = mv.xyz;
+    vViewNormal = normalMatrix * normal;
+    vLocal = normalize(normal);
+    gl_Position = projectionMatrix * mv;
+  }
+`
+
+const fragmentShader = /* glsl */ `
+  uniform float uHighlight;
+  uniform float uRim;
+  uniform vec3 uKey;
+  uniform vec2 uSize;
+  uniform float uOpacity;
+  uniform float uWear;
+  varying vec3 vViewNormal;
+  varying vec3 vViewPosition;
+  varying vec3 vLocal;
+
+  float hash(vec3 p) {
+    p = fract(p * 0.3183099 + 0.1);
+    p *= 17.0;
+    return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
+  }
+  float noise(vec3 x) {
+    vec3 i = floor(x);
+    vec3 f = fract(x);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(
+      mix(mix(hash(i), hash(i + vec3(1, 0, 0)), f.x), mix(hash(i + vec3(0, 1, 0)), hash(i + vec3(1, 1, 0)), f.x), f.y),
+      mix(mix(hash(i + vec3(0, 0, 1)), hash(i + vec3(1, 0, 1)), f.x), mix(hash(i + vec3(0, 1, 1)), hash(i + vec3(1, 1, 1)), f.x), f.y),
+      f.z);
+  }
+
+  void main() {
+    vec3 N = normalize(vViewNormal);
+    vec3 V = normalize(-vViewPosition);
+    if (dot(N, V) < 0.0) N = -N;
+    float ndv = clamp(dot(N, V), 0.0, 1.0);
+    vec3 R = reflect(-V, N);
+
+    // the window: a soft rounded rectangle round the key direction, with a faint glazing bar
+    vec3 L = normalize(uKey);
+    vec3 T = normalize(cross(vec3(0.0, 1.0, 0.0), L));
+    vec3 B = cross(L, T);
+    float along = dot(R, L);
+    vec2 q = vec2(dot(R, T), dot(R, B)) / max(along, 1e-3);
+    float window = step(0.0, along)
+      * smoothstep(uSize.x, uSize.x * 0.2, abs(q.x))
+      * smoothstep(uSize.y, uSize.y * 0.2, abs(q.y));
+    window *= 1.0 - 0.22 * smoothstep(0.05 * uSize.x, 0.0, abs(q.x));
+
+    float fresnel = pow(1.0 - ndv, 5.0);
+    float rim = pow(1.0 - ndv, 5.0);
+
+    // wear: sparse dust specks and long hairline scratches, in the bubble's own frame
+    float dust = smoothstep(0.86, 0.97, noise(vLocal * 210.0)) * 0.8 + smoothstep(0.80, 0.95, noise(vLocal * 70.0)) * 0.35;
+    vec3 s = vec3(vLocal.x * 9.0 + vLocal.y * 5.0, vLocal.y * 260.0 - vLocal.x * 120.0, vLocal.z * 9.0);
+    float scratch = smoothstep(0.93, 0.99, noise(s));
+    float haze = noise(vLocal * 6.0);
+    float wear = uWear * (dust * 0.5 + scratch * 0.6);
+
+    float light = window * uHighlight * (0.6 + 1.2 * fresnel) * (1.0 - uWear * 0.35 * haze - wear * 0.5);
+    light += rim * uRim;
+    // dust and scratches catch the light wherever there is some
+    light += wear * (0.035 + 0.55 * window * uHighlight + 0.5 * rim * uRim);
+
+    vec3 colour = vec3(0.96, 0.98, 1.0) * light;
+    float alpha = uOpacity + 0.05 * window * uHighlight + 0.2 * rim * uRim + wear * 0.03;
+    gl_FragColor = vec4(colour, clamp(alpha, 0.0, 1.0));
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+  }
+`
+
+export function createBubbleMaterial(options: BubbleOptions) {
+  return new THREE.ShaderMaterial({
+    name: 'BubbleGlass',
+    vertexShader,
+    fragmentShader,
+    uniforms: {
+      uHighlight: { value: options.highlight },
+      uRim: { value: options.rim },
+      uKey: { value: new THREE.Vector3(...options.key) },
+      uSize: { value: new THREE.Vector2(...options.size) },
+      uOpacity: { value: options.opacity },
+      uWear: { value: options.wear },
+    },
+    transparent: true,
+    side: THREE.DoubleSide,
+    forceSinglePass: true,
+    depthWrite: false,
+    premultipliedAlpha: false,
+    blending: THREE.CustomBlending,
+    blendEquation: THREE.AddEquation,
+    blendSrc: THREE.OneFactor,
+    blendDst: THREE.OneMinusSrcAlphaFactor,
+    blendSrcAlpha: THREE.OneFactor,
+    blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
+  })
+}
