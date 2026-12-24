@@ -261,19 +261,19 @@
 .w-pool {
   --ax: var(--rig-x); --ay: calc(var(--ceil) + var(--rig) * .5);
   position: absolute; z-index: 1; pointer-events: none;
-  width: calc(var(--handset) * 3.1); aspect-ratio: 1 / 1.25;
+  width: calc(var(--handset) * (1.2 + 1 * var(--throw, 0))); aspect-ratio: 1 / 1.5;
   left: calc(var(--ax) + (var(--device-x) - var(--ax)) * var(--throw, 0));
   top: calc(var(--ay) + (var(--device-y) - var(--ay)) * var(--throw, 0));
   translate: -50% -50%;
-  background: radial-gradient(closest-side, #ff812f33, #ff812f14 45%, #ff812f05 72%, transparent);
+  background: radial-gradient(closest-side, #ff6a2a3d, #ff6a2a17 50%, #ff6a2a05 76%, transparent);
   opacity: var(--lit);
 }
 /* The handset, relit from the camera's side once it is being watched. */
 .cal-phone[data-open=false] .cal-bezel {
   --side: calc(var(--pan, 40) * -.32px);
   box-shadow: inset 0 0 0 .65px #fff6, 0 0 0 .6px #000,
-    calc(var(--side) * var(--lit) * var(--throw, 0)) calc(-5px * var(--lit) * var(--throw, 0)) 22px -4px rgb(255 129 47 / calc(.7 * var(--lit) * var(--throw, 0))),
-    0 0 0 1.5px rgb(255 150 80 / calc(.5 * var(--lit) * var(--throw, 0)));
+    calc(var(--side) * var(--lit) * var(--throw, 0)) calc(-4px * var(--lit) * var(--throw, 0)) 14px -5px rgb(255 118 50 / calc(.55 * var(--lit) * var(--throw, 0))),
+    0 0 0 1px rgb(255 150 90 / calc(.32 * var(--lit) * var(--throw, 0)));
 }
 .cal[data-moving=true][data-kind=wall] .cal-phone, .cal[data-moving=true][data-kind=group] .cal-phone { pointer-events: none }
 .w-plate {
@@ -364,7 +364,7 @@
 }
 .w-channels h2 { position: absolute; left: 0; bottom: calc(100% + 2.4svh); margin: 0; width: var(--copy); font-size: calc(var(--t-title) * .8) }
 .w-channels .cal-kicker { position: absolute; left: 0; bottom: calc(100% + 2.4svh + var(--t-title) * 1.02) }
-.w-pages { display: flex; gap: .5em; flex-wrap: wrap; font-size: var(--t-small) }
+.w-pages { display: flex; gap: .5em; flex-wrap: wrap; font-size: var(--t-small); margin-bottom: var(--s1) }
 .w-pages button {
   display: flex; align-items: center; gap: .7em; min-height: 40px; padding: 0 1em;
   border: 1px solid #2f2f34; border-radius: 8px; color: #cfcfd2; background: #111113; white-space: nowrap;
@@ -393,7 +393,7 @@
 }
 .w-osd b { font-weight: 400; color: var(--accent) }
 .w-osd i { font-style: normal; color: var(--dim) }
-.w-osd em { grid-column: 1 / -1; font-style: normal; margin-top: .25em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.w-osd em { grid-column: 1 / -1; font-style: normal; margin-top: .25em; text-wrap: balance }
 .w-tile:is(:hover, :focus-visible) { box-shadow: 0 0 0 2px var(--accent), 0 10px 30px #000a; translate: 0 -3px; z-index: 1 }
 .w-tile:is(:hover, :focus-visible) img, .w-tile[aria-current] img { opacity: 1 }
 .w-tile[aria-current] { box-shadow: 0 0 0 1px var(--accent) }
@@ -439,7 +439,7 @@
 .cal[data-moving=false] .cal-stage { --lit: 1; --throw: 1; --pan: 40 }
 .cal[data-moving=false][data-kind=start] .cal-stage, .cal[data-moving=false][data-kind=close] .cal-stage { --lit: 0 }
 .cal[data-moving=false][data-kind=group] .cal-stage { --grid: 1 }
-.cal[data-moving=false] .w-stop { padding: 7svh var(--pad); min-height: 44svh; display: flex; flex-direction: column; justify-content: center; border-bottom: 1px solid #1b1b1e }
+.cal[data-moving=false] .w-stop { scroll-margin-top: var(--ceil); padding: 7svh var(--pad); min-height: 44svh; display: flex; flex-direction: column; justify-content: center; border-bottom: 1px solid #1b1b1e }
 .cal[data-moving=false] :is(.w-home, .w-close) { min-height: 100svh; padding-top: calc(var(--ceil) + 6svh) }
 .cal[data-moving=false] .w-copy { position: relative; left: auto; top: auto; bottom: auto; transform: none }
 .cal[data-moving=false] :is(.w-in, .w-line > span, .w-rule) { opacity: 1; transform: none }
@@ -556,11 +556,16 @@
   .cal[data-moving=false][data-kind=start] .cal-phone, .cal[data-moving=false][data-kind=wall] .cal-phone, .cal[data-moving=false][data-kind=close] .cal-phone { opacity: 0; visibility: hidden }
   .cal[data-moving=false] .cal-enlarge { display: none }
 }
+@media (max-width: 760px) and (max-height: 760px) {
+  .w-lede p, .w-block .w-tally { display: none }
+  .cal .w-headline { top: calc(var(--ceil) + 4.6svh); font-size: min(8.4vw, 5svh) }
+  .cal { --t-title: min(7.6vw, 4.6svh); --handset: min(56vw, (100svh - 296px) / 2.086); --device-y: calc(var(--ceil) + 16.5svh + var(--handset) * 1.043 + 24px) }
+}
 @media (max-height: 330px) {
   .cal { --view: 430px; --handset: min(32vw, 162px); --unit: min(1vw, 7px) }
 }
 .cal .cal-audio[hidden] { display: none }
-.cal.w .cal-audio { top: calc((var(--ceil) - 42px) / 2); z-index: 21 }
+.cal.w .cal-audio { top: calc((var(--ceil) - 42px) / 2); z-index: 40 }
 
 /* A feature with no capture yet: a slate, the way a recorder shows a channel with no feed. */
 .w-slate {
@@ -578,3 +583,61 @@
 
 /* The page under the stage is the same ground, so overscroll never shows another colour. */
 html:has(.cal), html:has(.cal) body { background: #09090b; color-scheme: dark }
+
+/* The drawing grid. Four verticals that everything on the stage sits on: the
+   left margin, the camera's plumb line, the handset's left edge and the right
+   margin. Each carries a reference letter under the ceiling. */
+.w-grid { position: absolute; inset: var(--ceil) 0 0; z-index: 0; pointer-events: none }
+.w-grid i {
+  position: absolute; top: 0; bottom: 0; width: 1px; text-indent: 7px; white-space: nowrap; padding-top: 16px;
+  background: linear-gradient(#26262b, #19191c 60%, transparent);
+  font: 400 10px/1 M, monospace; font-style: normal; letter-spacing: .1em; color: #55555b;
+}
+.w-grid i:nth-child(1) { left: var(--pad) }
+.w-grid i:nth-child(2) { left: var(--rig-x); background: repeating-linear-gradient(#303036 0 4px, transparent 4px 9px); mask-image: linear-gradient(#000 40%, transparent) }
+.w-grid i:nth-child(3) { left: calc(var(--device-x) - var(--handset) * .5 - 2.2vw) }
+.w-grid i:nth-child(4) { left: calc(100% - var(--pad)) }
+
+/* The landing. Title block top left, the headline set large along the bottom
+   and running under the camera, the pitch and the keys on a ruled line below. */
+.w-block { position: absolute; z-index: 4; left: var(--pad); top: calc(var(--ceil) + 5.2svh); width: min(27vw, 430px) }
+.w-sheets { margin-top: var(--s3); border-top: 1px solid #3a3a3f; font-size: var(--t-small) }
+.w-sheets a {
+  display: grid; grid-template-columns: 2.6em 1fr auto; align-items: baseline;
+  padding: .58em 0; border-bottom: 1px solid var(--line); color: #e4e4e6; transition: color .16s, padding .2s;
+}
+.w-sheets :is(b, i) { font: 400 .86em/1 M, monospace; font-style: normal; letter-spacing: .1em; color: var(--dim) }
+.w-sheets a:is(:hover, :focus-visible) { color: var(--accent); padding-left: .5em }
+.w-sheets a:is(:hover, :focus-visible) b { color: var(--accent) }
+.w-tally { display: flex; gap: 1.6em; margin-top: var(--s3); font: 400 var(--t-kicker)/1.5 M, monospace; letter-spacing: .1em; text-transform: uppercase; color: var(--dim) }
+.w-tally span + span::before { content: '/'; margin-right: 1.6em; color: #44444a }
+.cal .w-headline {
+  position: absolute; z-index: 4; left: var(--pad); bottom: calc(16.5svh + var(--s3)); margin: 0;
+  font-size: calc(8.3 * var(--unit)); line-height: .94; letter-spacing: -.064em;
+  transform: translateY(calc(var(--x) * -1.6 * var(--unit)));
+}
+.w-pre { display: block; margin: 0 0 1.1em .25em; font: 400 var(--t-kicker)/1 M, monospace; letter-spacing: .108em; text-transform: uppercase; color: var(--muted) }
+.w-lede {
+  position: absolute; z-index: 4; left: var(--pad); bottom: 3.4svh; height: 13svh;
+  width: calc(var(--device-x) - var(--handset) * .5 - 2.2vw - var(--pad) - 2.4vw);
+  display: flex; align-items: center; gap: clamp(20px, 2.6vw, 48px);
+  border-top: 1px solid #3a3a3f;
+}
+.w-lede p { max-width: 19em; font-size: var(--t-body) }
+.cal .w-lede .cal-actions { margin-top: 0; flex: none }
+.cal .w-lede .cal-explore { position: static; margin-left: auto; white-space: nowrap }
+.cal[data-moving=false] .w-home { display: block; min-height: 100svh; position: relative }
+@media (max-width: 760px), (max-aspect-ratio: 4/5) {
+  .w-grid i:nth-child(2), .w-grid i:nth-child(3) { display: none }
+  .w-grid i { font-size: 0 }
+  .w-block { top: calc(var(--ceil) + 2svh); width: 58vw }
+  .w-sheets, .w-tally span:nth-child(n + 2) { display: none }
+  .w-tally { margin-top: .6svh }
+  .cal .w-headline { left: var(--pad); bottom: auto; top: calc(var(--ceil) + 7.6svh); font-size: min(9.4vw, 5svh); max-width: 66vw; transform: none }
+  .w-pre { display: none }
+  .w-lede { bottom: 2.2svh; height: auto; width: var(--copy); flex-wrap: wrap; gap: 1.4svh 4vw; border-top: 0 }
+  .w-lede p { max-width: none; flex: 1 1 100% }
+  .cal .w-lede .cal-actions { flex: 1 1 100% }
+  .cal[data-moving=false] .w-headline { position: static; margin-top: 2svh }
+  .cal[data-moving=false] :is(.w-block, .w-lede) { position: static; width: auto; margin-top: 3svh }
+}

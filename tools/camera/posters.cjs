@@ -10,9 +10,9 @@ const { join } = require('node:path')
 const base = process.env.SITE ?? 'http://localhost:3000'
 const size = 594
 const poses = {
-  visitor: 'pan=0&tilt=63&ir=0&zoom=1.2',
-  phone: 'pan=42&tilt=60&ir=1&zoom=1',
-  opener: 'pan=42&tilt=60&ir=1&zoom=1.32',
+  visitor: 'pan=0&tilt=58&ir=0&zoom=1.22',
+  phone: 'pan=40&tilt=56&ir=1&zoom=1',
+  opener: 'pan=40&tilt=56&ir=1&zoom=1.34',
 }
 async function main() {
   const scratch = mkdtempSync(join(tmpdir(), 'posters-'))

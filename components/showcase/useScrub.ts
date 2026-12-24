@@ -9,7 +9,9 @@ export type Frame = { position: number; speed: number }
 type Listener = (frame: Frame) => void
 
 /** How long the page must hold still before an unfinished move is completed. */
-export const IDLE_MS = 190
+export const IDLE_MS = 80
+/** How long the page takes to finish that move. */
+export const FINISH_S = 0.22
 /** Above this many stops per second the visitor is surfing, not reading. */
 export const SURF_SPEED = 3.2
 
@@ -58,7 +60,7 @@ export function restFor(scrolled: number, forward: boolean) {
 export function follow(shown: number, goal: number, seconds: number) {
   const gap = goal - shown
   if (Math.abs(gap) < 0.0015 || Math.abs(gap) > 2.5) return goal
-  return shown + gap * (1 - Math.exp(-seconds * 16))
+  return shown + gap * (1 - Math.exp(-seconds * 24))
 }
 
 /**
@@ -144,6 +146,11 @@ export function useScrub(ids: readonly string[]) {
     let forward = true
     let held = false
     let lastOffset = -1
+    let finishing: gsap.core.Tween | undefined
+    const cancel = () => {
+      finishing?.kill()
+      finishing = undefined
+    }
 
     const read = () => {
       const offset = -host.getBoundingClientRect().top
@@ -187,13 +194,25 @@ export function useScrub(ids: readonly string[]) {
       if (next !== shown) {
         shown = next
         paint()
-      } else if (idle && !held) {
+      } else if (idle && !held && !finishing) {
         speed = 0
         ticking = false
         gsap.ticker.remove(tick)
-        // Finish a move the visitor left half done, by moving the page itself.
+      }
+      // Finish a move the visitor left half done, by moving the page itself.
+      // It starts as soon as the hand is off and any new input cancels it.
+      if (idle && !held && !finishing) {
         const rest = restFor(scrolled, forward)
-        if (rest !== scrolled) window.scrollBy({ top: offsetOf(rest) - offsetOf(scrolled), behavior: 'smooth' })
+        if (rest !== scrolled) {
+          const from = window.scrollY
+          const travel = { y: 0 }
+          const distance = offsetOf(rest) - offsetOf(scrolled)
+          finishing = gsap.to(travel, {
+            y: 1, duration: FINISH_S, ease: 'power2.out',
+            onUpdate: () => window.scrollTo(0, from + distance * travel.y),
+            onComplete: () => { finishing = undefined },
+          })
+        }
       }
     }
     const wake = () => {
@@ -224,11 +243,14 @@ export function useScrub(ids: readonly string[]) {
     poke.current = () => { paint() }
 
     // A finger on the glass is still an input even when the page is not moving.
-    const hold = () => { held = true }
+    const hold = () => { held = true; cancel() }
     const release = () => { held = false; wake() }
     addEventListener('touchstart', hold, { passive: true })
     addEventListener('touchend', release, { passive: true })
     addEventListener('touchcancel', release, { passive: true })
+    addEventListener('wheel', cancel, { passive: true })
+    addEventListener('keydown', cancel)
+    addEventListener('pointerdown', cancel)
     const trigger = ScrollTrigger.create({ trigger: host, start: 'top bottom', end: 'bottom top', onUpdate: wake })
     const observer = new ResizeObserver(measure)
     observer.observe(stage)
@@ -240,6 +262,10 @@ export function useScrub(ids: readonly string[]) {
       removeEventListener('touchstart', hold)
       removeEventListener('touchend', release)
       removeEventListener('touchcancel', release)
+      removeEventListener('wheel', cancel)
+      removeEventListener('keydown', cancel)
+      removeEventListener('pointerdown', cancel)
+      cancel()
       observer.disconnect()
       inspection.disconnect()
       gsap.ticker.remove(tick)

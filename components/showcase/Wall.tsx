@@ -13,6 +13,8 @@ type Props = {
   onPreview?: (slug?: string) => void
   /** Viewport point of the tile under attention, for the camera. */
   onAttend?: (point?: { x: number; y: number }) => void
+  /** Tiles fetch their thumbnails only once the wall is near or open. */
+  armed?: boolean
 }
 
 /**
@@ -20,7 +22,7 @@ type Props = {
  * screen, in order. The group keys do not page it, they pick a group out and
  * dim the rest, so the count never changes what the wall is.
  */
-export function Wall({ catalog, current, onPick, onPreview, onAttend }: Props) {
+export function Wall({ catalog, current, onPick, onPreview, onAttend, armed = true }: Props) {
   const poster = usePosters()
   const [picked, setPicked] = useState<string>()
   const attend = (element?: HTMLElement) => {
@@ -43,7 +45,8 @@ export function Wall({ catalog, current, onPick, onPreview, onAttend }: Props) {
     </div>
     <div className="w-tiles" onMouseLeave={leave}>
       {catalog.groups.map((group, g) => group.features.map(feature => {
-        const src = poster(capture(feature).image)
+        const name = capture(feature).image
+        const src = poster(name) && '/showcase/screens/thumbs/' + name + '.webp'
         const channel = catalog.features.indexOf(feature) + 1
         return <a key={feature.slug} href={'#' + feature.slug} className="w-tile" data-empty={!src}
           data-dim={!!picked && picked !== group.id}
@@ -57,7 +60,7 @@ export function Wall({ catalog, current, onPick, onPreview, onAttend }: Props) {
           onMouseEnter={event => { onPreview?.(feature.slug); attend(event.currentTarget) }}
           onFocus={event => { onPreview?.(feature.slug); attend(event.currentTarget) }}
           onBlur={leave}>
-          <span className="w-feed">{src && <img src={src} alt="" loading="lazy" draggable={false} />}</span>
+          <span className="w-feed">{src && armed && <img src={src} alt="" loading="lazy" decoding="async" draggable={false} />}</span>
           <span className="w-osd"><b>CH {number(channel)}</b><i>{number(g + 1)}</i><em>{feature.label}</em></span>
         </a>
       }))}

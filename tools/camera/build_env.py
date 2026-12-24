@@ -7,7 +7,8 @@ light is an emissive card seen directly by the panoramic camera, so the render
 is noise free at a handful of samples.
 
 The set, in Blender axes (the visitor stands at -Y, up is +Z):
-a four-pane key softbox high on the visitor's left, a broad low fill on the
+a four-pane key softbox high on the visitor's left (kept modest: at full
+strength its mirror image whites out the front glass as the ball turns through it), a broad low fill on the
 right, two tall rim strips behind the camera, and a dim floor bounce. Above is
 left dark: the camera hangs from a ceiling.
 """
@@ -19,7 +20,7 @@ import bpy
 from mathutils import Vector
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-OUT = os.path.join(ROOT, "public", "showcase", "camera", "studio.hdr")
+OUT = os.path.join(ROOT, *os.environ.get("CAMERA_OUT", "public/showcase/camera").split("/"), "studio.hdr")
 os.makedirs(os.path.dirname(OUT), exist_ok=True)
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -52,7 +53,7 @@ right = Vector((1, -0.8, 0)).normalized()
 up = Vector((0, 0, 1))
 for dx in (-0.62, 0.62):
     for dz in (-0.52, 0.52):
-        card("key", key_at + right * dx + up * dz, (1.14, 0.94), 26, (1.0, 0.97, 0.93))
+        card("key", key_at + right * dx + up * dz, (1.14, 0.94), 11, (1.0, 0.97, 0.93))
 card("fill", (3.6, -2.2, 0.2), (3.2, 2.4), 2.4, (0.86, 0.92, 1.0))
 card("rim.l", (-3.4, 2.6, -0.2), (0.5, 4.6), 34, (0.92, 0.96, 1.0))
 card("rim.r", (3.0, 3.0, 0.4), (0.4, 4.2), 22, (1.0, 0.95, 0.9))

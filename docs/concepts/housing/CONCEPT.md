@@ -14,33 +14,44 @@ office of every shop they have pulled footage from.
 ## The object
 
 A fixed-lens IP turret ("eyeball") camera, modelled in Blender 5.3 from
-`tools/camera/build_camera.py` (one unit is 10 cm, the ball is 94 mm).
+`tools/camera/build_camera.py` and corrected against 40 reference images of real turrets
+(`docs/concepts/housing/hardware-references.md`; the images themselves are not in the
+repository). One unit is 10 cm.
 
-- Ceiling plate with three countersunk screws, base with a parting line, shoulder.
-- On the base wall: a laser-marked rating label (`DVREN T28  PoE 802.3af  IP67  12V DC 6.5W`),
-  a pan scale, and a gasketed reset and card hatch with two screws.
-- Locking ring in brushed aluminium with 144 straight-knurled flutes between polished chamfers.
-  This is the Calibrator's knurling, now on a real part.
-- Eyeball with a shell seam, a rolled rim and a recessed flat face.
-- Behind the front glass: a black PCB, twelve IR emitters (epoxy dome, die, solder pad), eleven
-  surface-mount parts, a photocell at six o'clock, a mic port on the rim.
-- An M12 board lens: ribbed barrel, five matte stepped baffles, four coated elements, an
-  aperture stop, a sensor, and a bezel engraved `DVREN T28 2.8mm 1:1.6 1/2.7" 4MP IR 30m Ø12`.
-- One orange light-block gasket around the lens. With the IR glow it is the only orange on the
-  model, and the same orange as the page.
-- Front glass in two parts: clear over the lens, IR-pass smoked over the emitters.
-- `Mount` and `Ball` are separate nodes and the ball's origin is the centre of the sphere, so
-  every pose is a legal rotation of the ball in its socket. Tilt stops at 63 degrees, where the
-  face would meet the ring.
+What the photographs changed. The first model was built from memory: a dark cylinder with a
+knurled collar and an exposed ring of twelve LEDs. Against the photos that was wrong in three
+ways, and all three are fixed:
 
-Materials are built in three.js by part name (`components/showcase/camera/scene.ts`): powder
-coat with clearcoat and an orange-peel normal map, anisotropic brushed aluminium, iridescent
-coatings that differ per element, additive glass so reflections do not darken what is behind
-them. Light is one studio HDR rendered in Blender (`tools/camera/build_env.py`): a four-pane key
-that shows as a window in the glass, a fill, two rim strips, a floor bounce, and nothing above,
-because there is a ceiling there. Ambient occlusion is baked in Cycles to a second UV set. The
-IR glow is one additive card per emitter, brighter the more the lens faces you, instead of a
-full-screen bloom pass: the canvas stays transparent over the page and needs no render targets.
+- Body. Real turrets are three stacked parts with no neck: a base band, a shroud cut at an
+  angle, and a near-complete ball in satin white. The model is now that, 110 mm across and
+  90 mm tall, with the ball 0.73 of the base. The shroud's short side faces forward and its
+  long side hides the back of the ball, with a narrow dark gap around it.
+- Face. A ring of exposed LEDs is the old analog look. Current turrets have one disc of black
+  glass, 0.82 of the ball, with a small lens in the middle and the emitters behind the mask.
+  Unlit, the face is black glass. As the IR comes up the mask passes ten dull red points.
+- Details. Knurling belongs on the face bezel, not on a collar: the bezel is a ribbed ring in
+  the body colour. There is one seam, between band and shroud. No mounting screws show. One
+  lock screw sits on the band, the maker's mark is a flat print on the band, the microphone is
+  a pinhole at the top of the bezel and the light sensor a glassy dot low on the face.
+
+The lens is an M12 board lens: matte stepped baffles, four coated elements, an aperture stop, a
+sensor, and an engraved ring (`2.8mm 1:1.6 1/2.7" 4MP IR`).
+
+`Mount` is the base band and never moves. `Pan` is the shroud and turns about the vertical
+axis, as a real shroud does on its base. `Ball` only tilts inside it, between 8 and 58 degrees
+from straight down, which is what the shroud's opening allows. So every pose on the page is one
+an installer could set.
+
+Materials are built in three.js by part name (`components/showcase/camera/scene.ts`): satin
+white moulding with a fine orange-peel normal map and baked ambient occlusion, black mask glass
+with a clear coat, iridescent coatings that differ per lens element, additive clear glass.
+Light is one studio HDR rendered in Blender (`tools/camera/build_env.py`): a modest four-pane
+key, a fill, two rim strips, a floor bounce, and nothing above, because there is a ceiling
+there. The IR glow is one small additive card per emitter instead of a full-screen bloom pass:
+the canvas stays transparent over the page and needs no render targets.
+
+The page's one orange is no longer on the camera. On the model the only warm colour is the
+emitters when lit.
 
 ## Layout, with numbers
 
@@ -51,12 +62,11 @@ Measured from the running page, not from the stylesheet.
 |---|---|---|
 | Header (the ceiling) | 72 px | 58 px |
 | Copy column | x 67 to 614 | x 60 to 546 |
-| Camera box | 576 px square, centred on x 822, hangs from y 71; ball 226 px at rest, 298 px at an opener | 461 px square, centred on x 744, hangs from y 57; ball 181 px at rest, 239 px at an opener |
+| Camera box | 576 px square, centred on x 822, hangs from y 71 | 461 px square, centred on x 744, hangs from y 57 |
 | Handset | 311 x 650 (72% of the height), x 1030 to 1341 | 249 x 520 (72%), x 943 to 1192 |
 | Feature headline / body | 82 px / 20 px | 66 px / 17 px |
 
-The ball is 39% of the camera box at rest (zoom 1.0), 47% in the hero (zoom 1.2) and 52% at a
-group opener (zoom 1.32). The camera box is centred on the gap between the copy and the
+The camera is drawn at zoom 1.0 at rest, 1.22 in the hero and 1.34 at a group opener. The camera box is centred on the gap between the copy and the
 handset, so at any width the camera is between the thing you read and the thing you watch.
 
 Phones (under 760 px wide or taller than 5:4), 390x844: header 54 px; camera box 195 px at the
@@ -76,8 +86,8 @@ There is one number, the picture position, a fractional stop index
   where the picture is that stop exactly, with no wait. Between two plateaus the picture is
   scrubbed. The picture is a function of the scroll offset alone, behind a short damped follow,
   so it can never move against the hand.
-- If the page is left between two plateaus for 190 ms with no finger on the glass, the page
-  itself finishes the move it was making (`restFor`): on to the next stop if the last input
+- If the page is left between two plateaus for 80 ms with no finger on the glass, the page
+  itself finishes the move it was making (`restFor`) in a 220 ms tween that any input cancels: on to the next stop if the last input
   went forward, back if it went back. The rest point is inside the plateau, so a small nudge
   from rest changes nothing. Picture and scroll position always agree.
 - A gap of more than 2.5 stops (a jump from the wall, a deep link, a cold load on `/#slug`)
@@ -95,12 +105,29 @@ after idle while the scroll stayed put. Wheel notches made it lurch and return. 
 Budget per ordinary feature: three things move (the headline lines, the handset screen, the
 matrix cell). Openers get more.
 
+## The landing
+
+The Calibrator's hero block (kicker, three-line headline, paragraph and keys in one stack on the
+left third) is gone. The landing is set like the title sheet of a drawing:
+
+- Four grid verticals run the height of the stage, each with a reference letter under the
+  ceiling: the left margin, the camera's plumb line (dashed), the handset's left edge and the
+  right margin. Everything on every stop sits on them.
+- Top left, a title block: the product line in mono, then the five groups as ruled rows
+  (`01 The request 04 CH`), each a link into the tour, then a tally (`23 channels / 5 groups /
+  On device`).
+- The headline is re-set as two lines, `From request / to report.`, at 120 px on a 1440 screen,
+  along the bottom of the stage and running under the camera, with `DVR extractions` as a mono
+  line above it.
+- Under a rule: the one-sentence pitch, the two keys and the tour link, in a row.
+- The handset stays on the right playing the walkthrough.
+
 ## The handoff, in six frames
 
 One scrubbed move from the hero to the first opener:
 
-1. Position 0. On load the camera runs a short power-on sweep, then faces you. IR off, the key
-   light in the glass. The phone plays the walkthrough. No plate.
+1. Position 0. Once the canvas has taken over from the poster the camera runs a short power-on
+   sweep, then faces you. IR off, the face black glass. The phone plays the walkthrough. No plate.
 2. 0.1. The ball starts to turn toward the handset. The hero copy leaves by line.
 3. 0.3. The emitters come up as dull red points, clockwise from twelve. A pool of light leaves
    the camera and starts across the gap (`--throw`).
@@ -169,20 +196,20 @@ channel matrix, the pan scale under the header (tick marks either side of the mo
 orange index that follows the ball), the lit handset and plate, the settle-at-rest scroll model,
 a type and spacing scale in `watch.css`.
 
-Where the machined language reads outside the model: the knurled ring is the widest thing in
-the hero, the pan scale is the Calibrator's tick ruler, the keys and rocker are unchanged, and
-the handset frame is brushed metal.
+Where the machined language reads: the ribbed bezel around the camera's face, the pan scale under
+the header (the Calibrator's tick ruler), the keys and rocker (unchanged), the brushed-metal
+handset frame, and the drawing grid.
 
 ## Assets and performance
 
 | | |
 |---|---|
-| Model | `camera.glb` 424 KB (meshopt, quantised), 26 meshes, 36,335 triangles |
-| Ambient occlusion | `camera-ao.webp` 1024 px, 157 KB |
+| Model | `camera.glb` 303 KB (meshopt, quantised), 23 meshes, 28,207 triangles |
+| Ambient occlusion | `camera-ao.webp` 1024 px, 118 KB |
 | Environment | `studio.hdr` 1024x512, 66 KB (one map) |
-| Posters | three WebP stills with alpha, about 110 KB together |
-| Total 3D payload | about 650 KB of model and textures, against a 1.5 MB budget |
-| Draw calls | 38 (26 meshes, 12 glow cards) |
+| Posters | three WebP stills with alpha, 63 KB together |
+| Total 3D payload | about 540 KB of model and textures, against a 1.5 MB budget |
+| Draw calls | 33 (23 meshes, 10 glow cards) |
 | GPU textures | 7 (AO, environment and its PMREM, a 128 px procedural normal map, glow) |
 | Render targets | none beyond the PMREM |
 | Homepage first-load JS | 168 kB; three.js is a separate lazy chunk requested after idle |
@@ -197,14 +224,20 @@ the handset frame is brushed metal.
 - The header became a solid bar because it is the ceiling the camera hangs from.
 - The tour reads `docs/concepts/v2/feature-catalog.json` directly, so re-pulling the shared file
   updates the page.
-- The hero walkthrough is a stand-in joined from the three sample clips with ffmpeg
-  (`public/showcase/screens/walkthrough.mp4`, force-added). Replace the file to replace it.
+- The walkthrough and the eleven feature clips are the capture session's files from
+  `assets/app-walkthrough`, force-added under `public/showcase/screens/`. Wall and multi-view
+  tiles use 300 px thumbnails made by `scripts/showcase/thumbnails.sh`.
+- The root layout's four marketing fonts no longer preload, because the homepage uses none of
+  them. They still load on the pages that use them.
+- The camera is white. That departs from the Calibrator's dark metal, on the owner's
+  instruction to build against real hardware: 31 of the 40 references are white.
 - `next.config.js` reads `NEXT_DIST_DIR` so a dev server can run beside a production build.
 
 ## Known gaps
 
-- Twelve of the 23 features have no capture yet and show slates. Three have clips. The capture
-  session's files drop into `public/showcase/screens/` by slug with no code change.
+- Twelve of the 23 features have no capture yet and show slates. Eleven have clips and posters.
+  New files drop into `public/showcase/screens/` by slug with no code change (then run
+  `scripts/showcase/thumbnails.sh`).
 - Narration exists for the eleven original features only, and its scripts predate the new
   catalog copy.
 - On phones the rocker's second view is only in the reading mode, and openers drop their

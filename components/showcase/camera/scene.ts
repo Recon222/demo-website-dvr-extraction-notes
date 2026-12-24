@@ -31,14 +31,15 @@ export const ASSETS = {
 }
 
 /** The face of the ball meets the locking ring beyond this tilt. */
-export const MAX_TILT = 63
+export const MAX_TILT = 58
+/** And below this one on the shroud's short side. */
+export const MIN_TILT = 8
 
 // Model measurements, from tools/camera/build_camera.py (one unit is 10 cm).
-const BALL_Y = -0.66
-const LED_COUNT = 12
-const LED_RADIUS = 0.245
-const LED_DEPTH = 0.30
-const ACCENT = '#ff812f'
+const BALL_Y = -0.5
+const LED_COUNT = 10
+const LED_RADIUS = 0.205
+const LED_DEPTH = 0.262
 
 function grain(size: number, draw: (set: (x: number, y: number, r: number, g: number, b: number) => void) => void) {
   const canvas = document.createElement('canvas')
@@ -119,16 +120,16 @@ export async function createCameraScene(canvas: HTMLCanvasElement, onLost: () =>
   renderer.setClearColor(0x000000, 0)
   renderer.outputColorSpace = SRGBColorSpace
   renderer.toneMapping = ACESFilmicToneMapping
-  renderer.toneMappingExposure = 1.3
+  renderer.toneMappingExposure = 0.9
   canvas.addEventListener('webglcontextlost', onLost)
 
   const scene = new Scene()
   const camera = new PerspectiveCamera(24, 1, 1, 20)
   // The visitor stands under the camera and looks up at it. The ceiling
-  // point sits at the top edge of the box and the box is 2.4 units tall there.
+  // point sits at the top edge of the box and the box is 2.2 units tall there.
   const elevation = MathUtils.degToRad(21)
-  const distance = 5.6
-  const eye = new Vector3(0, -1.08, 0)
+  const distance = 5.2
+  const eye = new Vector3(0, -1.0, 0)
   camera.position.set(0, eye.y - Math.sin(elevation) * distance, Math.cos(elevation) * distance)
   camera.lookAt(eye)
 
@@ -153,43 +154,38 @@ export async function createCameraScene(canvas: HTMLCanvasElement, onLost: () =>
 
   const baked = { aoMap: occlusion, aoMapIntensity: 1 }
   const glass = { transparent: true, depthWrite: false, roughness: 0.02, metalness: 0 }
+  // Satin white moulding, as nearly every real turret is.
   const body = new MeshPhysicalMaterial({
-    ...baked, color: '#2c2e33', roughness: 0.46, metalness: 0.35, clearcoat: 0.35, clearcoatRoughness: 0.4,
-    normalMap: peelMap, envMapIntensity: 1.25,
+    ...baked, aoMapIntensity: 0.85, color: '#c9c7c1', roughness: 0.5, metalness: 0, normalMap: peelMap, envMapIntensity: 0.85,
+    sheen: 0.25, sheenRoughness: 0.6,
   })
-  body.normalScale.set(0.22, 0.22)
+  body.normalScale.set(0.12, 0.12)
   const dome = new MeshPhysicalMaterial({
-    color: '#4a332c', roughness: 0.08, transparent: true, opacity: 0.9, emissive: new Color('#d8300c'), emissiveIntensity: 0,
+    color: '#2a1512', roughness: 0.1, transparent: true, opacity: 0.9, emissive: new Color('#e0340e'), emissiveIntensity: 0,
   })
-  const die = new MeshBasicMaterial({ color: '#7a5a34' })
+  const die = new MeshBasicMaterial({ color: '#3a2a22' })
   const coated = (thickness: [number, number], reflect: number, roughness = 0.02) => new MeshPhysicalMaterial({
     ...glass, roughness, color: '#000', blending: AdditiveBlending, ior: 1.9, iridescence: 1, iridescenceIOR: 1.55,
     iridescenceThicknessMinimum: thickness[0], iridescenceThicknessMaximum: thickness[1], envMapIntensity: reflect,
   })
+  const mask = new MeshPhysicalMaterial({ ...glass, color: '#020203', opacity: 0.93, envMapIntensity: 1.5, ior: 1.52, clearcoat: 1, clearcoatRoughness: 0.03 })
   const materials: Record<string, Material> = {
     body,
-    // Polished and anodised metal takes its shape from reflections. The baked
-    // occlusion is too coarse for mirror-like parts and shows as blocks.
-    metal: new MeshPhysicalMaterial({
-      color: '#b9bcc3', metalness: 1, roughness: 0.3, envMapIntensity: 1.15,
-    }),
+    gap: new MeshBasicMaterial({ color: '#050506' }),
+    print: new MeshPhysicalMaterial({ color: '#8d9095', roughness: 0.6, side: DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
     steel: new MeshPhysicalMaterial({ color: '#9b9ea4', metalness: 1, roughness: 0.3 }),
-    pcb: new MeshPhysicalMaterial({ ...baked, aoMapIntensity: 0.6, color: '#1d2024', roughness: 0.42, clearcoat: 0.6, clearcoatRoughness: 0.25 }),
-    // A little self-colour keeps the gasket orange in the shade of the recess.
-    gasket: new MeshPhysicalMaterial({ ...baked, aoMapIntensity: 0.5, color: '#c4551a', roughness: 0.78, sheen: 0.4, sheenRoughness: 0.5, emissive: ACCENT, emissiveIntensity: 0.03 }),
+    pcb: new MeshPhysicalMaterial({ color: '#0b0c0d', roughness: 0.6 }),
     // Baffles are matte on purpose: a glossy cone smears the studio into a fan of streaks.
     lens_black: new MeshPhysicalMaterial({ color: '#070708', roughness: 0.92, metalness: 0, envMapIntensity: 0.5 }),
     bezel: new MeshPhysicalMaterial({ color: '#0d0d0f', roughness: 0.34, metalness: 0.75 }),
     engraving: new MeshPhysicalMaterial({ color: '#b8babd', roughness: 0.7, side: DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
-    groove: new MeshPhysicalMaterial({ color: '#08080a', roughness: 0.6, side: DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
     sensor: new MeshPhysicalMaterial({ color: '#150b2a', metalness: 1, roughness: 0.18, iridescence: 1, iridescenceIOR: 2 }),
-    photocell: new MeshPhysicalMaterial({ ...baked, color: '#8a5312', roughness: 0.2, clearcoat: 1 }),
-    smd: new MeshPhysicalMaterial({ ...baked, color: '#2d2c2b', roughness: 0.5 }),
+    photocell: new MeshPhysicalMaterial({ color: '#16161a', roughness: 0.05, metalness: 0.4, clearcoat: 1, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
     led_dome: dome,
     led_die: die,
     lens_glass: coated([260, 420], 1.6),
-    glass_clear: new MeshPhysicalMaterial({ ...glass, color: '#000', blending: AdditiveBlending, envMapIntensity: 0.55, ior: 1.52 }),
-    glass_smoked: new MeshPhysicalMaterial({ ...glass, color: '#050505', opacity: 0.36, envMapIntensity: 1.3, ior: 1.52 }),
+    glass_clear: new MeshPhysicalMaterial({ ...glass, color: '#000', blending: AdditiveBlending, envMapIntensity: 0.7, ior: 1.52 }),
+    glass_smoked: mask,
   }
   // Coatings differ from element to element: magenta in front, green behind.
   const elements = [coated([250, 330], 1.4), coated([380, 470], 1.6, 0.3), coated([300, 380], 1.6, 0.36), coated([420, 520], 1.4, 0.42)]
@@ -199,8 +195,10 @@ export async function createCameraScene(canvas: HTMLCanvasElement, onLost: () =>
 
   const root = gltf.scene
   let ball: Object3D = root
+  let turret: Object3D = root
   root.traverse(node => {
     if (node.name === 'Ball') ball = node
+    if (node.name === 'Pan') turret = node
     if (!(node instanceof Mesh)) return
     // The loader strips the dot from `lens_glass.2`, so match on the slot name the mesh starts with.
     const slot = slots.find(name => node.name.startsWith(name)) ?? 'body'
@@ -209,14 +207,13 @@ export async function createCameraScene(canvas: HTMLCanvasElement, onLost: () =>
     node.renderOrder = element ? 6 - element : order.indexOf(slot) + 1
     if (!node.geometry.attributes.uv1) (node.material as MeshPhysicalMaterial).aoMap = null
   })
-  ball.rotation.order = 'YXZ'
   scene.add(root)
 
-  const glow = new SpriteMaterial({ map: halo(), blending: AdditiveBlending, depthWrite: false, depthTest: false, transparent: true, opacity: 0 })
+  const glow = new SpriteMaterial({ map: halo(), blending: AdditiveBlending, depthWrite: false, transparent: true, opacity: 0 })
   const emitters = new Group()
   const sprites: Sprite[] = []
   for (let k = 0; k < LED_COUNT; k++) {
-    const angle = MathUtils.degToRad(90 - (360 * k) / LED_COUNT)
+    const angle = MathUtils.degToRad(90 - (360 * (k + 0.5)) / LED_COUNT)
     const sprite = new Sprite(glow.clone())
     sprite.position.set(LED_RADIUS * Math.cos(angle), LED_RADIUS * Math.sin(angle), LED_DEPTH)
     sprite.scale.setScalar(0.17)
@@ -231,14 +228,16 @@ export async function createCameraScene(canvas: HTMLCanvasElement, onLost: () =>
   const facing = new Vector3()
   const toEye = new Vector3()
   const centre = new Vector3()
-  const hot = new Color('#ff9a6a')
-  const cold = new Color('#7a5a34')
+  const hot = new Color('#ff7a4a')
+  const cold = new Color('#3a2a22')
   let frame = 0
   let last = 0
   let disposed = false
 
   const draw = () => {
-    ball.rotation.set(MathUtils.degToRad(90 - now.tilt), MathUtils.degToRad(now.pan), 0)
+    // The shroud carries the pan. The ball only tilts inside it.
+    turret.rotation.y = MathUtils.degToRad(now.pan)
+    ball.rotation.x = MathUtils.degToRad(90 - now.tilt)
     root.scale.setScalar(now.zoom)
     ball.updateWorldMatrix(true, false)
     // An emitter is a narrow beam: it flares when the lens faces the visitor.
@@ -252,7 +251,9 @@ export async function createCameraScene(canvas: HTMLCanvasElement, onLost: () =>
       sprite.material.opacity = lit * (0.2 + 0.32 * toward ** 3)
       sprite.scale.setScalar(0.085 + 0.04 * toward * lit)
     })
-    dome.emissiveIntensity = now.ir * 0.9
+    dome.emissiveIntensity = now.ir * 1.4
+    // The mask passes the glow of a lit emitter: it thins a little as the ring comes on.
+    mask.opacity = 0.93 - now.ir * 0.2
     die.color.lerpColors(cold, hot, now.ir)
     renderer.render(scene, camera)
   }
@@ -297,7 +298,7 @@ export async function createCameraScene(canvas: HTMLCanvasElement, onLost: () =>
   return {
     aim(pose, snap) {
       Object.assign(goal, pose)
-      goal.tilt = Math.min(MAX_TILT, Math.max(0, goal.tilt))
+      goal.tilt = Math.min(MAX_TILT, Math.max(MIN_TILT, goal.tilt))
       if (snap) Object.assign(now, goal)
       wake()
     },

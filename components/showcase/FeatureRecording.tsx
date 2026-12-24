@@ -99,7 +99,7 @@ function Clip({ src, expanded, staticView, loop }: { src: string; expanded: bool
     controls={expanded}
     data-static={staticView ? "" : undefined}
     muted playsInline loop={loop}
-    preload={expanded ? 'metadata' : 'auto'}
+    preload="metadata"
     onError={() => setFailed(true)}
     onPlaying={() => setStarted(true)}
     onSeeked={() => setStarted(true)}

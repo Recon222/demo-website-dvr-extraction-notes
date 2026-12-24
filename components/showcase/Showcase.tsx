@@ -28,7 +28,7 @@ function Actions({ beta = false, onAttend }: { beta?: boolean; onAttend?: (point
   }
   const release = () => onAttend?.()
   const watch = { onMouseEnter: attend, onFocus: attend, onMouseLeave: release, onBlur: release }
-  return <div className="cal-actions w-in" style={order(5)}>
+  return <div className="cal-actions w-in" style={order(6)}>
     <a className="cal-key" data-hot={!beta} href="/demo" {...watch}>Try the demo <Arrow /></a>
     <a className="cal-key" data-hot={beta} href="/beta" {...watch}>Join the beta</a>
   </div>
@@ -56,6 +56,7 @@ export default function Showcase() {
   const [expandedSlug, setExpandedSlug] = useState<string>()
   const [preview, setPreview] = useState<string>()
   const [attention, setAttention] = useState<{ x: number; y: number }>()
+  const [indexOpen, setIndexOpen] = useState(false)
   const expanded = !!expandedSlug
   const index = useRef<HTMLDialogElement>(null)
   const end = stops.length - 1
@@ -69,18 +70,27 @@ export default function Showcase() {
     if (s.kind === 'feature') recent = s.chapter
   }
   const channel = recent ? features.indexOf(recent) + 1 : 0
+  // Multi-view tiles are small: thumbnails, except the first, which grows to full screen.
+  const thumb = (feature: Chapter, full: boolean) => {
+    const name = capture(feature).image
+    return poster(name) && (full ? poster(name) : '/showcase/screens/thumbs/' + name + '.webp')
+  }
   const near = opener(stops, active)
   const nearGroup = near >= 0 ? (stops[near] as Extract<Stop, { kind: 'group' }>).group : undefined
   const tiles: Tile[] | undefined = nearGroup?.features.map(feature => ({
-    src: poster(capture(feature).image), tag: 'CH ' + number(features.indexOf(feature) + 1), label: feature.label,
+    src: thumb(feature, features.indexOf(feature) === 0 || feature === nearGroup.features[0]), tag: 'CH ' + number(features.indexOf(feature) + 1), label: feature.label,
   }))
 
+  // Under an opener's multi-view the handset keeps what it was showing: the
+  // walkthrough after the hero, the last channel of the group before.
+  const prior = stops[active - 1]
+  const before = prior?.kind === 'feature' ? prior.chapter : undefined
   // What the handset shows at this stop.
   const onScreen: Chapter | undefined = stop.kind === 'feature' ? stop.chapter
-    : stop.kind === 'group' ? stop.group.features[0]
+    : stop.kind === 'group' ? before
     : stop.kind === 'wall' ? bySlug[preview ?? ''] ?? recent
     : undefined
-  const live = stop.kind === 'feature' || stop.kind === 'start' || stop.kind === 'close' || (stop.kind === 'wall' && !!preview)
+  const live = stop.kind === 'feature' || stop.kind === 'start' || stop.kind === 'close' || (stop.kind === 'wall' && !!preview) || (stop.kind === 'group' && !before)
   const plate = stop.kind === 'feature' ? 'CH ' + number(stop.channel) + ' · ' + stop.chapter.label
     : stop.kind === 'group' ? 'Multi-view · ' + stop.group.title
     : stop.kind === 'wall' && onScreen ? 'CH ' + number(features.indexOf(onScreen) + 1) + ' · ' + onScreen.label
@@ -95,7 +105,8 @@ export default function Showcase() {
       // then its first tile grows to full screen on the way to the feature.
       const k = opener(stops, Math.round(position))
       const x = k < 0 ? -1 : position - k
-      const grid = k < 0 ? 0 : clamp((x + 0.5) / 0.3) * (1 - clamp((x - 0.86) / 0.12))
+      // It comes up late in the approach, as the camera's light reaches the glass.
+      const grid = k < 0 ? 0 : clamp((x + 0.3) / 0.22) * (1 - clamp((x - 0.86) / 0.12))
       stage.style.setProperty('--grid', grid.toFixed(3))
       stage.style.setProperty('--pick', (k < 0 ? 0 : clamp((x - 0.12) / 0.7)).toFixed(3))
       // The channel counter rolls with the scroll.
@@ -156,12 +167,15 @@ export default function Showcase() {
       <a className="cal-logo" href="#start" onClick={jump(0)} aria-label="DVREN home">
         <img src="/showcase/icon.webp" width={40} height={40} alt="" />DVREN
       </a>
-      <button type="button" className="w-open" aria-haspopup="dialog" onClick={() => index.current?.showModal()}>
+      <button type="button" className="w-open" aria-haspopup="dialog" onClick={() => { setIndexOpen(true); index.current?.showModal() }}>
         <span className="w-grid-icon" aria-hidden="true"><i /><i /><i /><i /></span>Channels
       </button>
       <a href="/demo">Live demo</a>
       <a href="/beta">Join the beta <Arrow /></a>
     </header>
+
+    {/* Outside the stage, so the header never paints over it. */}
+    <Narration slug={expandedSlug && bySlug[expandedSlug] ? expandedSlug : stop.kind === 'feature' ? stop.id : ''} expanded={expanded} />
 
     <dialog className="w-index" ref={index} aria-label="All channels"
       onClick={event => { if (event.target === event.currentTarget) event.currentTarget.close() }}>
@@ -174,7 +188,7 @@ export default function Showcase() {
             </svg>
           </button>
         </div>
-        <Wall catalog={catalog} current={recent?.slug} onPick={pick} />
+        <Wall catalog={catalog} current={recent?.slug} onPick={pick} armed={indexOpen} />
         <div className="w-index-foot">
           <a href="/demo">Live demo <Arrow /></a><a href="/beta">Join the beta <Arrow /></a>
           {ready && <button type="button" className="w-static" aria-pressed={still} onClick={() => {
@@ -189,19 +203,34 @@ export default function Showcase() {
     <div className="cal-stage" data-stage="" role={expanded ? 'dialog' : undefined}
       aria-modal={expanded || undefined}
       aria-label={expanded ? 'Enlarged DVREN screen · ' + expandedLabel : undefined}>
+      <div className="w-grid" aria-hidden="true"><i>A</i><i>B</i><i>C</i><i>D</i></div>
       <div className="w-ceiling" aria-hidden="true"><i /></div>
       <div className="w-pool" aria-hidden="true" />
       <CameraRig stops={stops} active={active} subscribe={subscribe} attention={attention} />
 
       {stops.map((item, i) => {
         if (item.kind === 'start') return <section key={item.id} className="w-stop w-home" {...anchor(i)} inert={hidden(i)}>
-          <div className="w-copy">
+          {/* The title block of a drawing: what this is, and its sheets. */}
+          <div className="w-block">
             <div className="cal-kicker w-in" style={order(0)}>DVR Extraction Notes <span>/</span> iOS</div>
-            <h1><Lines text={'DVR Extractions\nFrom Request\nto Report'} /></h1>
-            <p className="w-in" style={order(4)}>Document each camera, check the DVR clock and build your report on site.</p>
-            <Actions onAttend={setAttention} />
+            <ol className="w-sheets w-in" style={order(1)}>
+              {groups.map((group, g) => <li key={group.id}>
+                <a href={'#group-' + group.id} onClick={jump(catalog.at['group-' + group.id])}>
+                  <b>{number(g + 1)}</b><span>{group.title}</span><i>{number(group.features.length)} CH</i>
+                </a>
+              </li>)}
+            </ol>
+            <div className="w-tally w-in" style={order(2)}><span>{features.length} channels</span><span>{groups.length} groups</span><span>On device</span></div>
           </div>
-          <a className="cal-explore w-in" style={order(6)} href={'#' + stops[1].id} onClick={jump(1)}><Arrow direction="down" /> Start the tour</a>
+          <h1 className="w-headline">
+            <span className="w-pre w-in" style={order(2)}>DVR extractions</span>
+            <Lines text={'From request\nto report.'} from={3} />
+          </h1>
+          <div className="w-lede">
+            <p className="w-in" style={order(5)}>Document each camera, check the DVR clock and build your report on site.</p>
+            <Actions onAttend={setAttention} />
+            <a className="cal-explore w-in" style={order(7)} href={'#' + stops[1].id} onClick={jump(1)}><Arrow direction="down" /> Start the tour</a>
+          </div>
         </section>
 
         if (item.kind === 'group') return <section key={item.id} className="w-stop w-group" {...anchor(i)}
@@ -252,7 +281,7 @@ export default function Showcase() {
             <div className="cal-kicker w-in" style={order(0)}>All channels <span>/</span> {number(features.length)}</div>
             <h2 id="title-channels"><Lines text="Every channel." /></h2>
             <div className="w-in" style={order(2)}>
-              <Wall catalog={catalog} current={recent?.slug} onPick={pick}
+              <Wall catalog={catalog} current={recent?.slug} onPick={pick} armed={!motion || active >= i - 2}
                 onPreview={motion ? setPreview : undefined} onAttend={motion ? setAttention : undefined} />
             </div>
           </div>
@@ -275,8 +304,6 @@ export default function Showcase() {
         slot={stop.kind === 'feature' ? stop.channel : 0} plate={plate} tiles={tiles} group={nearGroup?.title}
         tag={onScreen ? 'CH ' + number(features.indexOf(onScreen) + 1) : undefined} />
       {motion && <NextRecording slug={upNext?.chapter.slug} />}
-
-      <Narration slug={expandedSlug && bySlug[expandedSlug] ? expandedSlug : stop.kind === 'feature' ? stop.id : ''} expanded={expanded} />
 
       {motion && <nav className="w-matrix" inert={expanded} aria-label="Tour progress" data-shown={stop.kind === 'feature' || stop.kind === 'group'}>
         <div className="w-cells" ref={cells} onKeyDown={rove}>

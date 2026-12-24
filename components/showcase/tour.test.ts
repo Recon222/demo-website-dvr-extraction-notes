@@ -122,7 +122,7 @@ describe('camera behaviour', () => {
     for (const far of [{ x: 5000, y: 300 }, { x: -5000, y: 300 }, { x: 800, y: -4000 }]) {
       const pose = aimAt(lens, far, 450)
       expect(Math.abs(pose.pan)).toBeLessThanOrEqual(58)
-      expect(pose.tilt).toBeLessThanOrEqual(63)
+      expect(pose.tilt).toBeLessThanOrEqual(58)
     }
   })
 
@@ -136,12 +136,12 @@ describe('camera behaviour', () => {
   })
 
   it('turns to the handset while the IR comes up, as one move that is a pure function of position', () => {
-    const visitor = { pan: 0, tilt: 63 }
-    const phone = { pan: 40, tilt: 60 }
+    const visitor = { pan: 0, tilt: 58 }
+    const phone = { pan: 40, tilt: 52 }
     const look = (subject: string) => subject === 'visitor' ? visitor : phone
     const steps = [0, 0.25, 0.5, 0.75, 1].map(t => poseAt(t, site.stops, look))
     expect(steps[0]).toMatchObject({ pan: 0, ir: 0 })
-    expect(steps[4]).toMatchObject({ pan: 40, tilt: 60, ir: 1 })
+    expect(steps[4]).toMatchObject({ pan: 40, tilt: 52, ir: 1 })
     for (const key of ['pan', 'ir'] as const) {
       const values = steps.map(step => step[key])
       expect([...values].sort((a, b) => a - b)).toEqual(values)

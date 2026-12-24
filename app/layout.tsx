@@ -9,6 +9,8 @@ const inter = Inter({
   subsets: ["latin"],
   variable: "--font-inter",
   display: "swap",
+  // The homepage sets its own faces. Each of these still loads the moment a page uses it.
+  preload: false,
 });
 
 // Case-File technical fonts: Share Tech Mono for ALL-CAPS eyebrows/labels,
@@ -19,12 +21,14 @@ const shareTechMono = Share_Tech_Mono({
   weight: "400",
   variable: "--font-stmono",
   display: "swap",
+  preload: false,
 });
 
 const jetbrainsMono = JetBrains_Mono({
   subsets: ["latin"],
   variable: "--font-jbmono",
   display: "swap",
+  preload: false,
 });
 
 const nacelle = localFont({
@@ -52,6 +56,7 @@ const nacelle = localFont({
   ],
   variable: "--font-nacelle",
   display: "swap",
+  preload: false,
 });
 
 export const metadata = {

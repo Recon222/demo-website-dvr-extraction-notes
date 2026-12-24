@@ -4,7 +4,7 @@
 # Needs network access for `pnpm dlx` and ffmpeg with libwebp on the path.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-out=public/showcase/camera
+out=${CAMERA_OUT:-public/showcase/camera}
 mkdir -p "$out"
 # Materials are assigned by name in three.js, so nothing may be joined across
 # names, and no triangle is dropped: the silhouette is the knurling.

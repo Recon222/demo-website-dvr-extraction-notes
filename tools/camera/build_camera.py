@@ -8,16 +8,24 @@ Run headless with the bpy module:
 Writes tools/camera/out/camera.raw.glb and tools/camera/out/camera-ao.png.
 tools/camera/optimize.sh compresses both into public/showcase/camera/.
 
-The model is a fixed-lens IP turret, ceiling mounted. One unit is 10 cm.
-Blender is Z up; the ceiling is the plane z = 0 and the camera hangs below it.
-The lens axis of the ball is Blender -Y, which the glTF exporter turns into +Z,
-so an unrotated ball looks straight at a three.js camera on the +Z axis.
+The model is a fixed-lens IP turret, ceiling mounted, corrected against the
+photographs listed in docs/concepts/housing/hardware-references.md. One unit
+is 10 cm: the base is 110 mm across and the camera hangs 90 mm, as the real
+ones do. It is three stacked parts with no neck: a base band, a shroud cut at
+an angle, and a near-complete ball. The face is one disc of black glass with a
+small lens in the middle and the IR emitters hidden behind its mask.
 
-Two empties carry the parts: `Mount` (fixed) and `Ball` (origin at the centre of
-the sphere, so any rotation of it is a legal pose of the ball in its socket).
-Every mesh is named after the material slot the site assigns to it. Materials
-are built in three.js, so only names, UVs and geometry matter here. UV0 is for
-tiling detail (u runs around the axis), UV1 is the shared ambient occlusion atlas.
+Blender is Z up; the ceiling is the plane z = 0. The lens axis of the ball is
+Blender -Y, which the glTF exporter turns into +Z, so an unrotated ball looks
+straight at a three.js camera on the +Z axis.
+
+Three empties carry the parts. `Mount` is the base band and never moves.
+`Pan` is the shroud: it turns about the vertical axis, as the real shroud does
+on its base. `Ball` sits in the shroud with its origin at the centre of the
+sphere and only tilts. Every mesh is named after the material slot the site
+assigns to it. Materials are built in three.js, so only names, UVs and
+geometry matter here. UV0 is for tiling detail (u runs around the axis), UV1
+is the shared ambient occlusion atlas.
 """
 
 import math
@@ -32,10 +40,13 @@ OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "out")
 os.makedirs(OUT, exist_ok=True)
 
 SEG = 96           # segments around the axis for large parts
-BALL_R = 0.47      # 94 mm eyeball
-BALL_Z = -0.66     # centre of the ball below the ceiling
-FACE_A = 0.34      # distance of the flat face from the centre of the ball
-FACE_R = math.sqrt(BALL_R ** 2 - FACE_A ** 2)
+BASE_R = 0.55      # 110 mm base
+BAND_H = 0.12      # height of the base band
+BALL_R = 0.40      # ball is 0.73 of the base
+BALL_Z = -0.50     # centre of the ball below the ceiling
+FACE_R = 0.328     # face with its bezel is 0.82 of the ball
+FACE_A = math.sqrt(BALL_R ** 2 - FACE_R ** 2)   # where the face plane cuts the ball
+SHROUD_TILT = math.radians(36)                  # the shroud's opening looks this far forward of straight down
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
@@ -149,80 +160,51 @@ def ring_text(bm, body, radius, z, height, font, spread=None):
 
 
 font = bpy.data.fonts.load("/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf")
+bold = bpy.data.fonts.load("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf")
 mount = bpy.data.objects.new("Mount", None)
+pan = bpy.data.objects.new("Pan", None)
 ball = bpy.data.objects.new("Ball", None)
-scene.collection.objects.link(mount)
-scene.collection.objects.link(ball)
-ball.parent = mount
+for empty in (mount, pan, ball):
+    scene.collection.objects.link(empty)
+pan.parent = mount
+ball.parent = pan
 ball.location = (0, 0, BALL_Z)
 
-# ---------------------------------------------------------------- mount ----
-# A thin ceiling plate, then the camera base down to the socket.
-PLATE_R, PLATE_H = 0.625, 0.035
-BASE_R = 0.585
-RING_TOP, RING_BOT = BALL_Z + 0.32, BALL_Z + 0.14
-SOCKET_R = math.sqrt(BALL_R ** 2 - 0.14 ** 2) + 0.004
 
-bm = bmesh.new()
-lathe(bm, [
-    [(PLATE_R, 0.0), (PLATE_R, -PLATE_H + 0.008)],
-    [(PLATE_R, -PLATE_H + 0.008), (PLATE_R - 0.008, -PLATE_H)],
-    [(PLATE_R - 0.008, -PLATE_H), (BASE_R + 0.010, -PLATE_H)],
-    arc(BASE_R + 0.010, -PLATE_H - 0.010, 0.010, 90, 180, 3),           # fillet into the wall
-    [(BASE_R, -PLATE_H - 0.010), (BASE_R, -0.090)],
-    [(BASE_R, -0.090), (BASE_R - 0.006, -0.095), (BASE_R - 0.006, -0.101), (BASE_R, -0.106)],  # parting line
-    [(BASE_R, -0.106), (BASE_R, RING_TOP + 0.05)],
-    arc(BASE_R - 0.05, RING_TOP + 0.05, 0.05, 0, -90, 8),               # shoulder
-    [(BASE_R - 0.05, RING_TOP), (0.50, RING_TOP)],                      # seat for the locking ring
-], u_rep=8, v_scale=4)
-finish("body", bm, mount)
-
-# Three countersunk screws through the ceiling plate.
-bm = bmesh.new()
-for k in range(3):
-    ang = math.radians(-90 + 120 * k)
-    part = bmesh.new()
-    lathe(part, [
-        [(0.016, -0.0015), (0.007, -0.0015)],
-        [(0.007, -0.0015), (0.007, 0.006)],
-        [(0.007, 0.006), (0.0, 0.006)],
-    ], seg=6)
-    spot = Matrix.Translation(((PLATE_R + BASE_R) / 2 * math.cos(ang), (PLATE_R + BASE_R) / 2 * math.sin(ang), -PLATE_H))
-    bmesh.ops.transform(part, matrix=spot, verts=part.verts)
+def join(target, part):
+    """Move a finished part into the mesh being collected."""
     tmp = bpy.data.meshes.new("t")
     part.to_mesh(tmp)
     part.free()
-    bm.from_mesh(tmp)
+    target.from_mesh(tmp)
     bpy.data.meshes.remove(tmp)
-finish("steel", bm, mount, smooth=False)
 
-# Small true things on the base wall, facing the visitor.
-def on_wall(angle, z, lift=0.0012):
-    """A point on the base wall. Angle 0 faces the visitor, positive to their right."""
+
+def on_wall(angle, z, radius=BASE_R, lift=0.0012):
+    """A point on a vertical wall. Angle 0 faces the visitor, positive to their right."""
     phi = math.radians(angle)
-    return Vector(((BASE_R + lift) * math.sin(phi), -(BASE_R + lift) * math.cos(phi), z))
+    return Vector(((radius + lift) * math.sin(phi), -(radius + lift) * math.cos(phi), z))
 
 
-def wall_strip(bm, points, width):
-    """A flat ribbon of the given height along (angle, z) points on the base wall."""
-    for (a0, z0), (a1, z1) in zip(points, points[1:]):
-        across = Vector((z1 - z0, -(a1 - a0) * math.radians(1) * BASE_R)).normalized() * width / 2
-        da, dz = math.degrees(across.y / BASE_R), across.x
-        quad = [on_wall(a0 - da, z0 - dz), on_wall(a1 - da, z1 - dz), on_wall(a1 + da, z1 + dz), on_wall(a0 + da, z0 + dz)]
-        bm.faces.new([bm.verts.new(v) for v in quad])
-
-
-WALL_MID = (-0.106 + RING_TOP + 0.05) / 2
-
-# 1. The rating label, laser-marked.
+# ----------------------------------------------------------- base band ----
 bm = bmesh.new()
-curve = bpy.data.curves.new("label", "FONT")
-curve.body = "DVREN T28    PoE 802.3af    IP67    12V DC 6.5W"
-curve.font = font
-curve.size = 0.030
+lathe(bm, [
+    [(BASE_R - 0.008, 0.0), (BASE_R, -0.008)],
+    [(BASE_R, -0.008), (BASE_R, -BAND_H)],
+    [(BASE_R, -BAND_H), (BASE_R - 0.006, -BAND_H - 0.004), (BASE_R - 0.006, -BAND_H - 0.010)],   # the one seam
+], u_rep=8, v_scale=4)
+finish("body", bm, mount)
+
+# The maker's mark, a flat print that reads upright from below.
+bm = bmesh.new()
+curve = bpy.data.curves.new("logo", "FONT")
+curve.body = "DVREN"
+curve.font = bold
+curve.size = 0.058
 curve.align_x = "CENTER"
-curve.resolution_u = 3
-temp = bpy.data.objects.new("label", curve)
+curve.space_character = 1.12
+curve.resolution_u = 4
+temp = bpy.data.objects.new("logo", curve)
 scene.collection.objects.link(temp)
 bpy.context.view_layer.update()
 mesh = bpy.data.meshes.new_from_object(temp.evaluated_get(bpy.context.evaluated_depsgraph_get()))
@@ -230,122 +212,141 @@ bpy.data.objects.remove(temp)
 bm.from_mesh(mesh)
 bpy.data.meshes.remove(mesh)
 for v in bm.verts:
-    v.co = on_wall(math.degrees(v.co.x / BASE_R) - 14, WALL_MID - 0.008 + v.co.y)
-# 2. A pan scale just above the locking ring: a long mark every thirty degrees.
-for k in range(72):
-    tall = 0.030 if k % 6 == 0 else 0.016
-    wall_strip(bm, [(k * 5, RING_TOP + 0.062), (k * 5, RING_TOP + 0.062 + tall)], 0.004)
-finish("engraving.base", bm, mount, smooth=False)
+    v.co = on_wall(math.degrees(v.co.x / BASE_R) - 20, -BAND_H / 2 - 0.022 + v.co.y)
+finish("print", bm, mount, smooth=False)
 
-# 3. The reset and card hatch: a gasketed door with two screws.
-HATCH_AT, HATCH_W, HATCH_H = 52, 17.0, 0.062
+# The lock screw that holds the pan, on the band to the visitor's right.
 bm = bmesh.new()
-corners = []
-for cx, cz, start in ((HATCH_W / 2 - 1.6, HATCH_H / 2 - 0.016, 0), (-HATCH_W / 2 + 1.6, HATCH_H / 2 - 0.016, 90),
-                      (-HATCH_W / 2 + 1.6, -HATCH_H / 2 + 0.016, 180), (HATCH_W / 2 - 1.6, -HATCH_H / 2 + 0.016, 270)):
-    for step in range(5):
-        ang = math.radians(start + 22.5 * step)
-        corners.append((HATCH_AT + cx + 1.6 * math.cos(ang), WALL_MID + cz + 0.016 * math.sin(ang)))
-wall_strip(bm, corners + corners[:1], 0.0035)
-finish("groove", bm, mount, smooth=False)
+part = bmesh.new()
+lathe(part, [
+    [(0.0, 0.003), (0.009, 0.003)],
+    [(0.009, 0.003), (0.009, 0.0065)],
+    [(0.009, 0.0065), (0.016, 0.0065)],
+    arc(0.016, 0.0035, 0.003, 90, 0, 3),
+    [(0.019, 0.0035), (0.019, 0.0)],
+], seg=6)
+phi = math.radians(38)
+outward = Vector((math.sin(phi), -math.cos(phi), 0))
+place = Matrix.Translation(on_wall(38, -BAND_H / 2, lift=0.0)) @ outward.to_track_quat("Z", "Y").to_matrix().to_4x4()
+bmesh.ops.transform(part, matrix=place, verts=part.verts)
+join(bm, part)
+finish("steel", bm, mount, smooth=False)
 
-bm = bmesh.new()
-for side in (-1, 1):
-    part = bmesh.new()
-    lathe(part, [
-        [(0.0, 0.004), (0.004, 0.004)],
-        [(0.004, 0.004), (0.004, 0.0075)],
-        [(0.004, 0.0075), (0.011, 0.0075)],
-        arc(0.011, 0.0045, 0.003, 90, 0, 3),
-        [(0.014, 0.0045), (0.014, 0.0)],
-    ], seg=16)
-    phi = math.radians(HATCH_AT + side * (HATCH_W / 2 - 2.6))
-    outward = Vector((math.sin(phi), -math.cos(phi), 0))
-    place = Matrix.Translation(on_wall(math.degrees(phi), WALL_MID, 0.0)) @ outward.to_track_quat("Z", "Y").to_matrix().to_4x4()
-    bmesh.ops.transform(part, matrix=place, verts=part.verts)
-    tmp = bpy.data.meshes.new("t")
-    part.to_mesh(tmp)
-    part.free()
-    bm.from_mesh(tmp)
-    bpy.data.meshes.remove(tmp)
-finish("steel.hatch", bm, mount)
+# -------------------------------------------------------------- shroud ----
+# A slightly tapered skirt cut by a tilted plane through the centre of the
+# ball. The short side faces the visitor, the long side hides the back of the
+# ball, and a dark gap is left around it.
+SKIRT_TOP = -BAND_H - 0.010
+SLOPE = math.tan(SHROUD_TILT)
 
-# Locking ring: straight-knurled grip between two polished chamfers.
-RING_R = 0.565
-bm = bmesh.new()
-lathe(bm, [
-    [(0.50, RING_TOP), (RING_R - 0.014, RING_TOP)],
-    [(RING_R - 0.014, RING_TOP), (RING_R, RING_TOP - 0.014)],
-    [(RING_R, RING_BOT + 0.030), (RING_R - 0.016, RING_BOT + 0.012)],
-    arc(RING_R - 0.028, RING_BOT + 0.012, 0.012, 0, -90, 4),
-    [(RING_R - 0.028, RING_BOT), (SOCKET_R + 0.010, RING_BOT)],
-    [(SOCKET_R + 0.010, RING_BOT), (SOCKET_R, RING_BOT + 0.010)],
-    [(SOCKET_R, RING_BOT + 0.010), (SOCKET_R, RING_TOP)],
-], u_rep=16, v_scale=4)
-finish("metal", bm, mount)
+
+def skirt(t):
+    """Radius and height along the skirt's generator, t from 0 at the seam."""
+    return BASE_R - 0.004 - 0.16 * t ** 1.5, SKIRT_TOP - 0.78 * t
+
+
+def cut_at(theta):
+    """How far down the generator the cutting plane is, at angle theta around the axis."""
+    lo, hi = 0.03, 1.0
+    for _ in range(40):
+        mid = (lo + hi) / 2
+        r, z = skirt(mid)
+        if z > BALL_Z - 0.013 - SLOPE * r * math.sin(theta):
+            lo = mid
+        else:
+            hi = mid
+    return lo
+
 
 bm = bmesh.new()
-lathe(bm, [[(RING_R + 0.004, RING_TOP - 0.014), (RING_R + 0.004, RING_BOT + 0.030)]],
-      seg=288, u_rep=16, v_scale=4, flute=(144, 0.009))
-finish("metal.knurl", bm, mount, smooth=False)
+gap = bmesh.new()
+uv = bm.loops.layers.uv.verify()
+ROWS = 14
+outer, lips, deeps = [], [], []
+for j in range(SEG):
+    theta = 2 * math.pi * j / SEG
+    stop = cut_at(theta)
+    column = []
+    for i in range(ROWS + 1):
+        r, z = skirt(stop * i / ROWS)
+        column.append(Vector((r * math.cos(theta), r * math.sin(theta), z)))
+    rim = column[-1]
+    centre = Vector((0, 0, BALL_Z - 0.013))
+    inward = (centre - rim).normalized()
+    # The cut face is solid up to a narrow dark gap around the ball.
+    lip = centre - inward * (BALL_R + 0.016)
+    normal = Vector((0, -math.sin(SHROUD_TILT), -math.cos(SHROUD_TILT)))
+    outer.append(column)
+    lips.append(lip)
+    deeps.append(lip - normal * 0.14)
+for j in range(SEG):
+    k = (j + 1) % SEG
+    cols = [[bm.verts.new(p) for p in outer[j]], [bm.verts.new(p) for p in outer[k]]]
+    for i in range(ROWS):
+        face = bm.faces.new([cols[0][i], cols[0][i + 1], cols[1][i + 1], cols[1][i]])
+        for loop, (cj, ci) in zip(face.loops, [(j, i), (j, i + 1), (j + 1, i + 1), (j + 1, i)]):
+            loop[uv].uv = (cj / SEG * 8, ci / ROWS * 2.4)
+    edge = bm.faces.new([bm.verts.new(outer[j][-1]), bm.verts.new(lips[j]), bm.verts.new(lips[k]), bm.verts.new(outer[k][-1])])
+    edge.smooth = False
+    gap.faces.new([gap.verts.new(lips[j]), gap.verts.new(deeps[j]), gap.verts.new(deeps[k]), gap.verts.new(lips[k])])
+bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-6)
+finish("body.shroud", bm, pan)
+finish("gap", gap, pan)
 
 # ----------------------------------------------------------------- ball ----
-GLASS_R = FACE_R - 0.022
-RECESS = 0.016                     # the front glass sits this far below the rim
-GLASS_A = FACE_A - RECESS
-PCB_A = GLASS_A - 0.052
-BARREL_R = 0.150
-LED_R = 0.245
+BEZEL_OUT = FACE_A + 0.034             # the bezel stands this proud of the ball
+GLASS_R = FACE_R - 0.030
+GLASS_A = BEZEL_OUT - 0.008            # the glass sits just below the bezel's edge
+PCB_A = GLASS_A - 0.040
+BARREL_R = 0.112
+LED_R = 0.205
 front = dict(to_front=True)
 
 bm = bmesh.new()
 face_deg = math.degrees(math.asin(FACE_A / BALL_R))
-seam = 3.0
+seam = 2.4
 lathe(bm, [
-    [(GLASS_R + 0.004, GLASS_A - 0.004), (GLASS_R + 0.004, FACE_A - 0.004)],      # recess wall
-    [(GLASS_R + 0.004, FACE_A - 0.004), (GLASS_R + 0.008, FACE_A)],
-    [(GLASS_R + 0.008, FACE_A), (FACE_R - 0.006, FACE_A)],                        # rim land
-    arc(FACE_R - 0.006, FACE_A - 0.006, 0.006, 90, 90 - (90 - face_deg), 3),      # rolled rim
-    arc(0, 0, BALL_R, face_deg - 0.6, seam, 22),                                  # front shell
+    arc(0, 0, BALL_R, face_deg, seam, 22),                                        # front shell
     [(BALL_R * math.cos(math.radians(seam)), BALL_R * math.sin(math.radians(seam))),
-     (BALL_R - 0.008, 0.012), (BALL_R - 0.008, -0.012),
+     (BALL_R - 0.006, 0.010), (BALL_R - 0.006, -0.010),
      (BALL_R * math.cos(math.radians(-seam)), BALL_R * math.sin(math.radians(-seam)))],  # shell seam
     arc(0, 0, BALL_R, -seam, -90, 28),                                            # rear shell
 ], u_rep=8, v_scale=4)
 finish("body.ball", bm, ball, **front)
 
-# Everything behind the front glass.
+# The bezel: a short ribbed collar around the glass, in the body colour.
 bm = bmesh.new()
-lathe(bm, [[(BARREL_R + 0.034, PCB_A), (GLASS_R + 0.004, PCB_A)],
-           [(GLASS_R + 0.004, PCB_A), (GLASS_R + 0.004, GLASS_A - 0.004)]], u_rep=1, v_scale=1)
+lathe(bm, [
+    [(FACE_R - 0.004, BEZEL_OUT), (FACE_R, BEZEL_OUT - 0.004)],
+    [(GLASS_R + 0.004, BEZEL_OUT), (FACE_R - 0.004, BEZEL_OUT)],                  # land
+    *flipped([[(GLASS_R + 0.004, GLASS_A - 0.006), (GLASS_R + 0.004, BEZEL_OUT)]]),  # inner wall
+], u_rep=8, v_scale=4)
+finish("body.bezel", bm, ball, **front)
+bm = bmesh.new()
+lathe(bm, [[(FACE_R + 0.003, BEZEL_OUT - 0.004), (FACE_R + 0.003, FACE_A - 0.012)]],
+      seg=144, u_rep=8, v_scale=4, flute=(72, 0.0035))
+finish("body.ribs", bm, ball, **front, smooth=False)
+
+# Everything behind the glass.
+bm = bmesh.new()
+lathe(bm, [[(BARREL_R + 0.012, PCB_A), (GLASS_R + 0.004, PCB_A)]], u_rep=1, v_scale=1)
 finish("pcb", bm, ball, **front)
 
-# Orange light-block gasket between the lens and the IR field.
-bm = bmesh.new()
-lathe(bm, flipped([
-    [(BARREL_R + 0.034, PCB_A), (BARREL_R + 0.034, GLASS_A - 0.010)],
-    arc(BARREL_R + 0.026, GLASS_A - 0.010, 0.008, 0, 90, 4),
-    [(BARREL_R + 0.026, GLASS_A - 0.002), (BARREL_R + 0.010, GLASS_A - 0.002)],
-    arc(BARREL_R + 0.010, GLASS_A - 0.010, 0.008, 90, 180, 4),
-    [(BARREL_R + 0.002, GLASS_A - 0.010), (BARREL_R + 0.002, PCB_A)],
-]), u_rep=1, v_scale=1)
-finish("gasket", bm, ball, **front)
-
-# Lens barrel: engraved bezel, ribbed outside, stepped baffle inside.
-BEZEL_A = GLASS_A - 0.014
-BEZEL_IN = 0.104
+# Lens barrel: engraved bezel, stepped matte baffle inside.
+BEZEL_A = GLASS_A - 0.010
+BEZEL_IN = 0.074
 bm = bmesh.new()
 steps = []
 r, a = BEZEL_IN, BEZEL_A - 0.004
 for k in range(5):
-    steps.append([(r, a), (r, a - 0.012)])
-    steps.append([(r, a - 0.012), (r - 0.012, a - 0.012)])
-    r, a = r - 0.012, a - 0.012
-STOP_A, STOP_R = a - 0.070, 0.022
+    steps.append([(r, a), (r, a - 0.011)])
+    steps.append([(r, a - 0.011), (r - 0.008, a - 0.011)])
+    r, a = r - 0.008, a - 0.011
+STOP_A, STOP_R = a - 0.060, 0.016
 lathe(bm, [
-    [(BARREL_R, PCB_A), (BARREL_R, BEZEL_A - 0.005)],
+    [(BARREL_R + 0.012, PCB_A), (BARREL_R + 0.012, BEZEL_A - 0.012)],
+    arc(BARREL_R, BEZEL_A - 0.012, 0.012, 0, 90, 4),
     *flipped([
-        [(BARREL_R, BEZEL_A - 0.005), (BARREL_R - 0.005, BEZEL_A)],
         [(BEZEL_IN + 0.004, BEZEL_A), (BEZEL_IN, BEZEL_A - 0.004)],
         *steps,
         [(r, a), (r, STOP_A)],
@@ -356,12 +357,12 @@ lathe(bm, [
 finish("lens_black", bm, ball, **front)
 
 bm = bmesh.new()
-lathe(bm, [[(BEZEL_IN + 0.004, BEZEL_A), (BARREL_R - 0.005, BEZEL_A)]], u_rep=1, v_scale=1)
+lathe(bm, [[(BEZEL_IN + 0.004, BEZEL_A), (BARREL_R, BEZEL_A)]], u_rep=1, v_scale=1)
 finish("bezel", bm, ball, **front)
 
 bm = bmesh.new()
-ring_text(bm, "DVREN  T28   2.8mm  1:1.6   1/2.7\"  4MP   IR 30m   \u00d812",
-          radius=0.1165, z=BEZEL_A + 0.0006, height=0.0200, font=font, spread=math.radians(322))
+ring_text(bm, "2.8mm  1:1.6   1/2.7\"   4MP   IR", radius=0.0875, z=BEZEL_A + 0.0006,
+          height=0.0135, font=font, spread=math.radians(300))
 finish("engraving", bm, ball, **front, smooth=False)
 
 bm = bmesh.new()
@@ -369,83 +370,59 @@ lathe(bm, [[(0.0, STOP_A - 0.05), (STOP_R, STOP_A - 0.05)]], seg=24)
 finish("sensor", bm, ball, **front)
 
 
-def element(name, aperture, sag, a_rim, back=False):
+def element(name, aperture, sag, a_rim):
     """A spherical cap with the given semi-aperture and sag, convex toward +a."""
     roc = (aperture ** 2 + sag ** 2) / (2 * sag)
     half = math.degrees(math.asin(aperture / roc))
     centre = a_rim + sag - roc
     part = bmesh.new()
     lathe(part, [arc(0, centre, roc, 90, 90 - half, 12)], seg=64)
-    if back:
-        bmesh.ops.reverse_faces(part, faces=part.faces)
     return finish(name, part, ball, **front)
 
 
-element("lens_glass", BEZEL_IN - 0.001, 0.030, BEZEL_A - 0.006 - 0.030 + 0.012)
-element("lens_glass.2", steps[3][0][0], 0.014, steps[3][0][1] - 0.004)
-element("lens_glass.3", steps[7][0][0], 0.010, steps[7][0][1] - 0.004)
-element("lens_glass.4", steps[9][1][0], 0.006, steps[9][1][1] - 0.030)
+element("lens_glass", BEZEL_IN - 0.001, 0.020, BEZEL_A - 0.006 - 0.020 + 0.006)
+element("lens_glass.2", steps[3][0][0], 0.011, steps[3][0][1] - 0.004)
+element("lens_glass.3", steps[7][0][0], 0.008, steps[7][0][1] - 0.004)
+element("lens_glass.4", steps[9][1][0], 0.005, steps[9][1][1] - 0.026)
 
-# IR emitters: epoxy domes over a hot die, on bright solder pads.
-LEDS = 12
-dome, die, pad = bmesh.new(), bmesh.new(), bmesh.new()
+# IR emitters behind the mask: epoxy domes over a die. Unlit, the glass hides them.
+LEDS = 10
+dome, die = bmesh.new(), bmesh.new()
 for k in range(LEDS):
-    ang = math.radians(90 - 360 * k / LEDS)
+    ang = math.radians(90 - 360 * (k + 0.5) / LEDS)
     c = Vector((LED_R * math.cos(ang), LED_R * math.sin(ang), 0))
     for target, strips, seg in (
-        (dome, flipped([[(0.023, PCB_A + 0.004), (0.023, PCB_A + 0.024)], arc(0, PCB_A + 0.024, 0.023, 0, 90, 5)]), 20),
-        (die, [[(0.0, PCB_A + 0.016), (0.011, PCB_A + 0.016)]], 20),
-        (pad, [[(0.023, PCB_A + 0.0012), (0.031, PCB_A + 0.0012)]], 20),
+        (dome, flipped([[(0.020, PCB_A + 0.002), (0.020, PCB_A + 0.012)], arc(0, PCB_A + 0.012, 0.020, 0, 90, 5)]), 20),
+        (die, [[(0.0, PCB_A + 0.010), (0.010, PCB_A + 0.010)]], 20),
     ):
         part = bmesh.new()
         lathe(part, strips, seg=seg)
         bmesh.ops.translate(part, verts=part.verts, vec=c)
-        tmp = bpy.data.meshes.new("t")
-        part.to_mesh(tmp)
-        part.free()
-        target.from_mesh(tmp)
-        bpy.data.meshes.remove(tmp)
+        join(target, part)
 finish("led_dome", dome, ball, **front)
 finish("led_die", die, ball, **front)
 
-# Photocell at six o'clock between two emitters, with its own pad ring.
-part = bmesh.new()
-lathe(part, [[(0.0, PCB_A + 0.010), (0.016, PCB_A + 0.010)], [(0.016, PCB_A + 0.010), (0.016, PCB_A)]], seg=20)
-SENSOR_AT = Vector((LED_R * math.cos(math.radians(-105)), LED_R * math.sin(math.radians(-105)), 0)) * 1.0
-bmesh.ops.translate(part, verts=part.verts, vec=SENSOR_AT)
-finish("photocell", part, ball, **front)
-
-# Surface-mount parts and a connector between the emitters, so the board reads as a board.
-smd = bmesh.new()
-for k in range(LEDS):
-    ang = math.radians(90 - 360 * (k + 0.5) / LEDS)
-    c = Vector((0.270 * math.cos(ang), 0.270 * math.sin(ang), PCB_A + 0.005))
-    if k == 6:
-        continue
-    box(smd, (0.022, 0.011, 0.010), c, ang)
-    box(pad, (0.007, 0.013, 0.006), c + Vector((0.013 * math.cos(ang), 0.013 * math.sin(ang), -0.001)), ang)
-    box(pad, (0.007, 0.013, 0.006), c - Vector((0.013 * math.cos(ang), 0.013 * math.sin(ang), 0.001)), ang)
-finish("smd", smd, ball, **front, smooth=False)
-finish("steel.pad", pad, ball, **front, smooth=False)
-
-# Front glass: clear over the lens, IR-pass smoked over the emitters.
+# One disc of glass: clear over the lens, masked black over everything else.
 bm = bmesh.new()
-lathe(bm, [[(0.0, GLASS_A), (BARREL_R + 0.038, GLASS_A)]])
+lathe(bm, [[(0.0, GLASS_A), (BARREL_R + 0.004, GLASS_A)]])
 finish("glass_clear", bm, ball, **front)
 bm = bmesh.new()
-lathe(bm, [[(BARREL_R + 0.038, GLASS_A), (GLASS_R + 0.003, GLASS_A)]])
+lathe(bm, [[(BARREL_R + 0.004, GLASS_A), (GLASS_R + 0.004, GLASS_A)]])
 finish("glass_smoked", bm, ball, **front)
 
-# Microphone port on the rim at five o'clock.
+# The light sensor: a glassy dot low on the face. The microphone: a pinhole in the bezel at the top.
 bm = bmesh.new()
-lathe(bm, [[(0.0, FACE_A + 0.0008), (0.006, FACE_A + 0.0008)]], seg=12)
-rim = (GLASS_R + 0.008 + FACE_R - 0.006) / 2
-bmesh.ops.translate(bm, verts=bm.verts, vec=(rim * math.cos(math.radians(-60)), rim * math.sin(math.radians(-60)), 0))
+lathe(bm, [[(0.0, GLASS_A + 0.0006), (0.011, GLASS_A + 0.0006)]], seg=16)
+bmesh.ops.translate(bm, verts=bm.verts, vec=(0, -0.262, 0))
+finish("photocell", bm, ball, **front)
+bm = bmesh.new()
+lathe(bm, [[(0.0, BEZEL_OUT + 0.0006), (0.0045, BEZEL_OUT + 0.0006)]], seg=12)
+bmesh.ops.translate(bm, verts=bm.verts, vec=(0, (GLASS_R + FACE_R) / 2, 0))
 finish("lens_black.mic", bm, ball, **front)
 
 # ------------------------------------------------- ambient occlusion -------
 meshes = [o for o in scene.objects if o.type == "MESH"]
-NO_AO = ("glass_clear", "glass_smoked", "lens_glass", "engraving", "led_die", "groove")
+NO_AO = ("glass_clear", "glass_smoked", "lens_glass", "engraving", "led_die", "print", "photocell")
 baked = [o for o in meshes if not o.name.startswith(NO_AO)]
 for obj in meshes:
     obj.data.uv_layers[0].name = "detail"

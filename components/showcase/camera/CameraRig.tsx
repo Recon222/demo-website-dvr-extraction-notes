@@ -16,18 +16,18 @@ export const POSTERS = {
   opener: '/showcase/camera/poster-opener.webp',
 } as const
 
-const MAX_TILT = 63
+const MAX_TILT = 58
 const clamp = (n: number, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, n))
 const smooth = (n: number) => { const v = clamp(n); return v * v * (3 - 2 * v) }
 const mix = (a: number, b: number, t: number) => a + (b - a) * t
 
 export function rest(stop: Stop): Rest {
   switch (stop.kind) {
-    case 'start': return { subject: 'visitor', ir: 0, zoom: 1.2 }
-    case 'group': return { subject: 'phone', ir: 1, zoom: 1.32 }
+    case 'start': return { subject: 'visitor', ir: 0, zoom: 1.22 }
+    case 'group': return { subject: 'phone', ir: 1, zoom: 1.34 }
     case 'feature': return { subject: 'phone', ir: 1, zoom: 1 }
     case 'wall': return { subject: 'wall', ir: 1, zoom: 1 }
-    case 'close': return { subject: 'visitor', ir: 0, zoom: 1.28 }
+    case 'close': return { subject: 'visitor', ir: 0, zoom: 1.3 }
   }
 }
 
@@ -42,7 +42,7 @@ export function aimAt(from: { x: number; y: number }, to: { x: number; y: number
   const dy = to.y - from.y
   const pan = Math.atan2(dx, depth) * 180 / Math.PI
   const tilt = Math.acos(clamp(dy / Math.hypot(dx, dy, depth), -1, 1)) * 180 / Math.PI
-  return { pan: clamp(pan, -58, 58), tilt: clamp(tilt, 30, MAX_TILT) }
+  return { pan: clamp(pan, -58, 58), tilt: clamp(tilt, 26, MAX_TILT) }
 }
 
 /**
@@ -56,8 +56,8 @@ export function poseAt(position: number, stops: readonly Stop[], look: (subject:
   const t = position - i
   const a = rest(stops[i])
   const b = rest(stops[j])
-  const from = look(a.subject)
-  const to = look(b.subject)
+  const from = settle(look(a.subject), stops[i])
+  const to = settle(look(b.subject), stops[j])
   const turn = smooth(t)
   return {
     pan: mix(from.pan, to.pan, turn),
@@ -65,6 +65,16 @@ export function poseAt(position: number, stops: readonly Stop[], look: (subject:
     ir: mix(a.ir, b.ir, smooth((t - 0.1) / 0.7)),
     zoom: mix(a.zoom, b.zoom, turn),
   }
+}
+
+/**
+ * A camera that tracks re-aims for every new subject. Each channel rests a
+ * couple of degrees off the last one, so changing channel moves the ball.
+ */
+function settle(aim: { pan: number; tilt: number }, stop: Stop) {
+  if (stop.kind !== 'feature') return aim
+  const side = stop.channel % 2 ? -1 : 1
+  return { pan: aim.pan + side * 2.4, tilt: Math.min(MAX_TILT, aim.tilt - (stop.channel % 3) * 1.3) }
 }
 
 /** How far a pose has come from facing the visitor to being on the handset, 0 to 1. */
@@ -106,7 +116,7 @@ export function CameraRig({ stops, active, subscribe, attention }: Props) {
     }
     const apply = () => {
       const frame = host.getBoundingClientRect()
-      const lens = { x: frame.left + frame.width / 2, y: frame.top + frame.height * 0.36 }
+      const lens = { x: frame.left + frame.width / 2, y: frame.top + frame.height * 0.28 }
       const depth = Math.max(240, innerHeight * 0.5)
       const visitor = { pan: pointer.current.x * 9, tilt: MAX_TILT - Math.max(0, pointer.current.y) * 7 }
       const look = (subject: Subject) => {
@@ -157,9 +167,11 @@ export function CameraRig({ stops, active, subscribe, attention }: Props) {
         setLive(true)
         if (position.current > 0.2) return apply()
         // Power-on self test, as a motorised turret does: a short sweep, then to work.
-        made.aim({ pan: -20, tilt: 52 })
-        timers.push(window.setTimeout(() => scene.current?.aim({ pan: 18, tilt: 58 }), 520))
-        timers.push(window.setTimeout(apply, 1080))
+        // It waits until the canvas has taken over from the poster, so there is one camera on screen.
+        apply()
+        timers.push(window.setTimeout(() => { if (position.current < 0.2) scene.current?.aim({ pan: -20, tilt: 50 }) }, 1150))
+        timers.push(window.setTimeout(() => { if (position.current < 0.2) scene.current?.aim({ pan: 18, tilt: 56 }) }, 1700))
+        timers.push(window.setTimeout(apply, 2250))
       }).catch(() => { /* The poster is the fallback. */ })
     }
     // Let the copy and the phone paint and settle before fetching the 3D chunk.

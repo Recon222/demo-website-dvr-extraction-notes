@@ -69,3 +69,5 @@ ds-bundle-marketing/
 /.venv-bpy
 /.next-dev
 /tools/camera/out
+
+/.reference
