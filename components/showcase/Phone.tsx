@@ -38,7 +38,7 @@ function Clip({ src, poster, alt, active }: { src?: string; poster: string; alt:
   }, [active, src, failed])
 
   return <>
-    <img src={poster} alt={alt} width={603} height={1311} draggable={false}
+    <img src={poster} alt={alt} width={804} height={1748} draggable={false}
       onError={event => { event.currentTarget.style.visibility = 'hidden' }} />
     {src && !failed && <video ref={video} src={src} muted loop playsInline preload={active ? 'auto' : 'metadata'}
       aria-hidden="true" tabIndex={-1} data-started={started}

@@ -70,6 +70,7 @@ export default function Showcase({ clips = {}, walkthrough, poster, only = 'all'
   /** The stop a jump is on its way to, so a second key press continues from there. -1 when at rest. */
   const heading = useRef(-1)
   const labels = useRef<Record<number, HTMLElement | null>>({})
+  const axis = useRef<HTMLElement>(null)
 
   const stop = stops[active]
   const chapter = stop.kind === 'chapter' ? chapters[stop.chapter]
@@ -282,13 +283,20 @@ export default function Showcase({ clips = {}, walkthrough, poster, only = 'all'
     ? { inert: where.reading !== i, 'data-state': where.reading === i ? 'on' : i <= where.passed ? 'past' : 'ahead' }
     : { id: stops[i].id })
   const reel = stop.kind === 'chapter' ? stop.chapter + 1 : stops.slice(0, active).filter(s => s.kind === 'chapter').length
-  const onCallout = useCallback((name: number, x: number, y: number, show: number, over: boolean) => {
+  const onCallout = useCallback((name: number, x: number, y: number, show: number) => {
     const el = labels.current[name]
     if (!el) return
-    el.dataset.side = over ? 'over' : 'under'
-    el.style.transform = `translate3d(${Math.max(12, x).toFixed(1)}px, ${y.toFixed(1)}px, 0)`
+    el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`
     el.style.opacity = show.toFixed(3)
     el.style.visibility = show > 0.02 ? 'visible' : 'hidden'
+  }, [])
+  /** The optical axis as a drawn centreline, from the far end of the stack to the phone. */
+  const onAxis = useCallback((x1: number, y1: number, x2: number, y2: number, show: number) => {
+    const el = axis.current
+    if (!el) return
+    el.style.width = Math.hypot(x2 - x1, y2 - y1).toFixed(1) + 'px'
+    el.style.transform = `translate3d(${x1.toFixed(1)}px, ${y1.toFixed(1)}px, 0) rotate(${Math.atan2(y2 - y1, x2 - x1).toFixed(4)}rad)`
+    el.style.opacity = show.toFixed(3)
   }, [])
 
   let count = 0
@@ -319,32 +327,33 @@ export default function Showcase({ clips = {}, walkthrough, poster, only = 'all'
             ? <img className="pb-poster pb-poster-whole" data-on="true" src="/showcase/lens/still-whole.webp" alt="" width={990} height={750} />
             : <img key={still} className="pb-poster" data-on="true" src={`/showcase/lens/still-${moving ? still : 0}.webp`} alt="" width={1536} height={700} />)}
           {!moving && <img className="pb-poster pb-poster-whole" src="/showcase/lens/still-whole.webp" alt="" width={990} height={750} loading="lazy" />}
-          {lensMode !== 'poster' && <LensCanvas onFirstFrame={() => setLensMode('drawn')} onLost={() => setLensMode('poster')} onCallout={onCallout} />}
+          {lensMode !== 'poster' && <LensCanvas onFirstFrame={() => setLensMode('drawn')} onLost={() => setLensMode('poster')} onCallout={onCallout} onAxis={onAxis} />}
         </div>
 
-        {moving && <ol className="pb-callouts" aria-label="The lens, part by part, is the tour, act by act">
-          {acts.map((act, a) => <li key={act.slug} ref={el => { labels.current[a] = el }} data-side="under">
-            <a href={'#' + act.slug} onClick={jump(stopOf(act.slug))} tabIndex={where.reading === 0 ? 0 : -1}>
-              <i>{pad(a + 1)}</i>{act.word}
-            </a>
-          </li>)}
-        </ol>}
+        {moving && <div className="pb-axis-layer">
+          <i className="pb-axis" ref={axis} aria-hidden="true" />
+          <ol className="pb-callouts" aria-label="The camera, part by part, is the tour, act by act">
+            {acts.map((act, a) => <li key={act.slug} ref={el => { labels.current[a] = el }}>
+              <a href={'#' + act.slug} onClick={jump(stopOf(act.slug))} tabIndex={where.reading === 0 ? 0 : -1}>
+                <i>{pad(a + 1)}</i><span>{act.word}</span>
+              </a>
+            </li>)}
+          </ol>
+        </div>}
 
         <section className="pb-item pb-hero" data-stop="" {...here(0)} aria-labelledby="pb-title">
           <div className="pb-copy">
-            <p className="pb-kicker">DVR Extraction Notes <span>/</span> iOS</p>
-            <h1 id="pb-title"><Lines text={'DVR Extractions\nFrom Request\nto Report'} /></h1>
-            <p className="pb-lede">Document each camera, check the DVR clock and build your report on site.</p>
-            <div className="pb-actions">
-              <a className="pb-key" data-hot="true" href="/demo">Try the demo <Arrow /></a>
-              <a className="pb-key" href="/beta">Join the beta</a>
+            <p className="pb-kicker">DVR Extraction Notes <span>/</span> iOS <span>/</span> {pad(timeline.acts)} acts, {pad(chapters.length)} chapters</p>
+            <h1 id="pb-title"><small>DVR extractions</small><Lines text={'From request\nto report.'} /></h1>
+            <div className="pb-intro">
+              <p className="pb-lede">Document each camera, check the DVR clock and build your report on site.</p>
+              <div className="pb-actions">
+                <a className="pb-key" data-hot="true" href="/demo">Try the demo <Arrow /></a>
+                <a className="pb-key" href="/beta">Join the beta</a>
+              </div>
             </div>
           </div>
           <p className="pb-plane" aria-hidden="true">Image plane</p>
-          <a className="pb-cue" href={'#' + stops[1].id} onClick={jump(1)}>
-            <i aria-hidden="true" />Scroll to assemble <span>{pad(chapters.length)} chapters</span>
-          </a>
-
         </section>
 
         {acts.map((act: Act, a) => {
@@ -376,7 +385,7 @@ export default function Showcase({ clips = {}, walkthrough, poster, only = 'all'
                   <h2 id={'title-' + item.slug}><Lines text={item.title} /></h2>
                   <i className="pb-rule" aria-hidden="true" />
                   <p className="pb-body"><span>{item.copy}</span><span>{item.short}</span></p>
-                  {!moving && item.captured && <img className="pb-still" src={screenPath(item)} alt={item.alt} width={603} height={1311} loading="lazy" />}
+                  {!moving && item.captured && <img className="pb-still" src={screenPath(item)} alt={item.alt} width={804} height={1748} loading="lazy" />}
                 </div>
               </article>
             })}
@@ -405,7 +414,7 @@ export default function Showcase({ clips = {}, walkthrough, poster, only = 'all'
           walkthrough={walkthrough} poster={poster} playing={moving} />
 
         {moving && <Rail acts={acts} chapters={chapters} timeline={timeline} active={active}
-          hidden={where.reading < 1 || stop.kind === 'hero' || stop.kind === 'close'} playing={playing} dwell={DWELL}
+          hidden={stop.kind === 'close'} playing={playing} dwell={DWELL}
           onPlay={() => setPlaying(value => !value)}
           onGo={stopIndex => go.current(stopIndex)} onScrub={(at, done) => scrub.current(at, done)}
           onIndex={() => setIndex(true)} />}

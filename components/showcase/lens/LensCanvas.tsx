@@ -29,9 +29,11 @@ const FORWARD = new THREE.Vector3(0, 0, 1)
 const RIG_KEYS: (keyof RigPose)[] = ['x', 'y', 'fall', 'lean', 'size', 'roll', 'spread', 'light']
 
 /** Reports where an act's group of parts is on screen, so its label can follow it. */
-type CalloutSink = (act: number, x: number, y: number, show: number, over: boolean) => void
+type CalloutSink = (act: number, x: number, y: number, show: number) => void
+/** Reports the two ends of the optical axis on screen. */
+type AxisSink = (x1: number, y1: number, x2: number, y2: number, show: number) => void
 
-function Model({ onFirstFrame, onCallout, shell }: { onFirstFrame: () => void; onCallout: CalloutSink; shell: React.RefObject<HTMLDivElement | null> }) {
+function Model({ onFirstFrame, onCallout, onAxis, shell }: { onFirstFrame: () => void; onCallout: CalloutSink; onAxis: AxisSink; shell: React.RefObject<HTMLDivElement | null> }) {
   const { scene } = useGLTF(MODEL)
   const { size, invalidate, camera, gl } = useThree()
   const rig = useRef<THREE.Group>(null)
@@ -93,6 +95,7 @@ function Model({ onFirstFrame, onCallout, shell }: { onFirstFrame: () => void; o
   const roll = useMemo(() => new THREE.Quaternion(), [])
   const point = useMemo(() => new THREE.Vector3(), [])
   const sight = useMemo(() => new THREE.Vector3(), [])
+  const mid = useMemo(() => new THREE.Vector3(), [])
   const aim = useMemo(() => new THREE.Quaternion(), [])
 
   useFrame((_, delta) => {
@@ -145,24 +148,27 @@ function Model({ onFirstFrame, onCallout, shell }: { onFirstFrame: () => void; o
     // On the landing stop each act's group of parts carries its act's name.
     const landing = (lens.state.from === 'hero' ? 1 - Math.min(1, lens.state.mix * 3) : 0) * lens.intro
     group.updateWorldMatrix(true, true)
+    const toScreen = (v: THREE.Vector3) => {
+      v.project(camera)
+      return [((v.x + 1) / 2) * size.width, ((1 - v.y) / 2) * size.height] as const
+    }
+    let far = point.set(0, 0, 0)
     dealParts(parts, lens.acts).forEach((members, act) => {
-      // The group's front-most part: the one furthest out toward the visitor, so the label clears the handset.
-      const part = members.reduce((best, member) => (member.order < best.order ? member : best))
-      const entry = nodes[part.name]
-      if (!entry) return
-      // Hang the label under the part, unless that would run off the stage: then stand it on top.
-      const reach = Math.min(part.radius, radius) * group.scale.x * 1.02
-      entry.node.getWorldPosition(point)
-      point.y -= reach
-      point.project(camera)
-      const over = ((1 - point.y) / 2) * size.height > size.height - 72
-      if (over) {
-        entry.node.getWorldPosition(point)
-        point.y += reach
-        point.project(camera)
-      }
-      onCallout(act, ((point.x + 1) / 2) * size.width, ((1 - point.y) / 2) * size.height, landing, over)
+      // Each act's marker sits on the axis at the middle of its group of front parts.
+      const shown = members.filter(member => member.side !== 'rear' && nodes[member.name])
+      if (!shown.length) return onCallout(act, 0, 0, 0)
+      mid.set(0, 0, 0)
+      for (const member of shown) mid.add(nodes[member.name].node.getWorldPosition(point))
+      const [x, y] = toScreen(mid.multiplyScalar(1 / shown.length))
+      onCallout(act, x, y, landing)
     })
+    // The centreline runs from just beyond the front-most part to the image plane.
+    const frontMost = parts.reduce((best, part) => (part.order < best.order ? part : best))
+    far = nodes[frontMost.name].node.getWorldPosition(point)
+    far.addScaledVector(direction, frontMost.length * group.scale.x * 1.4)
+    const [x1, y1] = toScreen(far)
+    const [x2, y2] = toScreen(mid.copy(group.position))
+    onAxis(x1, y1, x2, y2, landing)
 
     if (moving) invalidate()
     if (!drawn.current) {
@@ -180,13 +186,16 @@ export type LensCanvasProps = {
   onFirstFrame: () => void
   onLost: () => void
   onCallout: CalloutSink
+  onAxis: AxisSink
 }
 
 /** The WebGL half of the lens. Loaded lazily, drawn only when something moves. */
-export default function LensCanvas({ onFirstFrame, onLost, onCallout }: LensCanvasProps) {
+export default function LensCanvas({ onFirstFrame, onLost, onCallout, onAxis }: LensCanvasProps) {
   const shell = useRef<HTMLDivElement>(null)
   const sink = useRef(onCallout)
   sink.current = onCallout
+  const line = useRef(onAxis)
+  line.current = onAxis
   return <div className="pb-lens-canvas" ref={shell} aria-hidden="true">
     <Canvas frameloop="demand" dpr={[1, 1.75]} flat={false}
       camera={{ fov: FOV, position: [0, 0, DISTANCE], near: 1, far: 300 }}
@@ -212,7 +221,7 @@ export default function LensCanvas({ onFirstFrame, onLost, onCallout }: LensCanv
       </Environment>
       <directionalLight position={[-8, 10, 14]} intensity={2.2} />
       <directionalLight position={[10, -4, 8]} intensity={0.7} color="#ffb27a" />
-      <Model shell={shell} onFirstFrame={onFirstFrame} onCallout={(...args) => sink.current(...args)} />
+      <Model shell={shell} onFirstFrame={onFirstFrame} onCallout={(...args) => sink.current(...args)} onAxis={(...args) => line.current(...args)} />
     </Canvas>
   </div>
 }
