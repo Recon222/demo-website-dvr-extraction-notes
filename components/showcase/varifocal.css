@@ -405,6 +405,9 @@
   text-align: center; color: var(--dim); font: 400 max(11px, calc(var(--mono) * .9))/1.4 M, monospace; letter-spacing: .11em; text-transform: uppercase; white-space: nowrap;
 }
 .vf-caption span { margin: 0 .5em; opacity: .6 }
+/* The caption belongs to the phone: while a move has the phone covered or soft, it is gone too. */
+.vf .vf-caption { transition: opacity .25s }
+.vf-stage:not(:has(.vf-stop[data-state=on])) .vf-caption { opacity: 0 }
 
 /* Footer */
 .vf .vf-footer { position: relative; overflow: hidden; padding: clamp(40px, 9svh, 96px) var(--pad) 0; border-top: 1px solid #ffffff12; background: #070708 }
