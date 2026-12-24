@@ -16,14 +16,16 @@ describe('marketing screen recordings', () => {
       map: '/showcase/screens/map.mp4', 'on-device': '/showcase/screens/on-device.mp4',
     })
   })
-})
-
-describe('Calibrator chapter assets', () => {
   it('falls back to the bundled examples only when no owner clip exists', () => {
     const files = ['showcase/samples/notes.mp4', 'showcase/samples/time-calibration.mp4', 'demos/time-calibration/sync.mp4']
     expect(findRecordings(file => files.includes(file))).toEqual({
       notes: '/showcase/samples/notes.mp4',
       'time-calibration': '/demos/time-calibration/sync.mp4',
+    })
+  })
+  it('finds the landing walkthrough, which has no catalog entry', () => {
+    expect(findRecordings(file => file === 'showcase/screens/walkthrough.mp4')).toEqual({
+      walkthrough: '/showcase/screens/walkthrough.mp4',
     })
   })
 })

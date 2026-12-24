@@ -11,5 +11,7 @@ export function findRecordings(hasFile = (path: string) => existsSync(join(proce
     const match = candidates.find((file): file is string => Boolean(file && hasFile(file)))
     if (match) clips[feature.slug] = '/' + match
   }
+  // The landing clip has no catalog entry. Without it the hero keeps its poster.
+  if (hasFile('showcase/screens/walkthrough.mp4')) clips.walkthrough = '/showcase/screens/walkthrough.mp4'
   return clips
 }

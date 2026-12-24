@@ -1,91 +1,133 @@
 import { act, cleanup, fireEvent, render } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { existsSync } from 'node:fs'
-import { FeatureRecording, RecordingProvider } from './FeatureRecording'
-import { Narration } from './Narration'
-import { stops } from './chapters'
+import { Narration, narrated } from './Narration'
+import { Phone, type Screen } from './Phone'
+import { buildGroups } from './catalog'
 import scripts from './narration.json'
 import waves from './waveforms.json'
 
-function Tour({ slug = 'notes', expanded = false, still = false }) {
-  return <div className="cal">
-    <RecordingProvider clips={{ notes: '/notes.mp4', map: '/map.mp4' }}>
-      <div data-screen={slug}>
-        <FeatureRecording slug={slug} expanded={expanded} staticView={still} />
-      </div>
-      <Narration slug={slug} expanded={expanded} />
-    </RecordingProvider>
-  </div>
-}
+const screen = (key: string, clip = true): Screen => ({ key, poster: '/' + key + '.webp', alt: key + ' screen', clip: clip ? '/' + key + '.mp4' : undefined })
+const layer = (container: HTMLElement, key: string) => container.querySelector<HTMLElement>('[data-screen="' + key + '"]')
 
-describe('Calibrator playback', () => {
-  beforeEach(() => {
-    vi.useFakeTimers()
-    vi.stubGlobal('matchMedia', () => ({
-      matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn(),
-    }))
-    vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue()
-    vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {})
-  })
-  afterEach(() => {
-    cleanup()
-    vi.useRealTimers()
-    vi.restoreAllMocks()
-    vi.unstubAllGlobals()
+beforeEach(() => {
+  vi.useFakeTimers()
+  vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue()
+  vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {})
+})
+afterEach(() => {
+  cleanup()
+  vi.useRealTimers()
+  vi.restoreAllMocks()
+})
+
+describe('phone screen stack', () => {
+  it('plays the clip in view and holds the next one decoded but paused', () => {
+    const { container } = render(<Phone pinned current={screen('walkthrough')} next={screen('notes')} />)
+    expect(layer(container, 'walkthrough')).toHaveAttribute('data-role', 'current')
+    expect(layer(container, 'notes')).toHaveAttribute('data-role', 'next')
+    expect(HTMLMediaElement.prototype.play).toHaveBeenCalledTimes(1)
+    const [current, next] = [layer(container, 'walkthrough')!, layer(container, 'notes')!].map(node => node.querySelector('video')!)
+    expect(current).toHaveAttribute('preload', 'auto')
+    expect(next).toHaveAttribute('preload', 'metadata')
+    expect(current.muted && current.loop && current.playsInline).toBe(true)
+    expect(container.querySelectorAll('video')).toHaveLength(2)
   })
 
-  it('covers every stop with narration and a matching waveform', () => {
-    expect(Object.keys(scripts)).toEqual(stops)
-    for (const slug of Object.keys(scripts) as (keyof typeof scripts)[]) {
-      expect(waves[slug]).toHaveLength(51)
-      expect(existsSync('public/showcase/audio/' + slug + '.mp3')).toBe(true)
+  it('crosses to the next clip without a cut and without replacing its decoder', () => {
+    const { container, rerender } = render(<Phone pinned current={screen('walkthrough')} next={screen('notes')} />)
+    const decoded = layer(container, 'notes')!.querySelector('video')
+    rerender(<Phone pinned current={screen('notes')} next={screen('map')} />)
+    // The outgoing clip stays opaque underneath while the new one fades in over it.
+    expect(layer(container, 'walkthrough')).toHaveAttribute('data-role', 'previous')
+    expect(layer(container, 'notes')).toHaveAttribute('data-role', 'current')
+    expect(layer(container, 'notes')!.querySelector('video')).toBe(decoded)
+    act(() => vi.advanceTimersByTime(600))
+    expect(layer(container, 'walkthrough')).toBeNull()
+    expect(container.querySelectorAll('video')).toHaveLength(2)
+  })
+
+  it('falls back to the poster when a clip is missing or will not play', () => {
+    const { container } = render(<Phone pinned current={screen('reports', false)} next={screen('notes')} />)
+    expect(layer(container, 'reports')!.querySelector('video')).toBeNull()
+    expect(layer(container, 'reports')!.querySelector('img')).toHaveAttribute('alt', 'reports screen')
+    fireEvent.error(layer(container, 'notes')!.querySelector('video')!)
+    expect(layer(container, 'notes')!.querySelector('video')).toBeNull()
+    expect(layer(container, 'notes')!.querySelector('img')).toBeInTheDocument()
+  })
+
+  it('keeps the poster up until the clip has a frame to show', () => {
+    const { container } = render(<Phone pinned current={screen('notes')} />)
+    const video = container.querySelector('video')!
+    expect(video).toHaveAttribute('data-started', 'false')
+    fireEvent.playing(video)
+    expect(video).toHaveAttribute('data-started', 'true')
+  })
+
+  it('never autoplays in the static page and offers native controls instead', () => {
+    const { container } = render(<Phone current={screen('notes')} />)
+    act(() => vi.advanceTimersByTime(800))
+    expect(HTMLMediaElement.prototype.play).not.toHaveBeenCalled()
+    expect(container.querySelector('video')).toHaveAttribute('controls')
+    expect(container.querySelector('video')).toHaveAttribute('preload', 'none')
+  })
+})
+
+describe('narration', () => {
+  it('has a recording and a waveform for every script, and nothing about the scrapped clock', () => {
+    for (const slug of Object.keys(scripts)) {
+      expect((waves as Record<string, number[]>)[slug]).toHaveLength(51)
+      expect(existsSync('public/showcase/audio/' + slug + '.mp3'), slug).toBe(true)
     }
+    expect(Object.keys(scripts)).not.toContain('calibration')
+    expect(Object.keys(scripts)).not.toContain('start')
   })
 
-  it('leaves sound off until the visitor asks, and exposes manual playback in static mode', () => {
-    const { container, rerender } = render(<Tour still />)
+  it('covers every real feature today', () => {
+    for (const feature of buildGroups().flatMap(group => group.features)) expect(narrated(feature.slug), feature.slug).toBe(true)
+  })
+
+  it('shows no control on a stop without a recording', () => {
+    const { container, rerender } = render(<Narration slug="placeholder-12" />)
+    expect(container.querySelector('.vf-audio')).toHaveAttribute('hidden')
+    rerender(<Narration slug="notes" />)
+    expect(container.querySelector('.vf-audio')).not.toHaveAttribute('hidden')
+  })
+
+  it('leaves sound off until the visitor asks', () => {
+    const { container } = render(<Narration slug="notes" />)
     act(() => vi.advanceTimersByTime(800))
     expect(HTMLMediaElement.prototype.play).not.toHaveBeenCalled()
     expect(container.querySelector('audio')).not.toHaveAttribute('src')
-    rerender(<Tour still expanded />)
-    expect(container.querySelector('video')).toHaveAttribute('controls')
-    fireEvent.error(container.querySelector('video')!)
-    expect(container.querySelector('video')).toBeNull()
   })
 
-  it('keeps both media nodes, clocks and transport state during inspection', async () => {
-    const { container, rerender, getByRole } = render(<Tour />)
-    const video = container.querySelector('video')!
+  it('skips the stops passed in a fling and honours pause across later scrolls', async () => {
+    const { container, rerender, getByRole } = render(<Narration slug="notes" />)
     const audio = container.querySelector('audio')!
     await act(async () => { fireEvent.click(getByRole('button', { name: /Listen/ })) })
-    video.currentTime = audio.currentTime = 6.1
-    vi.clearAllMocks()
-    rerender(<Tour expanded />)
-    expect(video.controls).toBe(true)
-    fireEvent.timeUpdate(video)
-    rerender(<Tour />)
-    expect(container.querySelector('video')).toBe(video)
-    expect(container.querySelector('audio')).toBe(audio)
-    expect(video.currentTime).toBe(6.1)
-    expect(audio.currentTime).toBe(6.1)
-    expect(HTMLMediaElement.prototype.pause).not.toHaveBeenCalled()
-    expect(HTMLMediaElement.prototype.play).not.toHaveBeenCalled()
-  })
-
-  it('skips intermediate chapters and honours pause across later scrolls', async () => {
-    const { container, rerender, getByRole } = render(<Tour />)
-    const audio = container.querySelector('audio')!
-    await act(async () => { fireEvent.click(getByRole('button', { name: /Listen/ })) })
-    rerender(<Tour slug="location" />)
+    expect(audio.src).toMatch(/notes\.mp3$/)
+    rerender(<Narration slug="location" />)
     act(() => vi.advanceTimersByTime(125))
-    rerender(<Tour slug="map" />)
+    rerender(<Narration slug="map" />)
     act(() => vi.advanceTimersByTime(165))
     expect(audio.src).toMatch(/notes\.mp3$/)
     await act(async () => { vi.advanceTimersByTime(200) })
     expect(audio.src).toMatch(/map\.mp3$/)
     fireEvent.click(getByRole('button', { name: 'Pause narration' }))
-    rerender(<Tour slug="notes" />)
+    rerender(<Narration slug="notes" />)
     act(() => vi.advanceTimersByTime(500))
     expect(audio.src).toMatch(/map\.mp3$/)
+  })
+
+  it('stays armed across a stop with no recording and resumes on the next that has one', async () => {
+    const { container, rerender, getByRole } = render(<Narration slug="notes" />)
+    const audio = container.querySelector('audio')!
+    await act(async () => { fireEvent.click(getByRole('button', { name: /Listen/ })) })
+    rerender(<Narration slug="group-report" />)
+    await act(async () => { vi.advanceTimersByTime(400) })
+    expect(audio.src).toMatch(/notes\.mp3$/)
+    rerender(<Narration slug="reports" />)
+    await act(async () => { vi.advanceTimersByTime(400) })
+    expect(audio.src).toMatch(/reports\.mp3$/)
   })
 })

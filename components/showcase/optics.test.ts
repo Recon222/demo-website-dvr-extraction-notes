@@ -1,0 +1,85 @@
+import { describe, expect, it } from 'vitest'
+import { buildGroups, buildStops } from './catalog'
+import { LENS, activeStop, copyStop, locate, optics, plan } from './optics'
+
+const stops = buildStops(buildGroups(24))
+const scheme = plan(stops)
+const sweep = (step = 0.002) => {
+  const frames = []
+  for (let p = 0; p <= scheme.total + 1e-9; p += step) frames.push({ p, o: optics(stops, scheme, p), place: locate(scheme, p) })
+  return frames
+}
+
+describe('scroll budget', () => {
+  it('fits 24 features in five groups inside 20 viewports', () => {
+    expect(stops.filter(stop => stop.kind === 'feature')).toHaveLength(24)
+    expect(stops.filter(stop => stop.kind === 'group')).toHaveLength(5)
+    expect(scheme.total).toBeLessThan(20)
+  })
+  it('reaches the first feature within a viewport and a half', () => {
+    expect(scheme.at[stops.findIndex(stop => stop.kind === 'feature')]).toBeLessThanOrEqual(1.5)
+  })
+  it('puts every stop at a distinct, increasing position', () => {
+    scheme.at.slice(1).forEach((at, i) => expect(at).toBeGreaterThan(scheme.at[i]))
+  })
+})
+
+describe('copy and phone ownership', () => {
+  it('shows exactly the stop in view at every rest position', () => {
+    stops.forEach((_, i) => {
+      const place = locate(scheme, scheme.at[i])
+      expect(copyStop(stops, place)).toBe(i)
+      expect(activeStop(stops, place)).toBe(i)
+    })
+  })
+  it('clears the copy while the handoff and the close own the frame', () => {
+    expect(copyStop(stops, { index: 0, fraction: 0.5 })).toBeNull()
+    expect(copyStop(stops, { index: stops.length - 2, fraction: 0.5 })).toBeNull()
+  })
+  it('always has copy in focus between two tour stops', () => {
+    for (let f = 0; f <= 1; f += 0.05) expect(copyStop(stops, { index: 3, fraction: f })).not.toBeNull()
+  })
+})
+
+describe('lens choreography', () => {
+  const frames = sweep()
+  it('scrubs without a jump in any driven value', () => {
+    const keys = ['axis', 'camera', 'iris', 'ring', 'face', 'zoom', 'focus', 'miniature', 'defocus', 'tour'] as const
+    const limit = { axis: 0.03, camera: 0.12, iris: 0.05, ring: 0.06, face: 0.02, zoom: 0.02, focus: 0.01, miniature: 0.06, defocus: 0.8, tour: 0.03 }
+    for (let i = 1; i < frames.length; i++) {
+      for (const key of keys) {
+        const delta = Math.abs(frames[i].o[key] - frames[i - 1].o[key])
+        // Beside the ring the axial station is not used: the viewer is no longer on the axis.
+        if ((key === 'camera' || key === 'axis') && frames[i].o.ring > 0) continue
+        expect(delta, key + ' at ' + frames[i].p.toFixed(3)).toBeLessThan(limit[key])
+      }
+    }
+  })
+  it('is the same going down and coming back up', () => {
+    const p = scheme.at[1] * 0.47
+    expect(optics(stops, scheme, p)).toEqual(optics(stops, scheme, p))
+    const up = [...frames].reverse().find(frame => Math.abs(frame.p - p) < 0.002)!
+    expect(up.o.camera).toBeCloseTo(optics(stops, scheme, up.p).camera, 10)
+  })
+  it('opens the iris before the viewer passes between the blades', () => {
+    for (const { o } of frames) if (Math.abs(o.camera) < 0.25) expect(o.iris).toBeLessThan(0.02)
+  })
+  it('leaves the phone sharp at every rest position and all through the tour', () => {
+    stops.forEach((_, i) => expect(optics(stops, scheme, scheme.at[i]).defocus).toBe(0))
+    for (const { p, o } of frames) if (p > scheme.at[1]) expect(o.defocus).toBe(0)
+  })
+  it('swaps to the ring pose only once the lens is behind the viewer', () => {
+    for (const { o, place } of frames) if (place.index === 0 && o.ring > 0) expect(o.camera).toBeGreaterThanOrEqual(LENS.out - 1e-6)
+  })
+  it('turns the focus ring one notch per stop and the zoom ring one detent per group', () => {
+    const feature = stops.findIndex(stop => stop.kind === 'feature')
+    const a = optics(stops, scheme, scheme.at[feature]), b = optics(stops, scheme, scheme.at[feature + 1])
+    expect(a.focus - b.focus).toBeCloseTo(LENS.notch, 6)
+    const second = stops.findIndex(stop => stop.kind === 'group' && stop.groupIndex === 1)
+    expect(optics(stops, scheme, scheme.at[second]).zoom - optics(stops, scheme, scheme.at[second - 1]).zoom).toBeCloseTo(LENS.detent, 6)
+  })
+  it('shows the face of the lens only at the close', () => {
+    for (const { o, place } of frames) if (place.index < stops.length - 2) expect(o.face).toBe(0)
+    expect(optics(stops, scheme, scheme.total).face).toBe(1)
+  })
+})
