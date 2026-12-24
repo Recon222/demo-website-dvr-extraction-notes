@@ -243,8 +243,8 @@
 .vf-lens-slot[data-lens-slot=ring] { left: var(--pad); bottom: -8svh; height: 38svh; width: 19svh }
 .vf-lens-slot[data-lens-slot=face] { width: 46svh; aspect-ratio: 1; left: calc(47% - 23svh); top: 48svh }
 .vf-lens-poster { position: absolute; left: -75%; top: -75%; width: 250%; height: 250%; max-width: none; object-fit: contain; transition: opacity .5s; opacity: 0 }
-.vf[data-kind=hero] .vf-lens-slot[data-lens-slot=hero] .vf-lens-poster,
-.vf[data-kind=close] .vf-lens-slot[data-lens-slot=face] .vf-lens-poster { opacity: 1 }
+.vf-stage:has(.vf-hero[data-state=on]) .vf-lens-slot[data-lens-slot=hero] .vf-lens-poster,
+.vf-stage:has(.vf-close[data-state=on]) .vf-lens-slot[data-lens-slot=face] .vf-lens-poster { opacity: 1 }
 .vf[data-lens=live] .vf-lens-poster { opacity: 0 !important; transition-duration: .25s }
 .vf .vf-canvas { position: absolute !important; inset: 0; z-index: 2; pointer-events: none !important }
 
@@ -401,7 +401,7 @@
   .vf-device { transform: rotateY(-3deg) }
   .vf-lens-slot[data-lens-slot=hero] { width: 20svh; left: -5svh; top: 82svh }
   .vf-lens-slot[data-lens-slot=ring] { height: 40svh; width: 20svh; bottom: -11svh }
-  .vf-lens-slot[data-lens-slot=face] { width: 34svh; left: -6svh; top: 60svh }
+  .vf-lens-slot[data-lens-slot=face] { width: 24svh; left: -7svh; top: 70svh }
   .vf .vf-explore, .vf .vf-caption, .vf .vf-skip { display: none }
   .vf .vf-actions { margin-top: 18px; gap: 12px }
   .vf .vf-key { padding: .74em 1.1em; gap: .7em }

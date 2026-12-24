@@ -23,8 +23,8 @@ export const SCALE = {
   turn: -1,
 }
 
-const AROUND = 8192
-const ALONG = 512
+const AROUND = 4096
+const ALONG = 256
 
 /**
  * Paints the sleeve: one row per stop round the circumference, a notch
@@ -42,7 +42,7 @@ export function drawScale(canvas: HTMLCanvasElement, stops: Stop[]) {
   const groups = stops.filter(stop => stop.kind === 'group').length
   context.textBaseline = 'middle'
   context.font = '400 ' + Math.round(row * 0.3) + 'px M, ui-monospace, monospace'
-  context.letterSpacing = '1px'
+  context.letterSpacing = '0.5px'
   stops.forEach((stop, i) => {
     if (stop.kind === 'hero' || stop.kind === 'close') return
     const group = stop.kind === 'group'
@@ -51,12 +51,12 @@ export function drawScale(canvas: HTMLCanvasElement, stops: Stop[]) {
     context.translate(i * row, ALONG)
     context.rotate(-Math.PI / 2)
     context.fillStyle = group ? '#ff812f' : '#f1f1f2'
-    context.fillRect(14, -1.5, group ? 52 : 28, 3)
-    context.fillRect(14, row / 2 - 1, 12, 2)
+    context.fillRect(7, -1, group ? 26 : 14, 2)
+    context.fillRect(7, row / 2 - 0.5, 6, 1)
     const text = group
       ? stop.group.label.toUpperCase() + '  ' + focalLength(stop.groupIndex, groups) + ' MM'
       : number(stop.number) + '  ' + stop.feature.label.toUpperCase()
-    context.fillText(text, group ? 82 : 58, 2, ALONG - (group ? 94 : 70))
+    context.fillText(text, group ? 41 : 29, 1, ALONG - (group ? 47 : 35))
     context.restore()
   })
 }
