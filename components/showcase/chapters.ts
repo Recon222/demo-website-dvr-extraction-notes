@@ -29,22 +29,29 @@ export const chapters: Chapter[] = featureGroups.flatMap(group => group.features
 type Capture = { image?: string; alt: string; second?: string; secondAlt?: string }
 
 /**
- * What the existing captures show. `image` names a poster other than the
- * feature's own slug, `second` the poster behind the rocker's second key. A
- * feature with no entry here, or whose file is missing, shows a slate.
+ * What the captures show. `image` names a poster other than the feature's own
+ * slug, `second` the poster behind the rocker's second key. A feature whose
+ * file is missing shows a slate.
  */
 const captures: Record<string, Capture> = {
-  'cases-locations': { alt: 'DVREN case list with locations grouped by occurrence.', second: 'site', secondAlt: 'Location information for one address within the case.' },
-  import: { alt: 'A request imported into DVREN for review.' },
-  notes: { alt: 'Point-form case notes for a visit to Main Street Laundry.', second: 'reports', secondAlt: 'Review screen for the PDF report built from the visit notes.' },
-  location: { alt: 'Location details with the address and coordinates of a site.', second: 'cameras', secondAlt: 'A named camera with its own latitude and longitude.' },
-  'time-calibration': { alt: 'The DVR reads 16:04:43. Actual time is 16:02:43. The DVR is two minutes ahead.', second: 'adjusted-ranges', secondAlt: 'Requested time 02:00 to 02:30. Adjusted DVR time 02:02 to 02:32.' },
-  'evidence-capture': { alt: 'The location media library with photo, video and audio tabs.' },
-  reports: { alt: 'Case completion details with options to preview the exported PDF and time offset report.', second: 'time-calibration', secondAlt: 'The calibration data recorded for the time offset report.' },
-  map: { alt: 'The case map showing pins for multiple locations.', second: 'site', secondAlt: 'The location details for a site in the case.' },
-  'secure-export': { alt: 'Export options for building a case archive.', second: 'security', secondAlt: 'Face ID controls for app access and export protection.' },
-  settings: { alt: 'Settings for customizing the notes wizard.' },
-  'on-device': { alt: 'The DVREN biometric lock screen.', second: 'security', secondAlt: 'Security settings for app lock, protected exports and device passcode fallback.' },
+  dashboard: { alt: 'The DVREN dashboard with open locations by status and time left.' },
+  'cases-locations': { alt: 'DVREN case list with locations grouped by occurrence.' },
+  import: { alt: 'A recovery request imported into DVREN for review.' },
+  map: { alt: 'The case map showing pins for multiple locations.' },
+  notes: { alt: 'A step of the notes wizard for a visit.', second: 'case-notes', secondAlt: 'Point-form case notes written from the visit.' },
+  location: { alt: 'Location details with the address and coordinates of a site.' },
+  'time-calibration': { alt: 'The DVR clock compared with actual time, with the difference shown.' },
+  'dvr-retention': { alt: 'DVR information with approximate retention and time left per requested range.' },
+  'dvr-details': { alt: 'The DVR and its cameras recorded for the site.' },
+  'evidence-capture': { alt: 'Photo, video and audio capture inside a location.' },
+  autosave: { alt: 'A wizard step saved as the officer works.' },
+  'case-notes': { alt: 'Point-form case notes in editable sections.' },
+  reports: { alt: 'The extraction notes report ready to preview and share.', second: 'time-calibration', secondAlt: 'The calibration data recorded for the time offset report.' },
+  'secure-export': { alt: 'Export options for building a case archive.' },
+  'agency-cloud': { alt: 'The setup wizard for an agency-owned cloud project.' },
+  settings: { alt: 'Settings pages for the unit\u2019s defaults.' },
+  'form-fields': { alt: 'The form profile picker with per-step field toggles.' },
+  'on-device': { alt: 'The DVREN biometric lock screen.' },
 }
 
 /** The poster name and description for a feature's first or second view. */

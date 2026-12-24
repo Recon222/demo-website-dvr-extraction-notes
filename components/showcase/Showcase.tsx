@@ -98,7 +98,8 @@ export default function Showcase() {
     const timer = setTimeout(() => setRolling(true), 4200)
     return () => clearTimeout(timer)
   }, [])
-  const live = stop.kind === 'feature' || (!onScreen && rolling && stop.kind !== 'wall') || (stop.kind === 'wall' && !!preview)
+  // At the close it holds its poster too: a case list beside the last call to action.
+  const live = stop.kind === 'feature' || (!onScreen && rolling && stop.kind !== 'wall' && stop.kind !== 'close') || (stop.kind === 'wall' && !!preview)
   const plate = stop.kind === 'feature' ? 'CH ' + number(stop.channel) + ' · ' + stop.chapter.label
     : stop.kind === 'group' ? 'Multi-view · ' + stop.group.title
     : stop.kind === 'wall' && onScreen ? 'CH ' + number(features.indexOf(onScreen) + 1) + ' · ' + onScreen.label

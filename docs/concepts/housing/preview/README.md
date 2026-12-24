@@ -11,6 +11,7 @@ Captured from the production build by `tools/preview/capture.cjs`.
   handoff from the hero, and the first channel being picked from the multi-view) are slowed to
   three seconds each. The rest move at one stop a second.
 
-Twelve of the 23 features have no screen capture yet. On the page, and in the film, those show
-a slate (`CH 08 / DVR retention / Capture to come`) where the app screen will go. Nothing else
-about those stops is unfinished.
+Five of the 23 features have no screen capture yet (media library, media document, case map
+file, devices and users, cloud sync). On the page, and in the film, those show a slate
+(`CH 11 / Media library / Capture to come`) where the app screen will go. Nothing else about
+those stops is unfinished.

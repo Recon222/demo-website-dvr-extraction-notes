@@ -31,6 +31,8 @@ export const ASSETS = {
 }
 
 /** The face of the ball meets the locking ring beyond this tilt. */
+/** How far the shroud turns either way. */
+export const MAX_PAN = 58
 export const MAX_TILT = 58
 /** And below this one on the shroud's short side. */
 export const MIN_TILT = 8
@@ -256,7 +258,8 @@ export async function createCameraScene(canvas: HTMLCanvasElement, onLost: () =>
   const step = (time: number) => {
     frame = 0
     if (disposed) return
-    const dt = Math.min(0.05, (time - last) / 1000 || 0.016)
+    // A clock that jumps, backward included, must not throw the ball: one frame is at most 50 ms.
+    const dt = Math.min(0.05, Math.max(0, (time - last) / 1000) || 0.016)
     last = time
     const ease = 1 - Math.exp(-dt * 7)
     let moving = false
@@ -268,6 +271,10 @@ export async function createCameraScene(canvas: HTMLCanvasElement, onLost: () =>
         moving = true
       }
     }
+    // Whatever the easing did, the ball stays inside the mount's travel.
+    now.pan = MathUtils.clamp(now.pan, -MAX_PAN, MAX_PAN)
+    now.tilt = MathUtils.clamp(now.tilt, MIN_TILT, MAX_TILT)
+    now.ir = MathUtils.clamp(now.ir, 0, 1)
     draw()
     if (moving) frame = requestAnimationFrame(step)
   }
@@ -294,6 +301,7 @@ export async function createCameraScene(canvas: HTMLCanvasElement, onLost: () =>
     aim(pose, snap) {
       Object.assign(goal, pose)
       goal.tilt = Math.min(MAX_TILT, Math.max(MIN_TILT, goal.tilt))
+      goal.pan = Math.min(MAX_PAN, Math.max(-MAX_PAN, goal.pan))
       if (snap) Object.assign(now, goal)
       wake()
     },

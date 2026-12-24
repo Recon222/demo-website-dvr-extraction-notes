@@ -175,7 +175,7 @@ readouts anywhere.
   page it. They pick a group out and dim the rest. Hovering a tile puts that channel on the
   handset and turns the camera to the tile. It is also the header's `Channels` dialog, so
   jumping never costs the visitor their place.
-- A feature with no capture yet shows a slate (channel, name, `Capture to come`) on the
+- A feature with no capture yet (five today) shows a slate (channel, name, `Capture to come`) on the
   handset, in the multi-view and on the wall.
 - Close: IR off, camera on you, and it looks at whichever key you point at.
 
@@ -235,16 +235,17 @@ handset frame, and the drawing grid.
 - The header became a solid bar because it is the ceiling the camera hangs from.
 - The tour reads `docs/concepts/v2/feature-catalog.json` directly, so re-pulling the shared file
   updates the page.
-- The walkthrough and the eleven feature clips are the capture session's files from
-  `assets/app-walkthrough`, force-added under `public/showcase/screens/`. The walkthrough was
-  re-encoded from 1080 to 720 px wide (7.6 MB to 3.8 MB) with
-  `scripts/showcase/web-walkthrough.sh`, and the eleven clips the same way (13.2 MB to 4.4 MB
-  together) with `scripts/showcase/web-clips.sh`: the handset is about 310 px wide. The edits
-  are untouched.
-  The checker asked for it to open on a populated screen. It already opens on one second of its
-  closing case list, which is also the poster, and then starts the story at the lock screen. I
-  left that order alone because it is the capture session's edit and it makes the loop seamless. Wall and multi-view
-  tiles use 300 px thumbnails made by `scripts/showcase/thumbnails.sh`.
+- The walkthrough and the eighteen feature clips are the capture session's real-app recordings
+  from `assets/app-walkthrough` (cf0b5c5), 720 px wide, force-added under
+  `public/showcase/screens/`. Wall and multi-view tiles use 300 px thumbnails made by
+  `scripts/showcase/thumbnails.sh`. The 1080 px masters that came with them are not used and not
+  committed here: swapping the source when the handset is enlarged would reset the decoder, and
+  the existing tests pin that enlarging keeps the same video and its position.
+- The walkthrough holds its poster until the camera's power-on sweep is done, and again at the
+  close, so the first and last things beside the copy are a populated case list.
+- The four older stills behind some rockers' second key (site, cameras, adjusted ranges,
+  security) were from the earlier demo UI and are removed. Where the new footage has a matching
+  screen the second key uses it; otherwise the second key changes the copy only.
 - The root layout's four marketing fonts no longer preload, because the homepage uses none of
   them. They still load on the pages that use them.
 - The camera is white. That departs from the Calibrator's dark metal, on the owner's
@@ -253,8 +254,9 @@ handset frame, and the drawing grid.
 
 ## Known gaps
 
-- Twelve of the 23 features have no capture yet and show slates. Eleven have clips and posters.
-  New files drop into `public/showcase/screens/` by slug with no code change (then run
+- Five of the 23 features have no capture yet and show slates: media library, media document,
+  case map file, devices and users, cloud sync. Eighteen have clips and posters. New files drop
+  into `public/showcase/screens/` by slug with no code change (then run
   `scripts/showcase/thumbnails.sh`).
 - Narration exists for the eleven original features only, and its scripts predate the new
   catalog copy.

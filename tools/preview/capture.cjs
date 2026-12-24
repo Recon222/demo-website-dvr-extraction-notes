@@ -16,7 +16,7 @@ const stills = [
   ['01-landing', '/', 'start'],
   ['02-group-opener', '/', 'group-on-scene'],
   ['03-feature', '/', 'notes'],
-  ['04-feature-no-capture-yet', '/', 'dvr-retention'],
+  ['04-feature-no-capture-yet', '/', 'media-library'],
   ['05-wall', '/', 'channels'],
   ['06-close', '/', 'try-dvren'],
   ['07-landing-black-finish', '/?finish=black', 'start'],
@@ -48,7 +48,9 @@ async function main() {
   const page = await context.newPage()
   await page.goto(base + '/')
   await page.waitForSelector('.w-rig[data-live=true]', { timeout: 60000 })
-  await page.waitForTimeout(1500)
+  // Take over the clock only once the power-on sweep is over and the walkthrough has started,
+  // so no animation is caught half way through a change of time base.
+  await page.waitForTimeout(6000)
   await page.clock.install()
   const tops = await page.evaluate(() => [...document.querySelectorAll('[data-mark]')].map(mark => mark.getBoundingClientRect().top + scrollY))
   let n = 0
