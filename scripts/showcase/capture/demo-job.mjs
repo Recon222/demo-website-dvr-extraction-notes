@@ -2,6 +2,7 @@
 // up where the one before it left the app. A segment sets up off camera, calls take() when its
 // opening frame is on screen, and drops marks the edit list (clips.mjs) cuts on.
 import { JOB, PLACES } from './fixtures/job.mjs'
+import { LIVE_MAP } from './mapbox-token.mjs'
 
 const button = (phone, name, exact = true) => phone.getByRole('button', { name, exact })
 
@@ -247,6 +248,8 @@ export const segments = [
       await rig.tap(button(phone, 'Map'), { after: 900 })
       await rig.tap(phone.getByTestId('case-row-c1'), { after: 300 })
       await rig.until(phone.getByTestId('location-row').first())
+      // On live tiles, let the imagery finish loading before the hold, so no frame shows it half drawn.
+      if (LIVE_MAP) await page.waitForLoadState('networkidle', { timeout: 20000 }).catch(() => {})
       await rig.hold(2600)
       const pins = await phone.locator('[data-marker-id]').evaluateAll(nodes => nodes.map(node => `${node.dataset.markerId}:${node.dataset.markerKind}@${Math.round(node.getBoundingClientRect().x)},${Math.round(node.getBoundingClientRect().y)}`))
       console.log('[map] pins on screen:', pins.join(' '), '| stored:', await page.evaluate(() => (sessionStorage.getItem('dvr-demo-state-v7') || '').match(/"gps":\{[^}]*\}/g)?.join(' ')))

@@ -35,7 +35,13 @@ const matches = query => {
 }
 const nearest = (lat, lng) => PLACES.map((place, index) => ({ place, index, d: Math.hypot(place.lat - lat, place.lng - lng) })).sort((a, b) => a.d - b.d)[0]
 
-export async function installRoutes(page, { origin }) {
+/**
+ * @param {object} options
+ * @param {string} options.origin where the page is served (the drawn map's glyphs hang off it)
+ * @param {boolean} [options.liveMap] let Mapbox styles, tiles, sprites and fonts through to the
+ *   network. Address search and geocoding stay local either way, so addresses stay fictional.
+ */
+export async function installRoutes(page, { origin, liveMap = false }) {
   await page.route('**/api/extract', route => route.fulfill(json({ rawText: JSON.stringify(EXTRACTED) })))
 
   await page.route(/https:\/\/[a-z.]*mapbox\.com\/.*/, route => {
@@ -53,13 +59,14 @@ export async function installRoutes(page, { origin }) {
       const index = Number(path.split('capture-')[1] ?? 0) || 0
       return route.fulfill(json({ type: 'FeatureCollection', features: [asFeature(PLACES[index], index)], attribution: '' }))
     }
-    if (path.includes('/geocode/v6/forward')) {
+    if (path.includes('/geocode/v6/forward') || path.includes('/searchbox/v1/forward')) {
       return route.fulfill(json({ type: 'FeatureCollection', features: matches(url.searchParams.get('q') ?? '').slice(0, 1).map(({ place, index }) => asFeature(place, index)), attribution: '' }))
     }
     if (path.includes('/geocode/v6/reverse')) {
       const hit = nearest(Number(url.searchParams.get('latitude') ?? JOB.site.lat), Number(url.searchParams.get('longitude') ?? JOB.site.lng))
       return route.fulfill(json({ type: 'FeatureCollection', features: [asFeature(hit.place, hit.index)], attribution: '' }))
     }
+    if (liveMap) return route.continue()
     if (path.startsWith('/styles/v1/')) return route.fulfill(json(townStyle(origin)))
     console.warn('[routes] unhandled Mapbox request', url.hostname + path)
     return route.fulfill({ status: 404, headers: { 'access-control-allow-origin': '*' }, body: '' })

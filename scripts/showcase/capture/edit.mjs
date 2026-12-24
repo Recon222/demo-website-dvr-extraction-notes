@@ -1,10 +1,12 @@
 // Cuts the feature clips, the walkthrough, their posters and the EDL data from segment masters.
 //
 //   node scripts/showcase/capture/edit.mjs [--work .capture] [--out public/showcase/screens] [--only slug,slug]
+//        [--source demo]   cut everything from the demo masters even when app masters exist
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
-import { CLIPS, WALKTHROUGH, TIMING, SOURCE, CAVEATS } from './clips.mjs'
+import { existsSync } from 'node:fs'
+import { CLIPS, WALKTHROUGH, TIMING, CAVEATS, MISSING } from './clips.mjs'
 
 const args = process.argv.slice(2)
 const option = name => { const i = args.indexOf('--' + name); return i >= 0 ? args[i + 1] : undefined }
@@ -16,15 +18,24 @@ mkdirSync(out, { recursive: true })
 const scratch = join(work, 'edit')
 mkdirSync(scratch, { recursive: true })
 
-const segments = Object.fromEntries(JSON.parse(readFileSync(join(work, 'masters', 'segments.json'), 'utf8')).map(s => [s.name, s]))
+// Masters per source: the site's /demo, and the React Native app's web export when it was recorded.
+const MASTERS = { demo: 'masters', app: 'app-masters' }
+const forced = option('source')
+const segments = {}
+for (const [source, folder] of Object.entries(MASTERS)) {
+  const index = join(work, folder, 'segments.json')
+  if (existsSync(index) && (!forced || forced === source)) segments[source] = Object.fromEntries(JSON.parse(readFileSync(index, 'utf8')).map(s => [s.name, s]))
+}
+/** The source a clip is cut from: the app when it has a cut and masters, otherwise the demo. */
+const sourceFor = clip => (clip.app && segments.app ? 'app' : clip.demo && segments.demo ? 'demo' : null)
 const ffmpeg = argv => execFileSync('ffmpeg', ['-v', 'error', '-nostdin', '-y', ...argv], { stdio: ['ignore', 'inherit', 'inherit'] })
 const probe = file => Number(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', file]).toString())
 const frame = seconds => Math.round(seconds * FPS) / FPS
 
 /** Resolve a part's cut points to seconds within its segment master. */
-function resolvePart(part) {
-  const segment = segments[part.segment]
-  if (!segment) throw new Error(`no master for segment "${part.segment}". Record it first.`)
+function resolvePart(part, source) {
+  const segment = segments[source][part.segment]
+  if (!segment) throw new Error(`no ${source} master for segment "${part.segment}". Record it first.`)
   const at = (value, fallback) => {
     if (value === undefined) return fallback
     if (typeof value === 'number') return value
@@ -42,7 +53,9 @@ function resolvePart(part) {
 const DELIVERY = 'scale=in_color_matrix=bt601:out_color_matrix=bt709:out_range=tv:flags=accurate_rnd+full_chroma_int,format=yuv420p,setsar=1'
 
 function build(clip, { crf, maxrate }) {
-  const parts = clip.parts.map(resolvePart)
+  const source = sourceFor(clip)
+  if (!source) throw new Error(`no masters to cut "${clip.slug}" from`)
+  const parts = clip[source].map(part => resolvePart(part, source))
   const { hero, dissolve } = TIMING
 
   // The still the clip opens and ends on: the last frame of the last part.
@@ -79,20 +92,22 @@ function build(clip, { crf, maxrate }) {
   // The poster is the clip's first frame, at twice the phone's logical size.
   const poster = join(out, clip.slug + '.webp')
   ffmpeg(['-i', still, '-vf', 'scale=804:-2:flags=lanczos', '-frames:v', '1', '-c:v', 'libwebp', '-quality', '84', '-update', '1', poster])
-  return { slug: clip.slug, file, poster, seconds: +probe(file).toFixed(2), bytes: statSync(file).size, posterBytes: statSync(poster).size, timeline }
+  return { slug: clip.slug, source, file, poster, seconds: +probe(file).toFixed(2), bytes: statSync(file).size, posterBytes: statSync(poster).size, timeline }
 }
 
-const report = { source: SOURCE, clips: [], walkthrough: null }
+const report = { clips: [], walkthrough: null, skipped: [] }
 for (const clip of CLIPS) {
   if (only && !only.includes(clip.slug)) continue
+  // A clip that only has an app cut cannot be made from demo masters alone: leave it out.
+  if (!sourceFor(clip)) { report.skipped.push(clip.slug); console.log(`${clip.slug.padEnd(18)} skipped: no masters for it`); continue }
   const built = build(clip, { crf: 23, maxrate: '2200k' })
   report.clips.push(built)
-  console.log(`${built.slug.padEnd(18)} ${String(built.seconds).padStart(6)} s  ${(built.bytes / 1e6).toFixed(2)} MB`)
+  console.log(`${built.slug.padEnd(18)} ${built.source.padEnd(5)} ${String(built.seconds).padStart(6)} s  ${(built.bytes / 1e6).toFixed(2)} MB`)
 }
 if (!only || only.includes(WALKTHROUGH.slug)) {
   const built = build(WALKTHROUGH, { crf: 26, maxrate: '1100k' })
   report.walkthrough = built
-  console.log(`${built.slug.padEnd(18)} ${String(built.seconds).padStart(6)} s  ${(built.bytes / 1e6).toFixed(2)} MB`)
+  console.log(`${built.slug.padEnd(18)} ${built.source.padEnd(5)} ${String(built.seconds).padStart(6)} s  ${(built.bytes / 1e6).toFixed(2)} MB`)
 }
 if (!only) {
   writeFileSync(join(work, 'edl.json'), JSON.stringify(report, null, 2))
@@ -103,7 +118,7 @@ if (!only) {
 }
 
 /** The edit decision list as a document. Regenerated on every cut, so it never drifts. */
-function renderEdl({ clips, walkthrough }) {
+function renderEdl({ clips, walkthrough, skipped }) {
   const clock = seconds => `${Math.floor(seconds / 60)}:${(seconds % 60).toFixed(1).padStart(4, '0')}`
   const size = bytes => (bytes / 1e6).toFixed(2) + ' MB'
   const cut = part => `\`${part.segment}\` ${part.from.toFixed(2)} to ${part.to.toFixed(2)} s`
@@ -111,20 +126,22 @@ function renderEdl({ clips, walkthrough }) {
     const hits = walkthrough.timeline.filter(part => part.feature === slug)
     return hits.length ? hits.map(part => `${clock(part.in)} to ${clock(part.out)}`).join(', ') : 'not in the walkthrough'
   }
+  const used = new Set([...clips.map(clip => clip.source), walkthrough.source])
   const total = clips.reduce((sum, clip) => sum + clip.bytes + clip.posterBytes, walkthrough.bytes + walkthrough.posterBytes)
   const lines = [
     '# Capture EDL',
     '',
     'Generated by `scripts/showcase/capture/edit.mjs`. Do not edit by hand: change `clips.mjs` or `demo-job.mjs` and run `pnpm showcase:capture`.',
     '',
-    `- Source of this set: **${SOURCE === 'demo' ? "this site's `/demo`" : 'the React Native app on the web'}**.`,
+    '- Sources: **app** is the React Native app\'s own web export (the accurate, current UI). **demo** is this site\'s `/demo`, a hand-built copy of it. The table below says which each clip came from.',
+    `- This set: ${clips.filter(clip => clip.source === 'app').length} clips from the app, ${clips.filter(clip => clip.source === 'demo').length} from the demo. The walkthrough is from the ${walkthrough.source}.`,
     '- Format: 1080x2348, 30 fps, H.264 High, yuv420p, BT.709, faststart, no audio track. Posters are WebP, 804x1748.',
     `- Loop: every clip opens on a ${TIMING.hero.toFixed(1)} s still of its own last frame and dissolves (${TIMING.dissolve} s) into the action, so first and last frame are the same picture. The poster is that frame.`,
     `- Whole set: ${size(total)} (${clips.length} clips, the walkthrough and ${clips.length + 1} posters).`,
     '',
     '## Walkthrough',
     '',
-    `\`public/showcase/screens/walkthrough.mp4\`, ${walkthrough.seconds.toFixed(1)} s, ${size(walkthrough.bytes)}. Parts join with a ${TIMING.dissolve} s dissolve.`,
+    `\`public/showcase/screens/walkthrough.mp4\`, source **${walkthrough.source}**, ${walkthrough.seconds.toFixed(1)} s, ${size(walkthrough.bytes)}. Parts join with a ${TIMING.dissolve} s dissolve.`,
     '',
     '| In | Out | Feature | Cut from master |',
     '| --- | --- | --- | --- |',
@@ -134,15 +151,22 @@ function renderEdl({ clips, walkthrough }) {
     '',
     '| Slug | Source | Duration | Size | In the walkthrough at | Cut from master |',
     '| --- | --- | --- | --- | --- | --- |',
-    ...clips.map(clip => `| ${clip.slug} | ${SOURCE} | ${clip.seconds.toFixed(1)} s | ${size(clip.bytes)} | ${inWalkthrough(clip.slug)} | ${clip.timeline.map(cut).join('; ')} |`),
+    ...clips.map(clip => `| ${clip.slug} | ${clip.source} | ${clip.seconds.toFixed(1)} s | ${size(clip.bytes)} | ${inWalkthrough(clip.slug)} | ${clip.timeline.map(cut).join('; ')} |`),
     '',
     '## Scripted steps',
     '',
-    ...CLIPS.map(clip => `- **${clip.slug}**: ${clip.steps}`),
+    ...clips.map(clip => `- **${clip.slug}** (${clip.source}): ${CLIPS.find(entry => entry.slug === clip.slug).steps[clip.source]}`),
     '',
-    '## Missing, stubbed or faked',
+    '## No clip',
     '',
-    ...CAVEATS.map(line => '- ' + line),
+    ...MISSING.map(entry => `- **${entry.slug}**: ${entry.why}`),
+    ...skipped.map(slug => `- **${slug}**: has only an app cut, and no app masters were recorded for this set.`),
+    '',
+    '## Stubbed or faked',
+    '',
+    ...CAVEATS.shared.map(line => '- ' + line),
+    ...(used.has('app') ? ['', '### Clips from the app', '', ...CAVEATS.app.map(line => '- ' + line)] : []),
+    ...(used.has('demo') ? ['', '### Clips from the demo', '', ...CAVEATS.demo.map(line => '- ' + line)] : []),
     '',
   ]
   return lines.join('\n')

@@ -8,18 +8,28 @@ pnpm showcase:capture                # build, serve, record, cut. About 15 minut
 pnpm showcase:capture --skip-build   # reuse the current .next build
 pnpm showcase:capture --edit-only    # re-cut from the masters already in .capture/
 pnpm showcase:capture --draft        # 1x frames, to check pacing in about 2 minutes
+pnpm showcase:capture --app-dir <dir> # also record the real app (see tools/app-capture/README.md)
 ```
 
-Needs Node, pnpm, ffmpeg and Playwright's Chromium. No API keys: every outside request is answered
-locally (see `routes.mjs`). The build it makes uses a placeholder Mapbox token, so run `pnpm build`
-again before deploying from the same checkout.
+Needs Node, pnpm, ffmpeg and Playwright's Chromium. No API key is required: address search, the
+import model and the rest are answered locally (see `routes.mjs`).
+
+There are two sources. The **demo** is this site's `/demo`. The **app** is the React Native app's own
+web export, set up by `tools/app-capture/setup.sh`; it is the accurate, current UI and is used for
+every clip that has an `app` cut in `clips.mjs` when `--app-dir` is given.
+
+The map: with a Mapbox public token in the environment or in `.env.local`
+(`NEXT_PUBLIC_MAPBOX_TOKEN`) it is recorded on live satellite tiles. Without one a drawn fictional
+town stands in, the demo is built with a placeholder token, and you should run `pnpm build` again
+before deploying from the same checkout. Never commit a token.
 
 ## What it writes
 
 - `public/showcase/screens/walkthrough.mp4` and `<slug>.mp4`, each with a `.webp` poster. MP4s are
   git-ignored: stage them with `git add -f <path>`.
 - `docs/concepts/v2/capture/EDL.md`: cut points, durations, sizes and the list of what is stubbed.
-- `.capture/` (git-ignored): the near-lossless segment masters, `segments.json` with every mark,
+- `.capture/` (git-ignored): the near-lossless segment masters (`masters/` for the demo, `app-masters/`
+  for the app), `segments.json` with every mark,
   and a `failure.png` if a step could not find its target.
 
 ## How it works
@@ -34,6 +44,7 @@ again before deploying from the same checkout.
 | `rig.mjs` | Stepped-time recorder: fake clock, hand-seeked CSS animations, touch dot, eased scrolls. |
 | `demo-stage.mjs` | Opens `/demo`, sizes the phone screen to 402x874 and hides demo-only notices. |
 | `routes.mjs` | Local answers for Mapbox (style, glyphs, search, geocoding) and the import model. |
+| `mapbox-token.mjs` | Finds a token for live map tiles, if the machine has one. |
 | `fixtures/` | The fictional job, town, request PDF and camera frame. |
 
 Time is stepped, not real. JS timers and `Date` run on Playwright's clock and every CSS animation is

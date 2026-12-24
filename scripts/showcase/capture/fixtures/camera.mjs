@@ -10,7 +10,7 @@ import { join } from 'node:path'
  */
 export const DVR_CLOCK = '2026-03-26 14:38:49'
 
-const CAMERA_HTML = `<!doctype html><meta charset="utf-8"><style>
+const cameraHtml = clock => `<!doctype html><meta charset="utf-8"><style>
   html,body{margin:0;background:#000}
   .frame{position:relative;width:720px;height:1280px;overflow:hidden;background:#07090b;font-family:"DejaVu Sans Mono","Liberation Mono",monospace}
   /* the monitor, held square-on so the clock band reads cleanly */
@@ -37,18 +37,44 @@ const CAMERA_HTML = `<!doctype html><meta charset="utf-8"><style>
   <div class="shelf" style="left:360px;top:360px;width:200px;height:300px"></div>
   <div class="counter"></div><div class="scan"></div>
   <div class="osd cam">CAM 03  TILL</div><div class="osd rec">● REC</div>
-  <div class="bar"></div><div class="osd clock">${DVR_CLOCK}</div>
+  <div class="bar"></div><div class="osd clock">${clock}</div>
   <div class="osd brand">HALDEN HN-808</div>
   <div class="glare"></div></div></div><div class="vignette"></div></div>`
 
 /** Render the camera still and wrap it as the MJPEG file Chromium accepts as a fake camera. */
 export async function buildCameraFeed(browser, workDir) {
   const page = await browser.newPage({ viewport: { width: 720, height: 1280 } })
-  await page.setContent(CAMERA_HTML)
+  await page.setContent(cameraHtml(DVR_CLOCK))
   const png = join(workDir, 'camera.png')
   await page.screenshot({ path: png })
   await page.close()
   const feed = join(workDir, 'camera.mjpeg')
   execFileSync('ffmpeg', ['-v', 'error', '-y', '-loop', '1', '-i', png, '-frames:v', '30', '-r', '30', '-q:v', '2', '-pix_fmt', 'yuvj420p', '-f', 'mjpeg', feed])
   return feed
+}
+
+/**
+ * The same monitor as two stills for a page-level camera stand-in: upright, and turned a quarter
+ * turn as a phone held in landscape sees it. Returned as data URLs.
+ */
+export async function buildCameraFrames(browser, clock = DVR_CLOCK) {
+  const CAMERA_HTML = cameraHtml(clock)
+  const page = await browser.newPage({ viewport: { width: 720, height: 1280 } })
+  await page.setContent(CAMERA_HTML)
+  const portrait = await page.screenshot({ type: 'jpeg', quality: 92 })
+  // Landscape close-up of the clock band, then rotated to fill the portrait sensor.
+  await page.setViewportSize({ width: 1280, height: 720 })
+  await page.setContent(CAMERA_HTML.replace('<div class="frame">', '<div class="frame" style="width:1280px;height:720px"><div style="position:absolute;left:280px;top:-280px;transform:scale(1.5);transform-origin:50% 50%;width:720px;height:1280px">').replace(/<div class="vignette"><\/div><\/div>$/, '</div><div class="vignette"></div></div>'))
+  const wide = await page.screenshot({ type: 'png' })
+  await page.setViewportSize({ width: 720, height: 1280 })
+  await page.setContent(`<body style="margin:0;background:#000"><img src="data:image/png;base64,${wide.toString('base64')}" style="position:absolute;left:-280px;top:280px;width:1280px;height:720px;transform:rotate(-90deg)"></body>`)
+  const sideways = await page.screenshot({ type: 'jpeg', quality: 92 })
+  await page.close()
+  const url = buffer => 'data:image/jpeg;base64,' + buffer.toString('base64')
+  // The landscape frame itself, upright: what a phone's sensor records for the sideways hold.
+  const page2 = await browser.newPage({ viewport: { width: 1280, height: 720 } })
+  await page2.setContent(`<body style="margin:0"><img src="data:image/png;base64,${wide.toString('base64')}"></body>`)
+  const landscape = await page2.screenshot({ type: 'jpeg', quality: 92 })
+  await page2.close()
+  return { portrait: url(portrait), sideways: url(sideways), landscape: url(landscape), files: { portrait, sideways, landscape } }
 }

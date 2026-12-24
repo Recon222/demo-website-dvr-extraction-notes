@@ -3,6 +3,7 @@
 import { Rig, SCREEN } from './rig.mjs'
 import { installRoutes } from './routes.mjs'
 import { NOW, TIMEZONE, JOB } from './fixtures/job.mjs'
+import { LIVE_MAP } from './mapbox-token.mjs'
 
 const STAGE_CSS = `
   [data-phone="frame"] { width: ${SCREEN.width}px !important; padding: 0 !important; border-radius: 0 !important;
@@ -47,7 +48,7 @@ export async function openDemo({ outDir, baseUrl = 'http://localhost:3000', came
     geolocation: { latitude: JOB.site.lat, longitude: JOB.site.lng, accuracy: 6 },
   })
   const { page } = rig
-  await installRoutes(page, { origin: new URL(baseUrl).origin })
+  await installRoutes(page, { origin: new URL(baseUrl).origin, liveMap: LIVE_MAP })
   await page.addInitScript(installScrub)
   await page.goto(baseUrl + '/demo', { waitUntil: 'load' })
   await page.addStyleTag({ content: STAGE_CSS })

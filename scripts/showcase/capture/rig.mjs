@@ -69,14 +69,14 @@ export class Rig {
    * @param {string} options.outDir where segment masters and the manifest go
    * @param {string} [options.now] the fictional wall-clock the app sees
    */
-  static async launch({ outDir, now, timezone = 'UTC', geolocation, scale = SCALE, launchArgs = [] }) {
+  static async launch({ outDir, now, timezone = 'UTC', geolocation, scale = SCALE, launchArgs = [], viewport = { width: 1100, height: 1000 } }) {
     const rig = new Rig()
     rig.outDir = outDir
     rig.scale = scale
     mkdirSync(outDir, { recursive: true })
     rig.browser = await chromium.launch({ args: ['--font-render-hinting=none', '--disable-lcd-text', ...launchArgs] })
     rig.context = await rig.browser.newContext({
-      viewport: { width: 1100, height: 1000 },
+      viewport,
       deviceScaleFactor: scale,
       reducedMotion: 'no-preference',
       colorScheme: 'dark',
@@ -92,6 +92,7 @@ export class Rig {
     await rig.page.clock.install({ time: new Date(now) })
     await rig.page.clock.pauseAt(new Date(now))
     await rig.page.addInitScript(installAnimationStepper)
+    rig.startedAt = new Date(now).getTime()
     rig.t = 0 // page time recorded so far, in frames
     rig.segments = []
     rig.recording = null
@@ -99,11 +100,23 @@ export class Rig {
     return rig
   }
 
-  /** Call once the page is up. `clip` is the element whose box is the phone screen. */
-  async ready(clipLocator) {
+  /** The wall clock the page currently sees, in epoch ms. */
+  pageTime() {
+    return this.startedAt + Math.round((this.t * 1000) / FPS)
+  }
+
+  /**
+   * Call once the page is up. `clip` is the element whose box is the phone screen, or a fixed
+   * { x, y, width, height } box when the app fills the viewport.
+   */
+  async ready(clip) {
     await this.page.evaluate(installTouchDot)
-    this.clipLocator = clipLocator
-    await this.measure()
+    if (typeof clip.boundingBox === 'function') {
+      this.clipLocator = clip
+      await this.measure()
+    } else {
+      this.clip = clip
+    }
   }
 
   async measure() {
@@ -204,6 +217,17 @@ export class Rig {
       await this.tick()
     }
     throw new Error(`gave up waiting off camera for ${locator}`)
+  }
+
+  /** Off camera: tick until `locator` is no longer on the page (a splash, a loading cover). */
+  async untilGoneOffCamera(locator, { max = 30000 } = {}) {
+    const started = Date.now()
+    while (Date.now() - started < max) {
+      if ((await locator.count()) === 0) return true
+      await this.page.waitForTimeout(50)
+      await this.tick()
+    }
+    throw new Error(`gave up waiting off camera for ${locator} to go away`)
   }
 
   /** A full-resolution PNG of the current screen (for posters and checks). */

@@ -97,3 +97,29 @@ export const REQUEST_HTML = `<!doctype html><meta charset="utf-8">
   <tr><td>Login</td><td>${JOB.dvr.username} / ${JOB.dvr.password}</td></tr>
   <tr><td>Monitor on site</td><td>Yes</td></tr>
 </table>`
+
+/** The same request as plain text, for a source that reads text rather than a PDF. */
+export const REQUEST_TEXT = `Lakeshore Regional Police
+Video Recovery Request - Video Services Unit
+
+Occurrence #: ${JOB.caseNumber}
+Offence: ${JOB.offence}
+Requesting officer: Det. ${JOB.officer.name} #${JOB.officer.badge}, ${JOB.unit}
+Phone / email: ${JOB.officer.phone} / ${JOB.officer.email}
+
+Recovery location
+Business: ${JOB.site.business}
+Address: ${JOB.site.address}, ${JOB.site.city}
+On-site contact: ${JOB.site.contact} (manager), ${JOB.site.contactPhone}
+
+Video required
+From: ${JOB.window.start}
+To: ${JOB.window.end}
+Time reference: Actual (wall-clock) time. The recorder clock may be off.
+Cameras: ${JOB.window.cameras}: front entrance, till and rear lane
+
+Recorder
+Make / model: ${JOB.dvr.makeModel}
+Retention: ${JOB.dvr.retention} before overwrite
+Login: ${JOB.dvr.username} / ${JOB.dvr.password}
+Monitor on site: Yes`
