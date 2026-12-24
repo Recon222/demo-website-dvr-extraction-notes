@@ -53,6 +53,11 @@ the canvas stays transparent over the page and needs no render targets.
 The page's one orange is no longer on the camera. On the model the only warm colour is the
 emitters when lit.
 
+Two finishes share the geometry. White is the default: 31 of the 40 references are white, and
+it reads as a security camera fastest on a dark page. `?finish=black` shows the black one, which
+real turrets also ship in and which sits closer to the Calibrator's dark hardware. A still of
+each is in `preview/`. The posters behind the no-WebGL fallback are of the white finish only.
+
 ## Layout, with numbers
 
 Wide screens. `unit = min(1vw, 1.6svh, 19px)`, header height `ceil = clamp(54px, 8svh, 74px)`.
@@ -110,9 +115,11 @@ matrix cell). Openers get more.
 The Calibrator's hero block (kicker, three-line headline, paragraph and keys in one stack on the
 left third) is gone. The landing is set like the title sheet of a drawing:
 
-- Four grid verticals run the height of the stage, each with a reference letter under the
-  ceiling: the left margin, the camera's plumb line (dashed), the handset's left edge and the
-  right margin. Everything on every stop sits on them.
+- Four grid verticals run the height of the stage: the left margin, the camera's plumb line
+  (dashed), the handset's left edge and the right margin. Everything on every stop sits on them.
+- Beside the mount, a live readout of the camera (`PAN +037°  TILT 052°  IR ON`), written from
+  the same pose the camera is given, with the pan scale and its orange index on the ceiling line
+  above it. They change with the scroll, the pointer and whatever the camera is looking at.
 - Top left, a title block: the product line in mono, then the five groups as ruled rows
   (`01 The request 04 CH`), each a link into the tour, then a tally (`23 channels / 5 groups /
   On device`).
@@ -225,7 +232,12 @@ handset frame, and the drawing grid.
 - The tour reads `docs/concepts/v2/feature-catalog.json` directly, so re-pulling the shared file
   updates the page.
 - The walkthrough and the eleven feature clips are the capture session's files from
-  `assets/app-walkthrough`, force-added under `public/showcase/screens/`. Wall and multi-view
+  `assets/app-walkthrough`, force-added under `public/showcase/screens/`. The walkthrough was
+  re-encoded from 1080 to 720 px wide (7.6 MB to 3.8 MB) with
+  `scripts/showcase/web-walkthrough.sh`: the handset is about 310 px wide. Its edit is untouched.
+  The checker asked for it to open on a populated screen. It already opens on one second of its
+  closing case list, which is also the poster, and then starts the story at the lock screen. I
+  left that order alone because it is the capture session's edit and it makes the loop seamless. Wall and multi-view
   tiles use 300 px thumbnails made by `scripts/showcase/thumbnails.sh`.
 - The root layout's four marketing fonts no longer preload, because the homepage uses none of
   them. They still load on the pages that use them.

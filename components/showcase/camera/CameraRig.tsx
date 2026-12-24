@@ -114,6 +114,21 @@ export function CameraRig({ stops, active, subscribe, attention }: Props) {
       const r = element?.getBoundingClientRect()
       return r && r.width ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : undefined
     }
+    // The readout beside the mount shows the pose the camera was just given.
+    const readout = stage.querySelector<HTMLElement>('[data-telemetry]')
+    const fields = readout && { pan: readout.querySelector('[data-pan]')!, tilt: readout.querySelector('[data-tilt]')!, ir: readout.querySelector<HTMLElement>('[data-ir]')! }
+    let shown = ''
+    const write = (pose: Pose) => {
+      if (!fields) return
+      const pan = Math.round(pose.pan)
+      const next = pan + '/' + Math.round(pose.tilt) + '/' + (pose.ir > 0.5)
+      if (next === shown) return
+      shown = next
+      fields.pan.textContent = (pan < 0 ? '\u2212' : '+') + String(Math.abs(pan)).padStart(3, '0') + '\u00b0'
+      fields.tilt.textContent = String(Math.round(pose.tilt)).padStart(3, '0') + '\u00b0'
+      fields.ir.textContent = pose.ir > 0.5 ? 'On' : 'Off'
+      fields.ir.dataset.on = String(pose.ir > 0.5)
+    }
     const apply = () => {
       const frame = host.getBoundingClientRect()
       const lens = { x: frame.left + frame.width / 2, y: frame.top + frame.height * 0.28 }
@@ -130,6 +145,7 @@ export function CameraRig({ stops, active, subscribe, attention }: Props) {
       stage.style.setProperty('--pan', pose.pan.toFixed(2))
       // The light the ring throws: it leaves the camera as the ball turns and lands on the handset.
       stage.style.setProperty('--throw', reach(pose, visitor, look('phone')).toFixed(3))
+      write(pose)
       scene.current?.aim(pose)
     }
     const stop = subscribe(frame => {

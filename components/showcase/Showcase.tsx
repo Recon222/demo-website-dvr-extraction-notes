@@ -203,10 +203,13 @@ export default function Showcase() {
     <div className="cal-stage" data-stage="" role={expanded ? 'dialog' : undefined}
       aria-modal={expanded || undefined}
       aria-label={expanded ? 'Enlarged DVREN screen · ' + expandedLabel : undefined}>
-      <div className="w-grid" aria-hidden="true"><i>A</i><i>B</i><i>C</i><i>D</i></div>
+      <div className="w-grid" aria-hidden="true"><i /><i /><i /><i /></div>
       <div className="w-ceiling" aria-hidden="true"><i /></div>
       <div className="w-pool" aria-hidden="true" />
       <CameraRig stops={stops} active={active} subscribe={subscribe} attention={attention} />
+      <div className="w-telemetry" data-telemetry="" aria-hidden="true">
+        <span>Pan</span><b data-pan="">+000°</b><span>Tilt</span><b data-tilt="">058°</b><span>IR</span><b data-ir="">Off</b>
+      </div>
 
       {stops.map((item, i) => {
         if (item.kind === 'start') return <section key={item.id} className="w-stop w-home" {...anchor(i)} inert={hidden(i)}>

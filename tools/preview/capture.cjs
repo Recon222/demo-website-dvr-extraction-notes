@@ -15,13 +15,12 @@ const args = ['--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--ignor
 const stills = [
   ['01-landing', '/', 'start'],
   ['02-group-opener', '/', 'group-on-scene'],
-  ['03-first-of-group', '/', 'notes'],
-  ['04-feature', '/', 'evidence-capture'],
+  ['03-feature', '/', 'notes'],
+  ['04-feature-no-capture-yet', '/', 'dvr-retention'],
   ['05-wall', '/', 'channels'],
   ['06-close', '/', 'try-dvren'],
-  ['07-24-channels-opener', '/prototype', 'group-on-scene'],
-  ['08-24-channels-feature', '/prototype', 'placeholder-9'],
-  ['09-24-channels-wall', '/prototype', 'channels'],
+  ['07-landing-black-finish', '/?finish=black', 'start'],
+  ['08-feature-black-finish', '/?finish=black', 'notes'],
 ]
 
 async function main() {

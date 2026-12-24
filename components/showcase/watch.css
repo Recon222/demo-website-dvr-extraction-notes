@@ -152,7 +152,8 @@
   --l: clamp(0, var(--leave) * 1.9 - var(--n, 0) * .15, 1);
 }
 .w-line { display: block; overflow: hidden; padding-bottom: .11em; margin-bottom: -.11em }
-.w-line > span { display: block; transform: translateY(calc((1 - var(--e)) * 108% - var(--l) * 108%)); will-change: transform }
+/* A line is gone, not just pushed out of its mask, once it has left: no slivers of descenders. */
+.w-line > span { display: block; transform: translateY(calc((1 - var(--e)) * 108% - var(--l) * 108%)); opacity: min(1, var(--e) * 6, (1 - var(--l)) * 6); will-change: transform }
 .w-in { opacity: calc(var(--e) - var(--l)); transform: translateY(calc((1 - var(--e) - var(--l)) * var(--unit))) }
 .w-rule {
   display: block; height: 1px; width: 100%; margin: var(--s2) 0 0;
@@ -286,6 +287,8 @@
 .cal-display img { position: absolute; inset: 0 }
 .cal .cal-display .w-screen { animation: w-fade .4s ease-out }
 @keyframes w-fade { from { opacity: 0 } }
+/* At an opener the plate names the multi-view, so it prints with it. */
+.cal[data-moving=true][data-kind=group] .w-plate { opacity: calc(var(--lit) * var(--grid)) }
 /* The multi-view: the group's channels on one screen, split the way a
    recorder would for that many. Tiles keep the screen's shape, so the first
    one can grow to fill the handset as its feature arrives. */
@@ -364,7 +367,7 @@
 }
 .w-channels h2 { position: absolute; left: 0; bottom: calc(100% + 2.4svh); margin: 0; width: var(--copy); font-size: calc(var(--t-title) * .8) }
 .w-channels .cal-kicker { position: absolute; left: 0; bottom: calc(100% + 2.4svh + var(--t-title) * 1.02) }
-.w-pages { display: flex; gap: .5em; flex-wrap: wrap; font-size: var(--t-small); margin-bottom: var(--s1) }
+.w-pages { display: flex; gap: .5em; flex-wrap: wrap; font-size: var(--t-small); margin-bottom: var(--s3) }
 .w-pages button {
   display: flex; align-items: center; gap: .7em; min-height: 40px; padding: 0 1em;
   border: 1px solid #2f2f34; border-radius: 8px; color: #cfcfd2; background: #111113; white-space: nowrap;
@@ -376,7 +379,7 @@
 .w-pages button[aria-pressed=true] span { color: var(--accent) }
 .w-tiles {
   --cols: 8; --rows: var(--r8); --room: 46svh;
-  display: grid; grid-template-columns: repeat(var(--cols), 1fr); gap: clamp(5px, .55vw, 10px); margin-top: var(--s3);
+  display: grid; grid-template-columns: repeat(var(--cols), 1fr); gap: clamp(5px, .55vw, 10px);
 }
 .w-tile {
   position: relative; min-width: 0; overflow: hidden;
@@ -535,7 +538,8 @@
   .w-pages { gap: 6px }
   .w-pages button { min-height: 44px; padding: 0 .8em }
   .w-pages button span { display: none }
-  .w-tiles { --cols: 4; --rows: var(--r4); --room: 50svh; gap: 5px; margin-top: 1.6svh }
+  .w-tiles { --cols: 4; --rows: var(--r4); --room: 50svh; gap: 5px }
+  .w-pages { margin-bottom: 1.6svh }
   .w-tile { height: min(calc(var(--room) / var(--rows) - 5px), 21vw) }
   .w-osd { padding: 1.4em .45em .4em; font-size: 9px }
   .w-osd i { display: none }
@@ -553,7 +557,7 @@
   .cal[data-moving=false] .cal-rocker { width: 100% }
   .cal[data-moving=false] .w-stop { padding-block: 5svh }
   .cal[data-moving=false] :is(.w-home, .w-close) { justify-content: flex-start; padding-top: calc(var(--ceil) + var(--rig) * .78) }
-  .cal[data-moving=false][data-kind=start] .cal-phone, .cal[data-moving=false][data-kind=wall] .cal-phone, .cal[data-moving=false][data-kind=close] .cal-phone { opacity: 0; visibility: hidden }
+  .cal[data-moving=false][data-kind=wall] .cal-phone, .cal[data-moving=false][data-kind=close] .cal-phone { opacity: 0; visibility: hidden }
   .cal[data-moving=false] .cal-enlarge { display: none }
 }
 @media (max-width: 760px) and (max-height: 760px) {
@@ -586,13 +590,9 @@ html:has(.cal), html:has(.cal) body { background: #09090b; color-scheme: dark }
 
 /* The drawing grid. Four verticals that everything on the stage sits on: the
    left margin, the camera's plumb line, the handset's left edge and the right
-   margin. Each carries a reference letter under the ceiling. */
+   margin. */
 .w-grid { position: absolute; inset: var(--ceil) 0 0; z-index: 0; pointer-events: none }
-.w-grid i {
-  position: absolute; top: 0; bottom: 0; width: 1px; text-indent: 7px; white-space: nowrap; padding-top: 16px;
-  background: linear-gradient(#26262b, #19191c 60%, transparent);
-  font: 400 10px/1 M, monospace; font-style: normal; letter-spacing: .1em; color: #55555b;
-}
+.w-grid i { position: absolute; top: 0; bottom: 0; width: 1px; background: linear-gradient(#26262b, #19191c 60%, transparent) }
 .w-grid i:nth-child(1) { left: var(--pad) }
 .w-grid i:nth-child(2) { left: var(--rig-x); background: repeating-linear-gradient(#303036 0 4px, transparent 4px 9px); mask-image: linear-gradient(#000 40%, transparent) }
 .w-grid i:nth-child(3) { left: calc(var(--device-x) - var(--handset) * .5 - 2.2vw) }
@@ -601,7 +601,7 @@ html:has(.cal), html:has(.cal) body { background: #09090b; color-scheme: dark }
 /* The landing. Title block top left, the headline set large along the bottom
    and running under the camera, the pitch and the keys on a ruled line below. */
 .w-block { position: absolute; z-index: 4; left: var(--pad); top: calc(var(--ceil) + 5.2svh); width: min(27vw, 430px) }
-.w-sheets { margin-top: var(--s3); border-top: 1px solid #3a3a3f; font-size: var(--t-small) }
+.w-sheets { margin-top: calc(var(--s3) + 4px); border-top: 1px solid #3a3a3f; font-size: var(--t-small) }
 .w-sheets a {
   display: grid; grid-template-columns: 2.6em 1fr auto; align-items: baseline;
   padding: .58em 0; border-bottom: 1px solid var(--line); color: #e4e4e6; transition: color .16s, padding .2s;
@@ -640,4 +640,28 @@ html:has(.cal), html:has(.cal) body { background: #09090b; color-scheme: dark }
   .cal .w-lede .cal-actions { flex: 1 1 100% }
   .cal[data-moving=false] .w-headline { position: static; margin-top: 2svh }
   .cal[data-moving=false] :is(.w-block, .w-lede) { position: static; width: auto; margin-top: 3svh }
+}
+
+/* The camera's readout, beside the mount: where the ball is and whether the
+   IR is on. It is written by the same pose the camera is given. */
+.w-telemetry {
+  position: absolute; z-index: 3; top: calc(var(--ceil) + 20px); right: calc(100% - var(--rig-x) + var(--rig) * .33);
+  display: grid; grid-template-columns: auto auto; gap: .5em 1.1em;
+  font: 400 var(--t-kicker)/1 M, monospace; letter-spacing: .1em; text-transform: uppercase; color: var(--dim);
+  pointer-events: none; white-space: nowrap;
+}
+.w-telemetry b { font-weight: 400; color: #dcdcde; text-align: right; min-width: 4.2em }
+.w-telemetry b[data-on=true] { color: var(--accent) }
+.cal[data-moving=false] .w-telemetry, .w-rig[data-live=false] ~ .w-telemetry { display: none }
+@media (max-width: 760px), (max-aspect-ratio: 4/5) {
+  .w-telemetry { display: none }
+  .cal[data-moving=false] .w-headline { font-size: 7.6vw; max-width: 52vw }
+  .cal[data-moving=false][data-kind=start] .cal-phone { opacity: 1; visibility: visible }
+  .cal[data-moving=false] .w-home .w-block { width: 52vw }
+  .cal[data-moving=false] .w-home .w-lede { width: 52vw }
+  .cal[data-moving=false] .cal-actions { flex-direction: column; gap: 14px }
+  .cal[data-moving=false] .cal-key { white-space: nowrap }
+}
+@media (max-width: 760px) and (max-height: 760px) {
+  .cal[data-moving=true] .w-close p { display: none }
 }

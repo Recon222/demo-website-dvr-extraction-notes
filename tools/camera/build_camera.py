@@ -191,7 +191,8 @@ bm = bmesh.new()
 lathe(bm, [
     [(BASE_R - 0.008, 0.0), (BASE_R, -0.008)],
     [(BASE_R, -0.008), (BASE_R, -BAND_H)],
-    [(BASE_R, -BAND_H), (BASE_R - 0.006, -BAND_H - 0.004), (BASE_R - 0.006, -BAND_H - 0.010)],   # the one seam
+    [(BASE_R, -BAND_H), (BASE_R - 0.012, -BAND_H - 0.003)],
+    [(BASE_R - 0.012, -BAND_H - 0.003), (BASE_R - 0.012, -BAND_H - 0.012)],                       # the one seam
 ], u_rep=8, v_scale=4)
 finish("body", bm, mount)
 
@@ -236,7 +237,7 @@ finish("steel", bm, mount, smooth=False)
 # A slightly tapered skirt cut by a tilted plane through the centre of the
 # ball. The short side faces the visitor, the long side hides the back of the
 # ball, and a dark gap is left around it.
-SKIRT_TOP = -BAND_H - 0.010
+SKIRT_TOP = -BAND_H - 0.012
 SLOPE = math.tan(SHROUD_TILT)
 
 

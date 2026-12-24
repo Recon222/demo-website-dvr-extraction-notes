@@ -84,20 +84,6 @@ function peel() {
   })
 }
 
-/** Brushed-metal roughness: streaks that run around the part (along u). */
-function brushed() {
-  const size = 256
-  let seed = 11
-  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647
-  const rows = Array.from({ length: size }, random)
-  return grain(size, set => {
-    for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
-      const v = 150 + (rows[y] - 0.5) * 120 + (random() - 0.5) * 24
-      set(x, y, v, v, v)
-    }
-  })
-}
-
 function halo() {
   const size = 128
   const canvas = document.createElement('canvas')
@@ -149,17 +135,20 @@ export async function createCameraScene(canvas: HTMLCanvasElement, onLost: () =>
 
   const peelMap = peel()
   peelMap.repeat.set(10, 10)
-  const brushMap = brushed()
-  brushMap.repeat.set(1, 2)
 
   const baked = { aoMap: occlusion, aoMapIntensity: 1 }
   const glass = { transparent: true, depthWrite: false, roughness: 0.02, metalness: 0 }
-  // Satin white moulding, as nearly every real turret is.
-  const body = new MeshPhysicalMaterial({
-    ...baked, aoMapIntensity: 0.85, color: '#c9c7c1', roughness: 0.5, metalness: 0, normalMap: peelMap, envMapIntensity: 0.85,
-    sheen: 0.25, sheenRoughness: 0.6,
-  })
-  body.normalScale.set(0.12, 0.12)
+  // Satin moulding. White is what nearly every real turret is; black is the other finish they ship in.
+  const black = new URLSearchParams(location.search).get('finish') === 'black'
+  const paint = {
+    color: black ? '#1b1c1f' : '#bdbbb5', roughness: black ? 0.42 : 0.5, metalness: 0, normalMap: peelMap,
+    envMapIntensity: black ? 1.25 : 0.85, sheen: 0.25, sheenRoughness: 0.6,
+  }
+  const body = new MeshPhysicalMaterial({ ...baked, ...paint })
+  // The ball and its bezel are small and curved: the shared occlusion atlas is too coarse
+  // for them and shows as speckle, so they take their form from the light alone.
+  const smooth = new MeshPhysicalMaterial(paint)
+  for (const material of [body, smooth]) material.normalScale.set(0.1, 0.1)
   const dome = new MeshPhysicalMaterial({
     color: '#2a1512', roughness: 0.1, transparent: true, opacity: 0.9, emissive: new Color('#e0340e'), emissiveIntensity: 0,
   })
@@ -168,11 +157,15 @@ export async function createCameraScene(canvas: HTMLCanvasElement, onLost: () =>
     ...glass, roughness, color: '#000', blending: AdditiveBlending, ior: 1.9, iridescence: 1, iridescenceIOR: 1.55,
     iridescenceThicknessMinimum: thickness[0], iridescenceThicknessMaximum: thickness[1], envMapIntensity: reflect,
   })
-  const mask = new MeshPhysicalMaterial({ ...glass, color: '#020203', opacity: 0.93, envMapIntensity: 1.5, ior: 1.52, clearcoat: 1, clearcoatRoughness: 0.03 })
+  // Black glass stays black when it turns: it shows the key light as a glint, not the fill as a veil.
+  const mask = new MeshPhysicalMaterial({ ...glass, color: '#020203', opacity: 0.95, envMapIntensity: 0.5, ior: 1.52 })
   const materials: Record<string, Material> = {
     body,
+    'body.ball': smooth,
+    'body.bezel': smooth,
+    'body.ribs': smooth,
     gap: new MeshBasicMaterial({ color: '#050506' }),
-    print: new MeshPhysicalMaterial({ color: '#8d9095', roughness: 0.6, side: DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
+    print: new MeshPhysicalMaterial({ color: black ? '#a9acb0' : '#7f8287', roughness: 0.6, side: DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
     steel: new MeshPhysicalMaterial({ color: '#9b9ea4', metalness: 1, roughness: 0.3 }),
     pcb: new MeshPhysicalMaterial({ color: '#0b0c0d', roughness: 0.6 }),
     // Baffles are matte on purpose: a glossy cone smears the studio into a fan of streaks.
@@ -201,7 +194,7 @@ export async function createCameraScene(canvas: HTMLCanvasElement, onLost: () =>
     if (node.name === 'Pan') turret = node
     if (!(node instanceof Mesh)) return
     // The loader strips the dot from `lens_glass.2`, so match on the slot name the mesh starts with.
-    const slot = slots.find(name => node.name.startsWith(name)) ?? 'body'
+    const slot = slots.find(name => node.name.startsWith(name.replace('.', ''))) ?? 'body'
     const element = slot === 'lens_glass' ? Number(node.name.replace(/\D/g, '') || 1) : 0
     node.material = element ? elements[element - 1] : materials[slot]
     node.renderOrder = element ? 6 - element : order.indexOf(slot) + 1
@@ -253,7 +246,7 @@ export async function createCameraScene(canvas: HTMLCanvasElement, onLost: () =>
     })
     dome.emissiveIntensity = now.ir * 1.4
     // The mask passes the glow of a lit emitter: it thins a little as the ring comes on.
-    mask.opacity = 0.93 - now.ir * 0.2
+    mask.opacity = 0.95 - now.ir * 0.22
     die.color.lerpColors(cold, hot, now.ir)
     renderer.render(scene, camera)
   }
@@ -313,7 +306,7 @@ export async function createCameraScene(canvas: HTMLCanvasElement, onLost: () =>
       cancelAnimationFrame(frame)
       canvas.removeEventListener('webglcontextlost', onLost)
       root.traverse(node => { if (node instanceof Mesh) node.geometry.dispose() })
-      const used: (Material | Texture)[] = [...Object.values(materials), ...elements, occlusion, environment, peelMap, brushMap]
+      const used: (Material | Texture)[] = [...Object.values(materials), ...elements, occlusion, environment, peelMap]
       sprites.forEach(sprite => { sprite.material.map?.dispose(); sprite.material.dispose() })
       glow.map?.dispose()
       glow.dispose()
