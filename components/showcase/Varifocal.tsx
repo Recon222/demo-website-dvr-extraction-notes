@@ -114,8 +114,11 @@ export default function Varifocal({ features }: { features?: number }) {
   }
 
   const screen = useCallback((feature: Feature): Screen => ({
-    key: feature.slug, poster: screenPath(feature.poster), alt: feature.alt, clip: clips[feature.slug],
-  }), [clips])
+    key: feature.slug, poster: feature.poster && screenPath(feature.poster), clip: clips[feature.slug],
+    alt: feature.poster ? feature.alt : feature.label + ': screen recording to come.',
+    number: number((stops.find(stop => stop.id === feature.slug) as Extract<Stop, { kind: 'feature' }>).number),
+    label: feature.label,
+  }), [clips, stops])
   const walkthrough: Screen = useMemo(() => ({
     key: WALKTHROUGH, poster: screenPath(WALKTHROUGH), clip: clips[WALKTHROUGH],
     alt: 'A walkthrough of DVR Extraction Notes, from the case list to the finished report.',

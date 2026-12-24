@@ -56,6 +56,15 @@ describe('phone screen stack', () => {
     expect(layer(container, 'notes')!.querySelector('img')).toBeInTheDocument()
   })
 
+  it('shows a named empty screen, not a borrowed still, for a feature with no capture', () => {
+    const { container } = render(<Phone pinned current={{ key: 'dashboard', alt: 'Dashboard: screen recording to come.', number: '01', label: 'Dashboard' }} />)
+    const empty = layer(container, 'dashboard')!.querySelector('.vf-empty')!
+    expect(empty).toHaveAccessibleName('Dashboard: screen recording to come.')
+    expect(empty).toHaveTextContent('01')
+    expect(empty).toHaveTextContent('Dashboard')
+    expect(layer(container, 'dashboard')!.querySelector('img')).toBeNull()
+  })
+
   it('keeps the poster up until the clip has a frame to show', () => {
     const { container } = render(<Phone pinned current={screen('notes')} />)
     const video = container.querySelector('video')!

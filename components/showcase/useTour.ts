@@ -109,6 +109,7 @@ export function useTour(stops: Stop[]) {
       css.setProperty('--tour', o.tour.toFixed(4))
       css.setProperty('--defocus', o.defocus.toFixed(3))
       css.setProperty('--s', scaleIndex(place).toFixed(4))
+      css.setProperty('--ring', (o.ring * (1 - o.face)).toFixed(4))
 
       const origin = stage.getBoundingClientRect()
       const shot = frame.current
@@ -149,7 +150,7 @@ export function useTour(stops: Stop[]) {
       removeEventListener('touchstart', yieldScroll)
       gsap.killTweensOf(window)
       split.revert()
-      for (const name of ['--tour', '--defocus', '--s']) stage.style.removeProperty(name)
+      for (const name of ['--tour', '--defocus', '--s', '--ring']) stage.style.removeProperty(name)
     }
   }, { scope: root, dependencies: [motion, ready, stops, scheme], revertOnUpdate: true })
 

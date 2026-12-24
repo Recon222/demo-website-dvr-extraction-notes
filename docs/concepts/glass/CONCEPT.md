@@ -160,8 +160,8 @@ described; no teardown photo could be reached to verify it.
 - The tour runs on the shared catalog (23 features in five groups), trimmed into
   `components/showcase/features.json` by `scripts/showcase/sync-catalog.mjs`. Its copy is
   placeholder. The catalog has no group headlines, so the five two-line opener titles are written
-  here (`catalog.ts`). Twelve features are new and borrow the nearest existing still until their
-  own captures land.
+  here (`catalog.ts`). Twelve features are new and have no capture yet: their phone shows a designed
+  empty screen (number, name, "screen recording to come") until a still or clip lands.
 - The walkthrough is a stand-in: the three sample clips joined with crossfades
   (`public/showcase/screens/walkthrough.mp4`). Only three features have clips; the rest show posters.
 - Narration exists for 11 of the 23 features and the close, and was written for the old copy.

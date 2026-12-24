@@ -8,8 +8,8 @@ export type Feature = {
   copy: string
   short: string
   alt: string
-  /** Poster in `public/showcase/screens`, without the extension. */
-  poster: string
+  /** Still in `public/showcase/screens`, without the extension. Absent until the feature is captured. */
+  poster?: string
   placeholder?: true
 }
 
@@ -38,24 +38,11 @@ const titles: Record<string, string> = {
   'setup-security': 'Set it up\nyour way.',
 }
 
-/**
- * Features the site has no capture of yet borrow the nearest existing still.
- * A dedicated `<slug>.webp` in `public/showcase/screens` replaces the entry.
- */
-const borrowed: Record<string, string> = {
-  dashboard: 'cases-locations',
-  location: 'site',
-  'dvr-retention': 'adjusted-ranges',
-  'dvr-details': 'cameras',
-  'media-library': 'evidence-capture',
-  autosave: 'notes',
-  'case-notes': 'notes',
-  'media-document': 'evidence-capture',
-  'case-map-export': 'map',
-  'agency-cloud': 'settings',
-  'team-devices': 'security',
-  'cloud-sync': 'settings',
-  'form-fields': 'settings',
+/** Stills that exist in `public/showcase/screens`. A feature without one shows a designed empty screen. */
+const stills: Record<string, string> = {
+  'cases-locations': 'cases-locations', import: 'import', notes: 'notes', location: 'site',
+  'time-calibration': 'time-calibration', 'evidence-capture': 'evidence-capture', reports: 'reports',
+  map: 'map', 'secure-export': 'secure-export', settings: 'settings', 'on-device': 'on-device',
 }
 
 /**
@@ -70,11 +57,9 @@ const groups: Group[] = source.groups.map(group => ({
   features: group.features.map(feature => ({
     ...feature,
     alt: 'DVREN screen: ' + feature.label + '.',
-    poster: borrowed[feature.slug] ?? feature.slug,
+    poster: stills[feature.slug],
   })),
 }))
-
-const posters = groups.flatMap(group => group.features.map(feature => feature.poster))
 
 /**
  * Pads the tour with clearly marked placeholders so the layout can be judged
@@ -93,7 +78,6 @@ export function buildGroups(count?: number): Group[] {
       copy: 'Placeholder copy. This slot is held for a future feature, with two short sentences about what the officer does and what they get.',
       short: 'Placeholder copy for a future feature.',
       alt: 'Placeholder screen.',
-      poster: posters[n % posters.length],
       placeholder: true,
     })
   }

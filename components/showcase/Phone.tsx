@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from 'react'
 
-export type Screen = { key: string; poster: string; alt: string; clip?: string }
+/** A screen with no still yet names itself instead: `number` and `label` set the empty state. */
+export type Screen = { key: string; poster?: string; alt: string; clip?: string; number?: string; label?: string }
 
 type Props = {
   current: Screen
@@ -76,8 +77,15 @@ function Layer({ screen, role, pinned, playing }: { screen: Screen; role: 'curre
   }, [run, failed])
 
   return <div className="vf-layer" data-screen={screen.key} data-role={role} aria-hidden={role !== 'current'}>
-    <img src={screen.poster} alt={role === 'current' ? screen.alt : ''} width={603} height={1311}
-      loading={pinned ? 'eager' : 'lazy'} decoding="async" draggable={false} />
+    {screen.poster
+      ? <img src={screen.poster} alt={role === 'current' ? screen.alt : ''} width={603} height={1311}
+        loading={pinned ? 'eager' : 'lazy'} decoding="async" draggable={false} />
+      : <div className="vf-empty" role="img" aria-label={role === 'current' ? screen.alt : undefined}>
+        <span>{screen.number}</span>
+        <b>{screen.label}</b>
+        <i />
+        <small>Screen recording<br />to come</small>
+      </div>}
     {screen.clip && !failed && <video ref={video} src={screen.clip} muted loop playsInline
       aria-hidden={pinned} aria-label={pinned ? undefined : 'Screen recording of ' + screen.alt} controls={!pinned}
       poster={pinned ? undefined : screen.poster}

@@ -3,13 +3,15 @@ import { describe, expect, it } from 'vitest'
 import { buildGroups, buildStops, focalLength, screenPath } from './catalog'
 
 describe('feature catalog', () => {
-  it('carries the shared catalog: 23 features in five groups, each with a still on disk', () => {
+  it('carries the shared catalog: 23 features in five groups, and never points at a still that is not on disk', () => {
     const groups = buildGroups()
     const features = groups.flatMap(group => group.features)
     expect(groups.map(group => group.id)).toEqual(['request', 'on-scene', 'report-export', 'team-cloud', 'setup-security'])
     expect(features).toHaveLength(23)
     expect(features.some(feature => feature.placeholder)).toBe(false)
-    for (const feature of features) expect(existsSync('public' + screenPath(feature.poster)), feature.slug).toBe(true)
+    for (const feature of features) if (feature.poster) expect(existsSync('public' + screenPath(feature.poster)), feature.slug).toBe(true)
+    expect(features.filter(feature => feature.poster)).toHaveLength(11)
+    expect(features.find(feature => feature.slug === 'dashboard')!.poster).toBeUndefined()
   })
   it('keeps every slug the site already links to', () => {
     const slugs = buildGroups().flatMap(group => group.features).map(feature => feature.slug)
