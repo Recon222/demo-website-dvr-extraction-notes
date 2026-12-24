@@ -255,10 +255,8 @@
 .vf-lens-slot { position: absolute; z-index: 2; pointer-events: none }
 .vf-lens-slot[data-lens-slot=hero] { width: 46svh; aspect-ratio: 1; left: calc(53% - 23svh); top: 49svh }
 .vf-lens-slot[data-lens-slot=ring] { left: var(--pad); bottom: -8svh; height: 38svh; width: 19svh }
-.vf-lens-slot[data-lens-slot=face] { width: 56svh; aspect-ratio: 1; left: calc(52% - 28svh); top: 47svh }
+.vf-lens-slot[data-lens-slot=face] { width: 50svh; aspect-ratio: 1; left: calc(53% - 25svh); top: 44svh }
 .vf-lens-poster { position: absolute; left: -75%; top: -75%; width: 250%; height: 250%; max-width: none; object-fit: contain; transition: opacity .5s; opacity: 0 }
-/* The landing still was captured in a frame the lens runs out of; its cut edge is feathered away. */
-.vf-lens-slot[data-lens-slot=hero] .vf-lens-poster { -webkit-mask-image: linear-gradient(#000 52%, #0000 62%); mask-image: linear-gradient(#000 52%, #0000 62%) }
 .vf-stage:has(.vf-hero[data-state=on]) .vf-lens-slot[data-lens-slot=hero] .vf-lens-poster,
 .vf-stage:has(.vf-close[data-state=on]) .vf-lens-slot[data-lens-slot=face] .vf-lens-poster { opacity: 1 }
 .vf[data-lens=live] .vf-lens-poster { opacity: 0 !important; transition-duration: .25s }

@@ -254,7 +254,8 @@ export default function Varifocal({ features }: { features?: number }) {
               <p className="vf-body vf-short" data-lines="">{feature.short}</p>
               {feature.slug === 'on-device' && <a className="vf-policy vf-line" style={{ '--n': 7 } as React.CSSProperties} href="/privacy">Privacy policy <Arrow /></a>}
             </div>
-            {!motion && <Phone current={screen(feature)} />}
+            {/* Only the static page gives each feature its own handset, and only once it is known to be the static page. */}
+            {!motion && ready && <Phone current={screen(feature)} />}
           </section>
         })}
 

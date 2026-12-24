@@ -4,40 +4,44 @@ Homepage concept for DVREN, lane `concept/glass`, built on The Calibrator (`conc
 
 ## Thesis
 
-The lens is aimed at the phone. Scrolling looks through it. The phone is what the lens resolves.
+A CCTV camera sees it. Your phone keeps the record. Scroll through the camera's glass and what
+resolves on the other side is the phone.
 
-The Calibrator put a machined dial behind the phone. The Varifocal replaces it with the part an
-installer has actually held: a 2.8-12 mm CS-mount DC-iris varifocal CCTV lens, in real 3D. The lens
-never turns. The visitor moves around it: behind it on landing, through it for the handoff, beside
-its focus ring for the tour, and in front of its face at the close. One object, four views.
+The object is a vandal dome camera in macro, modelled against forty reference photos: warm
+off-white drum housing, black gasket collar, clear polycarbonate bubble, a C-shaped infrared board
+with six collimated LEDs and a light sensor, pocketed Torx screws, a three-axis yoke, and inside it
+a 2.8-12 mm varifocal as the lens module. It is always whole and it is never panned. The visitor
+moves: in front of it on landing, through its glass for the handoff, inside the bubble beside the
+module's focus ring for the tour, back out in front of it at the close.
 
-## How the lens shares the landing with the phone
+(Revision 1 of this concept used the bare varifocal as the hero. The owner found it read as
+"another camera lens", so the lens became the module inside a dome. `PITCH.md` records both.)
 
-An over-the-shoulder shot. The lens lies in the foreground at the bottom of the frame, seen from
-the rear three-quarter, front pointing into the picture at the phone. The pose is computed from the
-two boxes on screen, so the lens points at the phone at every viewport. From behind, every CCTV
-tell is in view: chromed CS thread, rear element, the DC auto-iris pod with its pigtail and 4-pin
-plug, a thumbscrew lock, the engraved `2.8-12mm 1:1.4`. Hero copy sits top left, the phone plays
-the full walkthrough on the right, and nothing is in front of the phone screen.
+## How the camera shares the landing with the phone
 
-Layering is what makes the handoff possible: the phone is DOM under a transparent canvas, and the
-copy is DOM above it. The real phone is seen through the real lens.
+The landing is set as an editorial cover: a small lead-in line, then "from request / to report."
+very large across the page above a hairline rule, with the lede and the two keys small beneath it
+and a mono line of page facts at the foot. The dome hangs in the foreground as it would from a
+ceiling, three-quarter on, whole silhouette in frame, between the copy and the phone. The phone
+plays the full walkthrough on the right, and that same clip is reflected in the dome's bubble: a
+feathered patch of the bubble's own surface, placed where a convex mirror would show the phone,
+lit by the phone's `<video>` element.
+
+Layering: the phone is DOM under a transparent canvas and the copy is DOM above it, so the 3D
+object can pass in front of the real phone.
 
 ## The handoff
 
 1.1 viewports of scroll, a pure function of scroll position, the same in both directions.
 
-1. The viewer arcs onto the axis behind the mount. The lens is now between the eye and the phone.
-   In the rear element the phone's walkthrough appears small and upside down: what an installer
-   sees holding a lens up to something. This is the signature frame. It is a live video texture of
-   the same `<video>` element the phone is playing.
-2. Push in. The miniature swells and dissolves; the viewer passes the rear element. Ahead, the
-   two-blade DC iris is stopped down to its diamond and opens as the viewer reaches it.
-3. Out through the front element toward the phone, which is soft while the viewer is inside the
-   glass and sharp on exit. The clip changes from the walkthrough to the first feature at peak
-   blur. The first group opener sets on the left.
+1. The viewer comes onto the lens axis. The dome is now between the eye and the phone.
+2. Push in: through the bubble as its reflections sweep outward, between the LEDs as they come up
+   to a dim red glow, into the front element of the module, through the two-blade diamond iris as
+   it opens, into the dark of the barrel.
+3. In the dark the 3D layer clears and the picture resolves from soft to sharp. It is the phone,
+   now on the first feature's clip.
 
-No clocks, no travelling digits, no pan, no image-plane reveal.
+No clocks, no travelling digits, no pan or tilt, nothing taken apart.
 
 ## The tour
 
@@ -46,114 +50,120 @@ One optical verb per job.
 | Verb | Job | How often |
 | --- | --- | --- |
 | Dolly | the handoff, and nothing else | once |
-| Zoom | group change: the zoom ring turns one detent, an opener sets with the group's features | 4 or 5 times |
-| Focus | feature change: the focus ring turns one notch, copy racks from soft to sharp line by line | once per feature |
-| Iris | seen from inside, during the handoff only | once |
+| Zoom | group change: the module's zoom ring turns one detent, an opener sets | 5 times |
+| Focus | feature change: the focus ring turns one notch, the phone screen takes a short rack focus and exposure settle, copy racks from soft to sharp line by line | once per feature |
+| Iris | seen from in front, during the handoff only | once |
 
 - The phone is pinned on the right for the whole tour. Clips crossfade over 0.5 s; the next clip
-  is decoded ahead and keeps its decoder when it becomes current.
-- **The progress control is the lens's own focus ring.** After the handoff the viewer rests beside
-  the barrel. A sleeve on the focus ring is engraved with every stop (number and name for a
-  feature, name and focal length in orange for a group) and turns one notch per stop under a fixed
-  index mark, with the knurl and the lens body beside it. It is scrubbed by the scroll, so it shows
-  exact position between stops. The same list is laid over it as links, row for row: it can be
-  clicked, tabbed and read aloud, and it is what shows when WebGL is unavailable.
+  is decoded ahead and keeps its decoder when it becomes current. Tapping the phone enlarges the
+  same handset in place.
+- **The progress control is the module's own focus ring**, seen in macro from inside the bubble.
+  A sleeve on the ring is engraved with every stop (number and name for a feature, name and focal
+  length in orange for a group) and turns one notch per stop under a fixed index mark. It is
+  scrubbed by the scroll, so it shows exact position between stops. The same list is laid over
+  it as links that follow the barrel's curve: it can be clicked, tabbed and read aloud, and it is
+  what shows when WebGL is unavailable. The LEDs hold a constant glow and never count anything.
+- The rest of the camera falls off into the dark around the ring, so no part of it crosses the
+  copy.
 - Copy is switched at thresholds and resolves on its own clock (about 0.5 s, line by line), so
   type is whole wherever the wheel stops. No scroll snapping.
 - Group openers follow the job (The request, On scene, Report and export, Team and cloud, Setup
-  and security): part number, a
-  two-line title, one line of copy, and the group's features as a ruled list of links. The phone
-  stays visible and already shows the group's first clip.
-- Beside the ring: count (`07 / 24`), previous and next keys, and a "Next part" skip.
+  and security): part number, a two-line title, one line of copy, and the group's features as a
+  ruled list of links, in two columns when the group is long. The phone stays visible.
+- Beside the ring: count (`07 / 23`), previous and next keys, and a "Next part" skip.
 - Left and right arrow keys step through stops. Deep links (`/#notes`, `/#features`,
-  `/#group-on-site`) resolve on load.
+  `/#group-on-scene`) resolve on load. Stepping replaces the history entry.
+- A feature with no capture yet shows a designed empty screen on the phone (number, name,
+  "screen recording to come").
 
 Scroll budget: 1.1 viewports for the handoff, 0.4 from an opener to its first feature, 0.6 per
-step, 1.1 for the close. At 24 features in five groups the page is 18.0 viewports and the first
-feature is 1.5 viewports from the top. With today's catalog of 23 it is 17.4.
+step, 1.1 for the close. With the catalog's 23 features in five groups the page is 17.4 viewports
+and the first feature is 1.5 viewports from the top.
 
 ## The close
 
-The viewer walks round to the front. This is the first time the face of the lens is shown: the
-domed front glass in its stepped baffles, the printed name ring, the pod and plug behind. The two
-actions swap emphasis (Join the beta is primary). A plain footer follows with a large cropped
-wordmark.
+The viewer steps back out and faces the dome, LEDs up, the phone reflected in the bubble again,
+with the same cover layout as the landing ("Your next / extraction."). The two actions swap
+emphasis. A plain footer follows with a large cropped wordmark.
 
 ## What changed from the Calibrator
 
 Removed: the clock face, the travelling digits, the "Two minutes ahead" preview stop and its
-narration, the photographic dial plate, the phone enlarge mode and the per-feature second view
-(the new catalog has one view per feature).
+narration, the photographic dial plate and the per-feature second view.
 
 Kept: DM Sans and DM Mono, `#09090b` / `#fafafa` / `#c5c5c7` / `#ff812f`, mono uppercase kickers,
 two-line headlines, the pressed-key actions and rocker keys, tick and knurl materiality, the phone
-on the right, deep links, arrow keys, narration.
+on the right, tap to enlarge, deep links, arrow keys, narration.
 
-New: a real 3D lens; the over-the-shoulder landing; the through-the-lens handoff; groups;
-the focus-ring index; a type scale (display, title, body, mono) and an 8 px spacing scale as
-custom properties; GSAP ScrollTrigger as the single scroll engine (plus SplitText for line
-reveals and ScrollToPlugin for key and link jumps).
+New: a real 3D dome camera; the cover-page landing; the through-the-glass handoff; groups from the
+shared catalog; the focus-ring index; a type scale and an 8 px spacing scale as custom properties;
+GSAP ScrollTrigger as the single scroll engine (plus SplitText for line reveals and
+ScrollToPlugin for key and link jumps).
 
 ## Type and spacing
 
 | Step | Size (1440x900 / 1280x720 / 390x844) | Line height | Tracking | Use |
 | --- | --- | --- | --- | --- |
-| Display | 76 / 68 / 41 px | 0.97 | -0.057em | hero headline, DM Sans 700 |
-| Title | 79 / 68 / 35 px | 0.97 | -0.057em | feature and close headlines |
+| Display | 132 / 118 / 55 px | 0.88 | -0.068em | landing and close statements, DM Sans 700 |
+| Title | 79 / 68 / 35 px | 0.97 | -0.057em | feature and group headlines |
 | Body | 20 / 18 / 16 px | 1.42 | -0.018em | copy, measure 23em |
-| Mono | 13 / 11.5 / 11 px | 1.5 | 0.11em | kickers, counts, captions, DM Mono uppercase |
+| Mono | 13 / 11.5 / 11.3 px | 1.5 | 0.11em | kickers, counts, captions, DM Mono uppercase, 11 px floor |
 
 Spacing steps: 4, 8, 12, 16, 24, 32, 48, 64, 96 px. Page padding `clamp(24px, 5vw, 96px)`.
-Copy column `min(41vw, 640px)`. Phone height `min(74svh, 48vw)`.
+Copy column `min(41vw, 760px)`; the cover statement runs to the phone's column. Phone height `min(74svh, 48vw)`.
 
 ## Mobile
 
-Below 860 px wide or in portrait: on landing the copy is at the top, the phone plays the
-walkthrough at the lower right and the lens lies at the lower left, aimed at it. In the tour the
-phone is pinned top centre at 46% of the viewport height, short copy sits below it, and the focus
-ring crosses the bottom left with the count and step keys at the lower right, above the home
-indicator. The canvas device pixel ratio is capped at 1.75.
+Below 860 px wide or in portrait: on landing the cover statement is at the top, the phone plays the
+walkthrough at the lower right and the dome hangs at the lower left. In the tour the phone is
+pinned top centre at 46% of the viewport height and can be tapped to fill the screen, short copy
+sits below it, and the focus ring crosses the bottom left with the count and 44 px step keys at
+the lower right, above the home indicator. The canvas device pixel ratio is capped at 1.75.
 
 ## Reduced motion and no WebGL
 
 - `prefers-reduced-motion` (and windows under 420 px tall): no pinning, no canvas, no autoplay.
-  A static page: hero with a still of the lens, each group a heading with its list, each feature
-  an in-flow article with its own phone and native video controls.
-- No WebGL, or a lost context: stills of the lens stand in on landing and at the close, the
-  focus-ring list shows as a plain engraved list, and everything else works as normal.
-- The 3D chunk loads on idle after first paint. The hero copy and the phone never wait for it.
-  A still captured from the same three.js scene covers the gap.
+  A static page: the cover with a still of the dome, each group a heading with its list, each
+  feature an in-flow article with its own phone and native video controls.
+- No WebGL, or a lost context: stills of the dome stand in on landing and at the close, the
+  focus-ring list shows as a plain list, and everything else works as normal.
+- The 3D chunk loads on idle after first paint. The copy and the phone never wait for it. A still
+  captured from the same three.js scene covers the gap.
 
-## The lens
+## The camera model
 
-Authored headless in Blender from `tools/lens/build_lens.py`; see `tools/lens/README.md` to
-regenerate. Dimensions the page relies on are in `components/showcase/lens/lensSpec.ts`.
+Authored headless in Blender from `tools/lens/build_dome.py` (housing, bubble, gimbal, IR board)
+and `tools/lens/build_lens.py` (the varifocal module); see `tools/lens/README.md` to regenerate.
+Both are judged against the photos listed in `hardware-references.md`. Dimensions the page relies
+on are in `components/showcase/lens/domeSpec.ts` and `lensSpec.ts`.
 
 | Measure | Value |
 | --- | --- |
-| Triangles | 111,759 in the GLB (budget 150k) |
-| Draw calls | 26 to 31 outside the lens, 23 inside; plus 1 for the index sleeve and 1 for the miniature |
-| GLB | 982,024 bytes on disk, meshopt + quantisation, no textures inside; 264,600 bytes transferred (budget 1.5 MB) |
-| Textures | one 512 px environment cube generated at load from light formers (no HDR download); four 256 px grain maps and one 64 px feather generated at load; the 4096x256 index sleeve canvas; one video texture that reuses the phone's own `<video>` |
-| Stills | `poster-hero.webp` 58 KB, `poster-face.webp` 68 KB, captured from the three.js scene |
-| Page weight | 761 KB transferred at the load event; 2.08 MB after the 3D chunk, the model and the walkthrough clip have loaded on idle (JS 474 KB, GLB 265 KB, video 714 KB, images 319 KB, fonts 284 KB, CSS 23 KB) |
+| Triangles | dome 45,131 + lens module 111,759. About 152k are drawn in the landing view, just over the 150k budget |
+| Draw calls | 55 in the landing view (dome and module), fewer inside the lens; plus 1 for the index sleeve and 1 for the bubble reflection |
+| GLBs | `dome.glb` 459 KB on disk, 200 KB transferred; `lens.glb` 982 KB on disk, 265 KB transferred. 465 KB together over the wire (budget 1.5 MB). Meshopt and quantisation, no textures inside |
+| Textures | one 512 px environment cube generated at load from light formers (no HDR download); a few small grain and feather maps generated at load; the 4096x256 index sleeve canvas; one video texture that reuses the phone's own `<video>` |
+| Stills | `poster-hero.webp` 39 KB, `poster-face.webp` 37 KB, captured from the three.js scene |
+| Page weight | 559 KB transferred at the load event; 1.38 MB once the 3D chunk and both models have loaded on idle (JS 476 KB, GLB 465 KB, fonts 284 KB, images 127 KB, CSS 24 KB). The walkthrough clip (7.2 MB) streams separately |
 | First paint | first contentful paint at about 0.2 s on localhost; the 3D chunk is requested on idle after it |
-| Render loop | on demand: a frame is drawn when the scroll position changes, when the walkthrough delivers a video frame while the miniature is in view, and on resize. Nothing is drawn at rest in the tour |
+| Render loop | on demand: a frame is drawn when the scroll position changes, about six times a second while the bubble reflection is in view on the landing and the close, and on resize. Nothing is drawn at rest in the tour |
 
 Measured with Playwright against `next start`. WebGL in the build container is software rendered, so no
 frame rate is quoted.
 
-Materials: glass is eight reflection-only shells (one per surface) with thin-film coating colour
-from `iridescence`, sorted far to near as the camera crosses them. `transmission` is not used: its
-pass draws opaque objects only and clears to grey on a transparent canvas. Metal is anodised,
-brushed and bead-blasted with anisotropy, ambient occlusion baked per vertex. Tone mapping ACES
-filmic, sRGB output, exposure 1.0. Lighting: long strips parallel to the axis, four tall rim
-verticals, two directional rims, one orange kicker.
+Materials: all glass (the bubble's two surfaces and the module's eight) is reflection-only shells
+with thin-film coating colour from `iridescence`, sorted far to near as the camera crosses them.
+`transmission` is not used: its pass draws opaque objects only and clears to grey on a transparent
+canvas. The housing is a matte warm off-white powder coat; the module is anodised and knurled
+metal with ambient occlusion baked per vertex. Tone mapping ACES filmic, sRGB output. There is no
+bloom pass: LED glow is an additive card per emitter.
 
-Proportions modelled (1.0 = focus ring radius, about 20 mm): front glass diameter 0.81, name ring
-1.83, barrel 1.81, rings 2.0, length 2.90. Third-party listings give 40 x 54.6 mm for the Tamron
-13VG2812ASII-SQ; the model is slightly long. The two-plate DC iris follows how these units are
-described; no teardown photo could be reached to verify it.
+Proportions modelled against the references: bubble 0.70 of the base diameter (photos: 0.57 to
+0.76), total height 0.76 of the base diameter (photos: 0.71 to 0.73, so slightly tall), bubble
+protruding half its diameter, front glass 14.5% of the bubble diameter. Three corrections the
+photos forced: the housing is white with a black collar, not dark; the infrared is six collimated
+LEDs on a C-shaped board with a light sensor in the gap, not an even ring; and the bubble is clear
+over a black interior, about two thirds of the base wide, not a smoked ball.
 
 ## Known gaps
 
@@ -162,14 +172,21 @@ described; no teardown photo could be reached to verify it.
   placeholder. The catalog has no group headlines, so the five two-line opener titles are written
   here (`catalog.ts`). Twelve features are new and have no capture yet: their phone shows a designed
   empty screen (number, name, "screen recording to come") until a still or clip lands.
-- The walkthrough is a stand-in: the three sample clips joined with crossfades
-  (`public/showcase/screens/walkthrough.mp4`). Only three features have clips; the rest show posters.
+- Eleven features have real clips and the landing has the real walkthrough. Twelve features have
+  no capture yet.
 - Narration exists for 11 of the 23 features and the close, and was written for the old copy.
   The other stops hide the control.
-- No phone enlarge mode. On a 390 px screen the pinned phone is about 183 px wide.
+- Beside real photos the dome would still be spotted as a render: the white housing has less soft
+  shading than a studio photo, the bubble's reflections are several hard strips rather than one
+  large soft highlight, and everything is too clean.
+- In the tour the only parts of the camera in view are the module's rings and a little of the
+  yoke; the rest is in the dark.
 - The stills are captured at 1440x900. On very different aspect ratios the still and the live lens
   differ slightly in angle for the moment they cross.
-- The iris plates are plain; there is no galvanometer arm.
+- The iris plates are plain; there is no galvanometer arm. The module's manual zoom and focus
+  locks are general knowledge, not taken from a teardown photo.
+- One console notice is filtered: three r183+ announces `THREE.Clock` as deprecated every time
+  React Three Fiber 9 constructs it.
 - `pnpm lint` cannot run on this base (no ESLint config).
 
 ## How to run
@@ -182,8 +199,9 @@ pnpm build && pnpm start
 
 - `/` is the concept with the shared catalog: 23 features in five groups.
 - `/prototype?features=30` pads the tour with marked placeholders to judge it beyond that.
-- `/lens-lab` is the bare lens viewer used for look development.
+- `/lens-lab` is the bare camera viewer used for look development (`?model=lens` for the module alone).
 - Checks: `pnpm typecheck`, `pnpm test`, `pnpm build`. `pnpm lint` opens Next's interactive ESLint
   setup because the repository has no ESLint config on this base; that is unchanged by this branch.
+- Reference photos are not in the repository. `hardware-references.md` lists where each came from.
 
 Stills and a scroll capture are in `docs/concepts/glass/preview/`.
