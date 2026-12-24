@@ -48,7 +48,7 @@ export type LensModelProps = Omit<ThreeElements['group'], 'ref'> & {
 const GLASS_ORDER = 10
 const scratch = new THREE.Vector3()
 /** Share of the glass reflections left when the camera is inside the barrel. */
-const INTERIOR_REFLECTION = 0.3
+const INTERIOR_REFLECTION = 0.1
 /** Camera distance beyond either end (lens units) at which reflections are back to full. */
 const INTERIOR_FADE_DISTANCE = 1.6
 

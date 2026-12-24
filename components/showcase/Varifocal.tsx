@@ -135,9 +135,10 @@ export default function Varifocal({ features }: { features?: number }) {
   const on = useCallback((stop: Stop | undefined): Screen | undefined => {
     if (!stop) return undefined
     if (stop.kind === 'feature') return screen(stop.feature)
-    if (stop.kind === 'group') return screen(stop.group.features[0])
+    // An opener shows its group's first clip that exists, so the handoff resolves onto a real picture.
+    if (stop.kind === 'group') return screen(stop.group.features.find(feature => clips[feature.slug]) ?? stop.group.features[0])
     return walkthrough
-  }, [screen, walkthrough])
+  }, [screen, walkthrough, clips])
   const upcoming = on(stops.slice(active + 1).find(stop => on(stop)!.key !== on(current)!.key))
 
   // In the static layout every stop is its own anchor. In the moving one the

@@ -65,7 +65,8 @@
 .vf-cover :is(h1, h2) { font-size: var(--display); line-height: .88; letter-spacing: -.068em; margin-block: .16em .2em; text-wrap: nowrap }
 .vf-cover .vf-lead { font-size: .25em; line-height: 1.2; font-weight: 400; letter-spacing: -.03em; color: var(--muted); margin-bottom: .5em }
 .vf-cover .vf-rule { margin-top: 0; background: linear-gradient(90deg, var(--accent) 0 3.2em, var(--line) 3.2em) }
-.vf-cover .vf-lede { margin-top: clamp(18px, 3.4svh, 36px); max-width: calc(var(--body) * 21) }
+.vf-cover .vf-lede { margin-top: clamp(18px, 3.4svh, 36px); max-width: calc(var(--body) * 24) }
+.vf-cover .vf-body { font-size: calc(var(--body) * 1.16); letter-spacing: -.024em; color: var(--chalk); max-width: 19em }
 .vf-cover .vf-actions { margin-top: clamp(18px, 3.2svh, 34px) }
 .vf h2 { font-size: var(--title); margin-block: .3em .34em }
 .vf :is(h1, h2) .vf-line { display: block }
@@ -107,6 +108,12 @@
 }
 .vf-header > * { pointer-events: auto }
 .vf-header > a, .vf-menu summary { min-height: 44px; display: flex; align-items: center; gap: .6em; transition: color .18s; white-space: nowrap }
+/* The masthead: the name at the left, everything else small, mono and to the right. */
+.vf-header > :is(a:not(.vf-logo), .vf-menu) { font: 400 var(--mono)/1 M, monospace; letter-spacing: .11em; text-transform: uppercase }
+.vf-header .vf-menu { margin-left: auto }
+.vf-header .vf-header-beta { color: var(--accent) }
+.vf-header .vf-audio { margin-left: 0 }
+.vf-directory { text-transform: none; letter-spacing: normal; font: 400 15px/1.4 D, system-ui, sans-serif }
 .vf .vf-logo { font: 700 clamp(22px, min(1.9vw, 3.4svh), 34px)/1 D, system-ui, sans-serif; gap: .44em; letter-spacing: -.069em; margin-right: .6em }
 .vf-logo img { width: 1.19em; height: 1.19em; border-radius: 23%; box-shadow: 0 1px 4px #0008 }
 .vf-menu { position: relative }
@@ -114,7 +121,7 @@
 .vf-menu summary::-webkit-details-marker { display: none }
 .vf-menu[open] summary { color: var(--accent) }
 .vf .vf-directory {
-  position: absolute; top: calc(100% + 10px); left: -20px;
+  position: absolute; top: calc(100% + 10px); right: -20px;
   width: clamp(290px, 27vw, 400px); max-height: 78svh; overflow: auto; overscroll-behavior: contain;
   padding: 10px;
   border: 1px solid #444446; border-radius: 15px;
@@ -168,7 +175,7 @@
 .vf-stage { position: relative; isolation: isolate }
 .vf[data-motion=true] .vf-track { height: calc((var(--units) + 1) * 100svh) }
 .vf[data-motion=true] .vf-stage {
-  --tour: 0; --defocus: 0; --s: 0; --ring: 0; --shade: 1;
+  --tour: 0; --defocus: 0; --s: 0; --ring: 0; --shade: 1; --phone: 1; --macro: 0;
   position: sticky; top: 0; height: 100svh; overflow: hidden;
   background:
     radial-gradient(60% 70% at 78% 52%, #16161a 0, #0000 70%),
@@ -253,9 +260,9 @@
 /* Lens. The slots are measured by the canvas: they say where the lens rests
    in each pose, so the composition is laid out here and not in the renderer. */
 .vf-lens-slot { position: absolute; z-index: 2; pointer-events: none }
-.vf-lens-slot[data-lens-slot=hero] { width: 46svh; aspect-ratio: 1; left: calc(53% - 23svh); top: 49svh }
+.vf-lens-slot[data-lens-slot=hero] { width: 44svh; aspect-ratio: 1; left: calc(56.5% - 22svh); top: 52svh }
 .vf-lens-slot[data-lens-slot=ring] { left: var(--pad); bottom: -8svh; height: 38svh; width: 19svh }
-.vf-lens-slot[data-lens-slot=face] { width: 50svh; aspect-ratio: 1; left: calc(53% - 25svh); top: 44svh }
+.vf-lens-slot[data-lens-slot=face] { width: 50svh; aspect-ratio: 1; left: calc(55% - 25svh); top: 45svh }
 .vf-lens-poster { position: absolute; left: -75%; top: -75%; width: 250%; height: 250%; max-width: none; object-fit: contain; transition: opacity .5s; opacity: 0 }
 .vf-stage:has(.vf-hero[data-state=on]) .vf-lens-slot[data-lens-slot=hero] .vf-lens-poster,
 .vf-stage:has(.vf-close[data-state=on]) .vf-lens-slot[data-lens-slot=face] .vf-lens-poster { opacity: 1 }
@@ -264,9 +271,9 @@
   position: absolute !important; inset: 0; z-index: 2; pointer-events: none !important; opacity: var(--shade);
   /* Beside the focus ring the rest of the camera falls off into the dark, like the edge of a
      macro frame: the index stays lit and the bubble and LED board fade before they reach the copy. */
-  --open: calc((1 - var(--ring)) * 400vmax);
-  -webkit-mask-image: radial-gradient(ellipse calc(62svh + var(--open)) calc(46svh + var(--open)) at 0 100%, #000 56%, #0000 100%);
-  mask-image: radial-gradient(ellipse calc(62svh + var(--open)) calc(46svh + var(--open)) at 0 100%, #000 56%, #0000 100%);
+  --open: calc((1 - var(--macro)) * 400vmax);
+  -webkit-mask-image: radial-gradient(ellipse calc(56svh + var(--open)) calc(41svh + var(--open)) at 0 100%, #000 58%, #0000 100%);
+  mask-image: radial-gradient(ellipse calc(56svh + var(--open)) calc(41svh + var(--open)) at 0 100%, #000 58%, #0000 100%);
 }
 
 /* Phone */
@@ -279,12 +286,15 @@
   top: calc(var(--y0) + (var(--y1) - var(--y0)) * var(--tour));
   width: calc(var(--w0) + (var(--pw) - var(--w0)) * var(--tour));
   filter: blur(calc(var(--defocus) * .1svh));
+  opacity: var(--phone);
 }
 .vf-tilt, .vf-device, .vf-back, .vf-rail, .vf-side, .vf-bezel { position: absolute; inset: 0; border-radius: 17% / 8% }
 .vf-tilt { perspective: calc(var(--pw) * 5.2) }
 .vf-tilt, .vf-device { transform-style: preserve-3d }
 .vf-device { transform: rotateX(1.2deg) rotateY(-6.5deg) rotateZ(.35deg); transition: transform .7s cubic-bezier(.21, .82, .29, 1) }
 .vf[data-kind=group] .vf-device { transform: rotateX(0deg) rotateY(-2deg) }
+/* The handset shifts its weight a little at each step, so a long group is not one held frame. */
+.vf[data-kind=feature] .vf-phone[data-beat="1"] .vf-device { transform: rotateX(-1deg) rotateY(-9deg) rotateZ(-.3deg) }
 .vf-back { background: #25262a; transform: translateZ(calc(-.14 * var(--pw))); box-shadow: 0 0 0 1px #000, 1px 5px 6px #000a, 6px 16px 26px #000a, 14px 40px 70px #000b }
 .vf-rail, .vf-side, .vf-bezel {
   background:
@@ -423,7 +433,7 @@
 }
 
 /* Static page: reduced motion, very short windows and the first paint before scripts run. */
-.vf[data-motion=false] .vf-lens-slot[data-lens-slot=hero] { top: 60svh; left: calc(50% - 20svh) }
+.vf[data-motion=false] .vf-lens-slot[data-lens-slot=hero] { top: 54svh; left: calc(56.5% - 21svh); width: 42svh }
 .vf[data-motion=false] .vf-lens-poster { opacity: 1 }
 .vf[data-motion=false] .vf-stop { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--s8); min-height: 88svh; padding: clamp(88px, 12svh, 128px) calc(var(--pad) + 3.2vw) clamp(48px, 8svh, 96px) var(--pad); border-bottom: 1px solid #ffffff10 }
 .vf[data-motion=false] .vf-hero { min-height: 100svh }
@@ -446,6 +456,7 @@
   }
   .vf-header { gap: 14px; top: 8px }
   .vf-header > a:not(.vf-logo, .vf-header-beta) { display: none }
+  .vf .vf-directory { right: auto; left: -20px }
   .vf-header .vf-header-beta { order: 3; white-space: nowrap; color: var(--accent) }
   .vf-header .vf-header-beta span span { display: none }
   .vf .vf-audio { width: 98px; height: 38px }
@@ -462,9 +473,9 @@
     --w0: min(44vw, 21svh); --x0: calc(100% - var(--pad) - var(--w0)); --y0: 47svh;
   }
   .vf-device { transform: rotateY(-3deg) }
-  .vf-lens-slot[data-lens-slot=hero] { width: 30svh; left: -7svh; top: 71svh }
+  .vf-lens-slot[data-lens-slot=hero] { width: 25svh; left: 1svh; top: 70svh }
   .vf-lens-slot[data-lens-slot=ring] { height: 40svh; width: 20svh; bottom: -11svh }
-  .vf-lens-slot[data-lens-slot=face] { width: 30svh; left: -7svh; top: 71svh }
+  .vf-lens-slot[data-lens-slot=face] { width: 25svh; left: 1svh; top: 70svh }
   .vf .vf-explore, .vf .vf-caption, .vf-feature .vf-policy { display: none }
   .vf .vf-skip span { display: none }
   .vf .vf-skip { min-height: 44px; min-width: 44px; justify-content: center; padding: 0 12px; border-radius: 10px; background: linear-gradient(170deg, #232426, #161719 85%); box-shadow: inset 0 1px 0 #ffffff18, 0 2px 0 #050506; color: var(--chalk) }
@@ -475,12 +486,14 @@
   .vf-index { width: calc(20svh + 22px) }
   .vf-readout { left: auto; right: 0; bottom: max(10px, env(safe-area-inset-bottom)); gap: var(--s3) }
   .vf .vf-numeral { display: none }
-  .vf .vf-contents { display: none }
+  .vf .vf-contents, .vf .vf-contents[data-long=true] { display: none }
+  .vf-readout > span { display: none }
   .vf-kicker .vf-aside { display: none }
   .vf-footer nav a:last-child { margin-left: 0 }
   .vf[data-motion=false] .vf-stop { grid-template-columns: minmax(0, 1fr); padding-inline: var(--pad); justify-items: start }
   .vf[data-motion=false] .vf-phone { --pw: min(62vw, 300px); justify-self: center }
-  .vf[data-motion=false] .vf-lens-slot { display: none }
+  .vf[data-motion=false] .vf-lens-slot[data-lens-slot=hero] { position: relative; left: auto; top: auto; width: min(64vw, 300px); margin: 76px auto -40px }
+  .vf[data-motion=false] .vf-lens-poster { left: -40%; top: -40%; width: 180%; height: 180% }
 }
 
 @media (prefers-reduced-motion: reduce) {

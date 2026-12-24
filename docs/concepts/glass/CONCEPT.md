@@ -23,9 +23,8 @@ The landing is set as an editorial cover: a small lead-in line, then "from reque
 very large across the page above a hairline rule, with the lede and the two keys small beneath it
 and a mono line of page facts at the foot. The dome hangs in the foreground as it would from a
 ceiling, three-quarter on, whole silhouette in frame, between the copy and the phone. The phone
-plays the full walkthrough on the right, and that same clip is reflected in the dome's bubble: a
-feathered patch of the bubble's own surface, placed where a convex mirror would show the phone,
-lit by the phone's `<video>` element.
+plays the full walkthrough on the right, and its screen is reflected in the dome's bubble: a
+feathered patch of the bubble's own surface, placed where a convex mirror would show the phone.
 
 Layering: the phone is DOM under a transparent canvas and the copy is DOM above it, so the 3D
 object can pass in front of the real phone.
@@ -34,7 +33,10 @@ object can pass in front of the real phone.
 
 1.1 viewports of scroll, a pure function of scroll position, the same in both directions.
 
-1. The viewer comes onto the lens axis. The dome is now between the eye and the phone.
+1. The landing copy leaves, then the viewer comes onto the lens axis. The dome is now between the
+   eye and the phone, and the phone itself is out of view behind it. **The signature frame:** the
+   camera's eye holding the phone's picture. The phone's screen sits in the lens's front element,
+   inside the ring of LEDs, and grows as the viewer pushes toward it.
 2. Push in: through the bubble as its reflections sweep outward, between the LEDs as they come up
    to a dim red glow, into the front element of the module, through the two-blade diamond iris as
    it opens, into the dark of the barrel.
@@ -69,7 +71,8 @@ One optical verb per job.
   type is whole wherever the wheel stops. No scroll snapping.
 - Group openers follow the job (The request, On scene, Report and export, Team and cloud, Setup
   and security): part number, a two-line title, one line of copy, and the group's features as a
-  ruled list of links, in two columns when the group is long. The phone stays visible.
+  ruled list of links, in two columns when the group is long. The phone stays visible and shows
+  the group's first clip that exists, so the handoff resolves onto a real recording.
 - Beside the ring: count (`07 / 23`), previous and next keys, and a "Next part" skip.
 - Left and right arrow keys step through stops. Deep links (`/#notes`, `/#features`,
   `/#group-on-scene`) resolve on load. Stepping replaces the history entry.
@@ -82,7 +85,8 @@ and the first feature is 1.5 viewports from the top.
 
 ## The close
 
-The viewer steps back out and faces the dome, LEDs up, the phone reflected in the bubble again,
+The viewer steps back out and looks straight down the lens, LEDs up, the phone's picture in the
+lens glass again,
 with the same cover layout as the landing ("Your next / extraction."). The two actions swap
 emphasis. A plain footer follows with a large cropped wordmark.
 
@@ -139,14 +143,14 @@ on are in `components/showcase/lens/domeSpec.ts` and `lensSpec.ts`.
 
 | Measure | Value |
 | --- | --- |
-| Triangles | dome 45,131 + lens module 111,759. About 152k are drawn in the landing view, just over the 150k budget |
-| Draw calls | 55 in the landing view (dome and module), fewer inside the lens; plus 1 for the index sleeve and 1 for the bubble reflection |
-| GLBs | `dome.glb` 459 KB on disk, 200 KB transferred; `lens.glb` 982 KB on disk, 265 KB transferred. 465 KB together over the wire (budget 1.5 MB). Meshopt and quantisation, no textures inside |
-| Textures | one 512 px environment cube generated at load from light formers (no HDR download); a few small grain and feather maps generated at load; the 4096x256 index sleeve canvas; one video texture that reuses the phone's own `<video>` |
+| Triangles | dome 46,975 + lens module 111,759. About 154k are drawn in the landing view, just over the 150k budget |
+| Draw calls | 56 in the landing view (dome and module), fewer inside the lens; plus the index sleeve, the bubble reflection and the picture in the lens glass |
+| GLBs | `dome.glb` 488 KB on disk, about 216 KB transferred; `lens.glb` 982 KB on disk, 265 KB transferred. about 480 KB together over the wire (budget 1.5 MB). Meshopt and quantisation, no textures inside |
+| Textures | one 512 px environment cube generated at load from light formers (no HDR download); a few small grain and feather maps generated at load; the 4096x256 index sleeve canvas; the walkthrough's still, reused for the reflections |
 | Stills | `poster-hero.webp` 39 KB, `poster-face.webp` 37 KB, captured from the three.js scene |
-| Page weight | 559 KB transferred at the load event; 1.38 MB once the 3D chunk and both models have loaded on idle (JS 476 KB, GLB 465 KB, fonts 284 KB, images 127 KB, CSS 24 KB). The walkthrough clip (7.2 MB) streams separately |
+| Page weight | 559 KB transferred at the load event; 1.38 MB once the 3D chunk and both models have loaded on idle (JS 476 KB, GLB 465 KB, fonts 284 KB, images 127 KB, CSS 24 KB). The walkthrough clip streams separately: 3.8 MB, re-encoded at 720 px wide from the 7.6 MB capture |
 | First paint | first contentful paint at about 0.2 s on localhost; the 3D chunk is requested on idle after it |
-| Render loop | on demand: a frame is drawn when the scroll position changes, about six times a second while the bubble reflection is in view on the landing and the close, and on resize. Nothing is drawn at rest in the tour |
+| Render loop | on demand: a frame is drawn when the scroll position changes and on resize. Nothing is drawn at rest, on the landing, in the tour or at the close |
 
 Measured with Playwright against `next start`. WebGL in the build container is software rendered, so no
 frame rate is quoted.
@@ -176,9 +180,9 @@ over a black interior, about two thirds of the base wide, not a smoked ball.
   no capture yet.
 - Narration exists for 11 of the 23 features and the close, and was written for the old copy.
   The other stops hide the control.
-- Beside real photos the dome would still be spotted as a render: the white housing has less soft
-  shading than a studio photo, the bubble's reflections are several hard strips rather than one
-  large soft highlight, and everything is too clean.
+- Beside the product photos the dome passes at thumbnail size by the modeller's own comparison;
+  beside the installed-on-a-wall photo it does not: it is a clean studio object with no back box,
+  conduit or dirt. The bubble's highlight follows the viewer rather than the room.
 - In the tour the only parts of the camera in view are the module's rings and a little of the
   yoke; the rest is in the dark.
 - The stills are captured at 1440x900. On very different aspect ratios the still and the live lens

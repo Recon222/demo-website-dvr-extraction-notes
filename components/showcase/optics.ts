@@ -58,7 +58,7 @@ export function activeStop(stops: Stop[], { index, fraction }: Place) {
  * reverse at the close, so no type sits on top of the lens in motion.
  */
 export function copyStop(stops: Stop[], { index, fraction }: Place): number | null {
-  if (index === 0) return fraction < 0.1 ? 0 : fraction > 0.86 ? 1 : null
+  if (index === 0) return fraction < 0.06 ? 0 : fraction > 0.86 ? 1 : null
   if (stops[index + 1]?.kind === 'close') return fraction < 0.2 ? index : fraction > 0.72 ? index + 1 : null
   return fraction < 0.5 ? index : index + 1
 }
@@ -95,6 +95,12 @@ export type Optics = {
   focus: number
   /** The phone's reflection in the bubble, 0 to 1. */
   reflection: number
+  /** The phone's picture held in the lens's front element, 0 to 1. It is the frame this concept is known by. */
+  eye: number
+  /** How much of the phone itself is in view. It is out while the dome is in front of it. */
+  phone: number
+  /** 1 while the viewer is inside the bubble beside the ring, where the frame falls off into the dark. */
+  macro: number
   /** Opacity of the 3D layer. It clears once the viewer is in the dark of the barrel, and the phone is what is left. */
   shade: number
   /** Blur on the phone, in px at a 1000 px tall viewport. */
@@ -131,24 +137,28 @@ export function optics(stops: Stop[], scheme: Plan, position: number): Optics {
     const camera = lerp(LENS.far, LENS.dark, Math.pow(travel, 0.8))
     const resolved = ramp(f, 0.74, 0.86)
     return {
-      axis: ramp(f, 0, 0.3),
+      // The copy has gone before the dome starts across the frame.
+      axis: ramp(f, 0.08, 0.34),
       camera,
       // Stopped down ahead of the viewer, open in time to pass between the blades.
-      iris: 0.88 * ramp(camera, 0.3, 2.4) * ramp(f, 0.02, 0.3) + 0.25 * (1 - ramp(f, 0.02, 0.3)),
+      iris: 0.88 * ramp(camera, 0.3, 2.4) * ramp(f, 0.08, 0.34) + 0.25 * (1 - ramp(f, 0.08, 0.34)),
       ir: 0.3 + 0.45 * ramp(f, 0.1, 0.45) * (1 - ramp(f, 0.74, 0.87)),
       ring: ramp(f, 0.88, 1),
       face: 0,
       zoom, focus: 0,
-      reflection: 1 - ramp(f, 0.04, 0.26),
+      reflection: 1 - ramp(f, 0.04, 0.2),
+      eye: ramp(f, 0.2, 0.38) * ramp(camera, 1.5, 4.2),
+      phone: 1 - ramp(f, 0.08, 0.2) * (1 - resolved),
+      macro: f > 0.87 ? 1 : 0,
       shade: f < 0.87 ? 1 - resolved : 1,
-      defocus: ramp(f, 0.3, 0.5) * (1 - ramp(f, 0.76, 0.9)) * 18,
+      defocus: (1 - ramp(f, 0.76, 0.9)) * ramp(f, 0.08, 0.2) * 18,
       tour: ramp(f, 0.1, 0.55),
     }
   }
-  const rest = { axis: 1, camera: LENS.dark, iris: 0, ir: 0.3, ring: 1, face: 0, zoom, focus, reflection: 0, shade: 1, defocus: 0, tour: 1 }
+  const rest = { axis: 1, camera: LENS.dark, iris: 0, ir: 0.3, ring: 1, face: 0, zoom, focus, reflection: 0, eye: 0, phone: 1, macro: 1, shade: 1, defocus: 0, tour: 1 }
   if (to.kind === 'close') {
     const face = ramp(f, 0.1, 0.86)
-    return { ...rest, face, ir: 0.3 + 0.3 * face, iris: 0.25 * face, reflection: ramp(f, 0.7, 0.95), tour: 1 - ramp(f, 0.3, 0.8) }
+    return { ...rest, face, macro: 1 - face, ir: 0.3 + 0.3 * face, iris: 0.25 * face, eye: ramp(f, 0.6, 0.95), tour: 1 - ramp(f, 0.3, 0.8) }
   }
   return rest
 }

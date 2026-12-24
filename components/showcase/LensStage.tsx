@@ -8,6 +8,7 @@ import { LENS } from './optics'
 import type { Frame } from './useTour'
 import { DomeModel, type DomeState } from './lens/DomeModel'
 import { DOME_SPEC } from './lens/domeSpec'
+import { LENS_SPEC } from './lens/lensSpec'
 import { LensStudio, LENS_GL, configureLensRenderer } from './lens/LensStudio'
 import { drawScale, SCALE } from './scale'
 
@@ -97,6 +98,7 @@ function Rig({ frame, stops, onReady }: Pick<Props, 'frame' | 'stops' | 'onReady
   const drum = useRef<THREE.Group>(null)
   const sleeve = useRef<THREE.MeshStandardMaterial>(null)
   const mirror = useRef<THREE.Mesh>(null)
+  const pupil = useRef<THREE.Mesh>(null)
   const state = useRef<DomeState>({ iris: 0.25, zoom: 0, focus: 0, ir: 0.35 })
   const invalidate = useThree(three => three.invalidate)
   const gl = useThree(three => three.gl)
@@ -119,31 +121,24 @@ function Rig({ frame, stops, onReady }: Pick<Props, 'frame' | 'stops' | 'onReady
   }, [stops, gl, invalidate])
   useEffect(() => () => scale.dispose(), [scale])
 
-  // The phone's own clip, reused as the picture reflected in the bubble.
+  // The phone's picture as the camera's glass holds it: reflected in the bubble on the landing,
+  // and in the lens's front element on the way in and at the close. A still of the walkthrough,
+  // so the landing draws nothing while it rests.
   const glint = useMemo(() => {
-    const element = document.querySelector<HTMLVideoElement>('[data-screen="walkthrough"] video')
-    if (!element) return null
-    const texture = new THREE.VideoTexture(element)
+    const texture = new THREE.TextureLoader().load('/showcase/screens/walkthrough.webp', () => invalidate())
     texture.colorSpace = THREE.SRGBColorSpace
     // A reflection is mirrored left to right.
     texture.wrapS = THREE.RepeatWrapping
     texture.repeat.x = -1
     texture.offset.x = 1
-    return { element, texture, geometry: patch(), feather: feather() }
-  }, [])
-  useEffect(() => {
-    if (!glint) return
-    // The reflection is small: a few frames a second is enough, and none once it has left the frame.
-    const timer = window.setInterval(() => {
-      if (frame.current.optics.reflection > 0.02 && !glint.element.paused && !document.hidden) invalidate()
-    }, 160)
-    return () => {
-      clearInterval(timer)
-      glint.texture.dispose()
-      glint.geometry.dispose()
-      glint.feather.dispose()
-    }
-  }, [glint, frame, invalidate])
+    return { texture, geometry: patch(), feather: feather(false), round: feather(true) }
+  }, [invalidate])
+  useEffect(() => () => {
+    glint.texture.dispose()
+    glint.geometry.dispose()
+    glint.feather.dispose()
+    glint.round.dispose()
+  }, [glint])
 
   useEffect(() => {
     const shot = frame.current
@@ -195,7 +190,7 @@ function Rig({ frame, stops, onReady }: Pick<Props, 'frame' | 'stops' | 'onReady
       a.position.addScaledVector(normal.applyQuaternion(a.quaternion), -radius)
       a.scale = radius
       // Stepped back out, facing the dome.
-      aim.set(-0.12, -0.3, 0.95).normalize()
+      aim.set(-0.04, -0.07, 1).normalize()
       hang(aim, b.quaternion)
       b.scale = shot.face.width / 2 / DOME.radius * unit
       world(shot.face.x + shot.face.width / 2, shot.face.y + shot.face.height / 2, b.position)
@@ -219,8 +214,8 @@ function Rig({ frame, stops, onReady }: Pick<Props, 'frame' | 'stops' | 'onReady
     state.current.ir = o.ir
     if (mirror.current) {
       const material = mirror.current.material as THREE.MeshBasicMaterial
-      material.opacity = o.reflection * 0.5
-      mirror.current.visible = o.ring <= 0 ? o.reflection > 0.01 : o.face > 0.5 && o.reflection > 0.01
+      material.opacity = o.reflection * 0.8
+      mirror.current.visible = o.reflection > 0.01
       if (mirror.current.visible) {
         // A convex mirror shows the phone where the surface normal bisects the eye and the phone.
         group.updateMatrixWorld()
@@ -230,6 +225,11 @@ function Rig({ frame, stops, onReady }: Pick<Props, 'frame' | 'stops' | 'onReady
         spin.setFromRotationMatrix(look)
         mirror.current.quaternion.copy(group.quaternion).invert().multiply(spin)
       }
+    }
+    if (pupil.current) {
+      const material = pupil.current.material as THREE.MeshBasicMaterial
+      material.opacity = o.eye * 0.9
+      pupil.current.visible = o.eye > 0.01
     }
     if (drum.current && sleeve.current) {
       drum.current.rotation.z = SCALE.index + shot.scale * LENS.notch * SCALE.turn
@@ -247,17 +247,22 @@ function Rig({ frame, stops, onReady }: Pick<Props, 'frame' | 'stops' | 'onReady
         <meshStandardMaterial ref={sleeve} map={scale} emissiveMap={scale} emissive="#ffffff" emissiveIntensity={0.55} transparent roughness={0.42} metalness={0.7} />
       </mesh>
     </group>
-    {glint && <mesh ref={mirror} position={DOME_SPEC.bubbleCentre} geometry={glint.geometry} renderOrder={40}>
+    <mesh ref={mirror} position={DOME_SPEC.bubbleCentre} geometry={glint.geometry} renderOrder={40}>
       <meshBasicMaterial map={glint.texture} alphaMap={glint.feather} transparent depthWrite={false} depthTest={false}
         blending={THREE.AdditiveBlending} toneMapped={false} />
-    </mesh>}
+    </mesh>
+    <mesh ref={pupil} position={[0, 0, LENS_SPEC.zFrontElement[0] + 0.02]} renderOrder={41}>
+      <planeGeometry args={[LENS_SPEC.clearFront * 2 * 1080 / 2348 * 1.5, LENS_SPEC.clearFront * 2 * 1.5]} />
+      <meshBasicMaterial map={glint.texture} alphaMap={glint.round} transparent depthWrite={false}
+        blending={THREE.AdditiveBlending} toneMapped={false} />
+    </mesh>
   </group>
 }
 
 /** A portrait patch of the bubble's surface, facing +Z, for the reflected picture to lie on. */
 function patch() {
   const radius = DOME_SPEC.bubbleRadius * 1.004
-  const geometry = new THREE.PlaneGeometry(radius * 0.26, radius * 0.26 * 2348 / 1080, 12, 24)
+  const geometry = new THREE.PlaneGeometry(radius * 0.38, radius * 0.38 * 2348 / 1080, 12, 24)
   const position = geometry.attributes.position
   const point = new THREE.Vector3()
   for (let i = 0; i < position.count; i++) {
@@ -268,18 +273,19 @@ function patch() {
   return geometry
 }
 
-/** Soft rounded edges, so the reflection sits in the glass and not on it. */
-function feather() {
+/** Soft edges, so the picture sits in the glass and not on it: a rounded card, or the lens's round opening. */
+function feather(round: boolean) {
   const canvas = document.createElement('canvas')
-  canvas.width = 64
-  canvas.height = 128
+  canvas.width = round ? 128 : 64
+  canvas.height = round ? 128 * 2348 / 1080 : 128
   const context = canvas.getContext('2d')!
   context.fillStyle = '#000'
-  context.fillRect(0, 0, 64, 128)
-  context.filter = 'blur(5px)'
+  context.fillRect(0, 0, canvas.width, canvas.height)
+  context.filter = 'blur(' + (round ? 9 : 5) + 'px)'
   context.fillStyle = '#fff'
   context.beginPath()
-  context.roundRect(9, 9, 46, 110, 9)
+  if (round) context.arc(64, canvas.height / 2, 64 / 1.5 - 6, 0, Math.PI * 2)
+  else context.roundRect(9, 9, 46, 110, 9)
   context.fill()
   return new THREE.CanvasTexture(canvas)
 }

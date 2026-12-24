@@ -44,8 +44,8 @@ describe('copy and phone ownership', () => {
 describe('lens choreography', () => {
   const frames = sweep()
   it('scrubs without a jump in any driven value', () => {
-    const keys = ['axis', 'camera', 'iris', 'ir', 'ring', 'face', 'zoom', 'focus', 'reflection', 'defocus', 'tour'] as const
-    const limit = { axis: 0.03, camera: 0.16, iris: 0.05, ir: 0.02, ring: 0.06, face: 0.02, zoom: 0.02, focus: 0.01, reflection: 0.04, defocus: 0.8, tour: 0.03 }
+    const keys = ['axis', 'camera', 'iris', 'ir', 'ring', 'face', 'zoom', 'focus', 'reflection', 'eye', 'phone', 'defocus', 'tour'] as const
+    const limit = { axis: 0.03, camera: 0.16, iris: 0.05, ir: 0.02, ring: 0.06, face: 0.02, zoom: 0.02, focus: 0.01, reflection: 0.04, eye: 0.06, phone: 0.05, defocus: 0.8, tour: 0.03 }
     for (let i = 1; i < frames.length; i++) {
       for (const key of keys) {
         const delta = Math.abs(frames[i].o[key] - frames[i - 1].o[key])
@@ -76,10 +76,23 @@ describe('lens choreography', () => {
     }
     expect(cleared).toBe(true)
   })
-  it('keeps the phone hidden or soft from the moment the dome covers it until the picture resolves', () => {
+  it('takes the phone out of view before the dome is in front of it, and keeps it out until the picture resolves', () => {
     for (const { o, place } of frames) {
-      if (place.index === 0 && o.axis === 1 && o.shade === 1 && o.ring === 0 && o.camera < 6) expect(o.defocus).toBeGreaterThan(0)
+      if (place.index !== 0) break
+      if (o.axis > 0.6 && place.fraction < 0.74) expect(o.phone).toBeLessThan(0.05)
     }
+    expect(optics(stops, scheme, 0).phone).toBe(1)
+    expect(optics(stops, scheme, scheme.at[1]).phone).toBe(1)
+  })
+  it('holds the phone picture in the lens glass on the way in and again at the close', () => {
+    const eyes = frames.filter(({ place }) => place.index === 0).map(({ o }) => o.eye)
+    expect(Math.max(...eyes)).toBeGreaterThan(0.9)
+    expect(optics(stops, scheme, 0).eye).toBe(0)
+    expect(optics(stops, scheme, scheme.total).eye).toBe(1)
+    for (const { o, place } of frames) if (place.index > 0 && place.index < stops.length - 2) expect(o.eye).toBe(0)
+  })
+  it('leaves the landing copy in place until the dome starts to move', () => {
+    for (const { o, place } of frames) if (place.index === 0 && place.fraction < 0.06) expect(o.axis).toBe(0)
   })
   it('brings the LEDs up on the way in and never uses them to count', () => {
     const glow = (p: number) => optics(stops, scheme, p).ir

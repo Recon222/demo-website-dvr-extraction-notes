@@ -228,9 +228,9 @@ export function createLensMaterials(): LensMaterials {
       vertexColors: true,
     }),
     Interior: new THREE.MeshStandardMaterial({
-      color: 0x0c0c0d,
+      color: 0x060606,
       metalness: 0,
-      roughness: 0.66,
+      roughness: 0.9,
       vertexColors: true,
     }),
     NameRing: new THREE.MeshPhysicalMaterial({
@@ -264,9 +264,9 @@ export function createLensMaterials(): LensMaterials {
     }),
     // Iris plates are blackened shim stock: nearly matte, a faint satin sheen.
     Blade: new THREE.MeshStandardMaterial({
-      color: 0x0b0b0d,
-      metalness: 0.6,
-      roughness: 0.5,
+      color: 0x070708,
+      metalness: 0.2,
+      roughness: 0.8,
     }),
     // Neutral-density gel over the notch of one plate: dims what is behind it.
     IrisND: new THREE.MeshStandardMaterial({

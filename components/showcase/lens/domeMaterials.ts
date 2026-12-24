@@ -108,7 +108,7 @@ export function createDomeMaterials(): DomeMaterials {
   // 0.75 and its share of the studio environment is cut so the white keeps its form
   // under softboxes that were tuned for black anodising.
   const body = new THREE.MeshStandardMaterial({
-    color: 0xdedbd3,
+    color: 0xeeebe3,
     metalness: 0,
     roughness: 0.72,
     normalMap: peel,
@@ -143,15 +143,13 @@ export function createDomeMaterials(): DomeMaterials {
       polygonOffsetFactor: -2,
       polygonOffsetUnits: -2,
     }),
-    Liner: new THREE.MeshStandardMaterial({ color: 0x0b0b0c, metalness: 0, roughness: 0.78, vertexColors: true }),
-    GimbalMetal: new THREE.MeshStandardMaterial({ color: 0x141416, metalness: 0, roughness: 0.48, vertexColors: true }),
+    Liner: new THREE.MeshStandardMaterial({ color: 0x070708, metalness: 0, roughness: 0.9, vertexColors: true }),
+    GimbalMetal: new THREE.MeshStandardMaterial({ color: 0x0a0a0b, metalness: 0, roughness: 0.72, vertexColors: true }),
     Rubber: new THREE.MeshStandardMaterial({ color: 0x0a0a0b, metalness: 0, roughness: 0.74, vertexColors: true }),
     Pcb: new THREE.MeshPhysicalMaterial({
-      color: 0x0b0b0c,
+      color: 0x060607,
       metalness: 0,
-      roughness: 0.5,
-      clearcoat: 0.25,
-      clearcoatRoughness: 0.4,
+      roughness: 0.92,
       vertexColors: true,
     }),
     Silk: new THREE.MeshStandardMaterial({
