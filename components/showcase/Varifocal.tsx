@@ -191,14 +191,23 @@ export default function Varifocal({ features }: { features?: number }) {
         {motion && lens !== 'poster' && <LensStage frame={frame} stops={stops} onReady={onReady} onLost={onLost} />}
 
         <section className="vf-stop vf-hero" data-stop="" data-on="" {...anchor(0)} {...shown(0)} aria-labelledby="vf-title">
-          <div className="vf-copy">
+          <div className="vf-copy vf-cover">
             <p className="vf-kicker"><span className="vf-line" style={{ '--n': 0 } as React.CSSProperties}>DVR Extraction Notes <span>/</span> iOS</span></p>
-            <h1 id="vf-title"><Lines text={'DVR Extractions\nFrom Request\nto Report'} from={1} /></h1>
-            <p className="vf-body"><span className="vf-line" style={{ '--n': 4 } as React.CSSProperties}>Document each camera, check the DVR clock and build your report on site.</span></p>
-            <div className="vf-line" style={{ '--n': 5 } as React.CSSProperties}><Actions /></div>
+            <h1 id="vf-title">
+              <span className="vf-line vf-lead" style={{ '--n': 1 } as React.CSSProperties}>DVR extractions,</span>
+              <Lines text={'from request\nto report.'} from={2} />
+            </h1>
+            <i className="vf-rule" />
+            <div className="vf-lede">
+              <p className="vf-body"><span className="vf-line" style={{ '--n': 4 } as React.CSSProperties}>Document each camera, check the DVR clock and build your report on site.</span></p>
+              <div className="vf-line" style={{ '--n': 5 } as React.CSSProperties}><Actions /></div>
+            </div>
           </div>
           {!motion && <Phone current={walkthrough} />}
-          <a className="vf-explore" href="#features" onClick={jump(1)}><Arrow direction="down" /> Scroll to go inside</a>
+          <p className="vf-explore">
+            <a href="#features" onClick={jump(1)}><Arrow direction="down" /> Scroll to go inside</a>
+            <span>{total} features <span>/</span> {groups.length} parts</span>
+          </p>
         </section>
 
         {stops.map((stop, i) => {
@@ -250,11 +259,14 @@ export default function Varifocal({ features }: { features?: number }) {
         })}
 
         <section className="vf-stop vf-close" data-stop="" {...anchor(end)} {...shown(end)} aria-labelledby="vf-close-title">
-          <div className="vf-copy">
+          <div className="vf-copy vf-cover">
             <p className="vf-kicker"><span className="vf-line" style={{ '--n': 0 } as React.CSSProperties}>DVR Extraction Notes <span>/</span> iOS</span></p>
             <h2 id="vf-close-title"><Lines text={'Your next\nextraction.'} from={1} /></h2>
-            <p className="vf-body"><span className="vf-line" style={{ '--n': 3 } as React.CSSProperties}>Try a case in the live demo or join the beta to use DVREN on your iPhone.</span></p>
-            <div className="vf-line" style={{ '--n': 4 } as React.CSSProperties}><Actions beta /></div>
+            <i className="vf-rule" />
+            <div className="vf-lede">
+              <p className="vf-body"><span className="vf-line" style={{ '--n': 3 } as React.CSSProperties}>Try a case in the live demo or join the beta to use DVREN on your iPhone.</span></p>
+              <div className="vf-line" style={{ '--n': 4 } as React.CSSProperties}><Actions beta /></div>
+            </div>
           </div>
         </section>
 

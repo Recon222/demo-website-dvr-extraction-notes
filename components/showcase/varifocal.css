@@ -11,7 +11,7 @@
   --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px; --s8: 64px; --s9: 96px;
   --pad: clamp(24px, 5vw, 96px);
   --col: min(41vw, 760px);
-  --display: clamp(40px, min(5.3vw, 9.4svh), 96px);
+  --display: clamp(52px, min(9.2vw, 16.4svh), 168px);
   --title: clamp(38px, min(5.5vw, 9.4svh), 96px);
   --body: clamp(16px, min(1.42vw, 2.5svh), 24px);
   --mono: clamp(11px, min(.9vw, 1.55svh), 15px);
@@ -59,6 +59,14 @@
   text-wrap: balance;
 }
 .vf h1 { font-size: var(--display); margin-block: .34em .36em }
+/* Cover pages: the landing and the close. One very large two-line statement set
+   across the page above a rule, with the lede and the actions small beneath
+   it, so the type has the scale of the object it sits beside. */
+.vf-cover :is(h1, h2) { font-size: var(--display); line-height: .88; letter-spacing: -.068em; margin-block: .16em .2em; text-wrap: nowrap }
+.vf-cover .vf-lead { font-size: .25em; line-height: 1.2; font-weight: 400; letter-spacing: -.03em; color: var(--muted); margin-bottom: .5em }
+.vf-cover .vf-rule { margin-top: 0; background: linear-gradient(90deg, var(--accent) 0 3.2em, var(--line) 3.2em) }
+.vf-cover .vf-lede { margin-top: clamp(18px, 3.4svh, 36px); max-width: calc(var(--body) * 21) }
+.vf-cover .vf-actions { margin-top: clamp(18px, 3.2svh, 34px) }
 .vf h2 { font-size: var(--title); margin-block: .3em .34em }
 .vf :is(h1, h2) .vf-line { display: block }
 .vf .vf-body {
@@ -122,7 +130,7 @@
 .vf-directory a svg { opacity: 0; margin-left: auto }
 .vf-directory a:is(:hover, :focus-visible, [aria-current]) { color: var(--accent); background: #101012; box-shadow: inset 1px 3px 5px #000b, 0 1px 0 #ffffff1a }
 .vf-directory a:is(:hover, :focus-visible, [aria-current]) svg { opacity: 1 }
-@media (hover: hover) { .vf-header > a:hover, .vf-menu summary:hover, .vf-footer a:hover, .vf .vf-explore:hover { color: var(--accent) } }
+@media (hover: hover) { .vf-header > a:hover, .vf-menu summary:hover, .vf-footer a:hover, .vf .vf-explore a:hover { color: var(--accent) } }
 
 /* Narration */
 .vf .vf-audio {
@@ -196,6 +204,10 @@
   transition: opacity .42s ease-out, filter .42s ease-out, transform .5s cubic-bezier(.2, .7, .2, 1);
   transition-delay: calc(.18s + var(--n) * .055s);
 }
+.vf[data-motion=true] .vf-stop .vf-cover { top: clamp(82px, 13.5svh, 156px); width: calc(100% - 2 * var(--pad) - var(--pw) - 7vw); transform-origin: 0 0 }
+.vf[data-motion=true] .vf-stop[data-state=before] .vf-cover { transform: scale(.985) }
+.vf[data-motion=true] .vf-stop[data-state=after] .vf-cover { transform: scale(1.02) }
+.vf[data-motion=true] .vf-stop[data-state=on] .vf-cover { transform: none }
 .vf[data-motion=true] .vf-rule { transform-origin: 0 50%; transform: scaleX(0); transition: transform .2s }
 .vf[data-motion=true] .vf-stop[data-state=on] .vf-rule { transform: none; transition: transform .7s cubic-bezier(.2, .7, .2, 1) .2s }
 .vf-copy .vf-body { margin-top: 0 }
@@ -229,14 +241,15 @@
 /* Hero */
 .vf .vf-explore {
   position: absolute; left: var(--pad); bottom: clamp(18px, 3.8svh, 40px);
-  display: flex; align-items: center; gap: 1em; min-height: 44px;
-  color: #f5f5f6; font: 400 var(--mono)/1.5 M, monospace; letter-spacing: .11em; text-transform: uppercase;
-  pointer-events: auto; transition: color .18s;
-  opacity: 0; transition: opacity .25s;
+  display: flex; align-items: center; gap: clamp(20px, 2.6vw, 44px); min-height: 44px;
+  color: var(--dim); font: 400 var(--mono)/1.5 M, monospace; letter-spacing: .11em; text-transform: uppercase;
+  pointer-events: auto; opacity: 0; transition: opacity .25s;
 }
+.vf-explore a { display: inline-flex; align-items: center; gap: 1em; min-height: 44px; color: #f5f5f6; transition: color .18s }
+.vf-explore span span { margin: 0 .7em; opacity: .6 }
 .vf-stop[data-state=on] .vf-explore, .vf[data-motion=false] .vf-explore { opacity: 1 }
 .vf-explore svg { color: var(--accent); transition: translate .22s }
-.vf-explore:hover svg { translate: 0 3px }
+.vf-explore a:hover svg { translate: 0 3px }
 /* Lens. The slots are measured by the canvas: they say where the lens rests
    in each pose, so the composition is laid out here and not in the renderer. */
 .vf-lens-slot { position: absolute; z-index: 2; pointer-events: none }
@@ -410,13 +423,14 @@
 .vf[data-motion=false] .vf-group { min-height: 0; padding-block: clamp(72px, 12svh, 128px) clamp(40px, 6svh, 64px); border-bottom: 0 }
 .vf[data-motion=false] .vf-numeral { display: none }
 .vf[data-motion=false] .vf-close .vf-copy { grid-column: 1 / -1 }
+.vf[data-motion=false] .vf-cover { max-width: none }
 
 /* Narrow and portrait screens: phone above, copy below, ring in thumb reach. */
 @media (max-width: 860px), (max-aspect-ratio: 1/1) {
   .vf {
     --pad: clamp(18px, 5.4vw, 40px);
     --col: calc(100vw - 2 * var(--pad));
-    --display: clamp(32px, min(10.4vw, 6.2svh), 72px);
+    --display: clamp(40px, min(14.2vw, 8.6svh), 96px);
     --title: clamp(28px, min(9vw, 5.2svh), 64px);
     --body: clamp(15px, min(4.1vw, 2.1svh), 20px);
     --mono: clamp(11px, 2.9vw, 13px);
@@ -433,7 +447,8 @@
   .vf .vf-body:has(+ .vf-short) { display: none }
   .vf[data-motion=true] .vf-copy { top: calc(60px + var(--ph) + 2.4svh); transform-origin: 0 0 }
   .vf[data-motion=true] .vf-stop .vf-copy { transform: none }
-  .vf[data-motion=true] :is(.vf-hero, .vf-close) .vf-copy { top: clamp(64px, 9svh, 96px) }
+  .vf[data-motion=true] .vf-stop .vf-cover { top: clamp(64px, 9svh, 96px); width: var(--col) }
+  .vf-cover .vf-lead { font-size: .3em }
   .vf[data-motion=true] .vf-phone {
     --x1: calc(50% - var(--pw) / 2); --y1: 58px;
     --w0: min(44vw, 21svh); --x0: calc(100% - var(--pad) - var(--w0)); --y0: 47svh;
