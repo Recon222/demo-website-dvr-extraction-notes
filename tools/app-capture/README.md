@@ -11,6 +11,9 @@ tools/app-capture/setup.sh ~/app-capture-scratch         # clone, install, patch
 pnpm showcase:capture --app-dir ~/app-capture-scratch    # record app + demo, cut everything
 ```
 
+Each file comes out in two renditions: `public/showcase/screens/<name>.mp4` at 720x1566 for the handset
+on the page, and `public/showcase/screens/hd/<name>.mp4` at 1080x2348 for the enlarged phone view.
+
 Without `--app-dir` the capture command records the demo only, as before. With it, every clip that has
 an `app` cut in `scripts/showcase/capture/clips.mjs` comes from the real app and the rest fall back to
 the demo. `docs/concepts/v2/capture/EDL.md` records which clip came from where.

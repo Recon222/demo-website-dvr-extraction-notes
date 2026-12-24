@@ -25,8 +25,11 @@ before deploying from the same checkout. Never commit a token.
 
 ## What it writes
 
-- `public/showcase/screens/walkthrough.mp4` and `<slug>.mp4`, each with a `.webp` poster. MP4s are
-  git-ignored: stage them with `git add -f <path>`.
+- `public/showcase/screens/walkthrough.mp4` and `<slug>.mp4` at 720x1566, the default rendition, sized
+  for the handset on the page (310 to 480 CSS px wide). Each has a `.webp` poster (804x1748).
+- `public/showcase/screens/hd/<same name>.mp4` at 1080x2348, for the enlarged phone view. Both
+  renditions are encoded from the same recorded frames, not one from the other.
+- MP4s are git-ignored: stage them with `git add -f <path>`.
 - `docs/concepts/v2/capture/EDL.md`: cut points, durations, sizes and the list of what is stubbed.
 - `.capture/` (git-ignored): the near-lossless segment masters (`masters/` for the demo, `app-masters/`
   for the app), `segments.json` with every mark,
@@ -49,7 +52,8 @@ before deploying from the same checkout. Never commit a token.
 
 Time is stepped, not real. JS timers and `Date` run on Playwright's clock and every CSS animation is
 paused and seeked by one frame per screenshot, so a slow machine produces the same footage as a fast
-one. Frames are rasterised at exactly 1080 px wide, so nothing is resampled.
+one. Frames are rasterised at exactly 1080 px wide, so the hd rendition is not resampled at all and
+the default one is scaled down once.
 
 ## Changing the footage
 

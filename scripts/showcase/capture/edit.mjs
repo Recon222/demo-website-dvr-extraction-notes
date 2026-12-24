@@ -14,7 +14,9 @@ const work = resolve(option('work') ?? '.capture')
 const out = resolve(option('out') ?? 'public/showcase/screens')
 const only = option('only')?.split(',')
 const FPS = 30
-mkdirSync(out, { recursive: true })
+mkdirSync(join(out, 'hd'), { recursive: true })
+/** The default rendition: the handset on the page is 310 to 480 CSS px wide. */
+const SMALL = { width: 720, height: 1566 }
 const scratch = join(work, 'edit')
 mkdirSync(scratch, { recursive: true })
 
@@ -52,7 +54,7 @@ function resolvePart(part, source) {
 // Masters are full-range BT.601 as decoded from the screenshots; delivery is limited-range BT.709.
 const DELIVERY = 'scale=in_color_matrix=bt601:out_color_matrix=bt709:out_range=tv:flags=accurate_rnd+full_chroma_int,format=yuv420p,setsar=1'
 
-function build(clip, { crf, maxrate }) {
+function build(clip, { crf, maxrate, hdCrf, hdMaxrate }) {
   const source = sourceFor(clip)
   if (!source) throw new Error(`no masters to cut "${clip.slug}" from`)
   const parts = clip[source].map(part => resolvePart(part, source))
@@ -80,19 +82,21 @@ function build(clip, { crf, maxrate }) {
     cursor = offset + part.seconds
     label = 'x' + (i + 1)
   })
-  filters.push(`[${label}]${DELIVERY}[out]`)
+  // Two renditions from the same frames: the default at handset size, and the full-size one
+  // under hd/ for the enlarged phone view.
+  filters.push(`[${label}]split=2[full][small]`, `[full]${DELIVERY}[hd]`, `[small]scale=${SMALL.width}:${SMALL.height}:flags=lanczos,${DELIVERY}[sd]`)
 
   const file = join(out, clip.slug + '.mp4')
-  ffmpeg([
-    ...inputs, '-filter_complex', filters.join(';'), '-map', '[out]', '-an', '-map_metadata', '-1',
-    '-c:v', 'libx264', '-preset', 'slow', '-profile:v', 'high', '-crf', String(crf), '-maxrate', maxrate, '-bufsize', '4M',
-    '-g', '60', '-r', String(FPS), '-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt709', '-color_range', 'tv',
-    '-movflags', '+faststart', file,
-  ])
+  const hdFile = join(out, 'hd', clip.slug + '.mp4')
+  const encode = (quality, rate) => [
+    '-an', '-map_metadata', '-1', '-c:v', 'libx264', '-preset', 'slow', '-profile:v', 'high', '-crf', String(quality), '-maxrate', rate, '-bufsize', '4M',
+    '-g', '60', '-r', String(FPS), '-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt709', '-color_range', 'tv', '-movflags', '+faststart',
+  ]
+  ffmpeg([...inputs, '-filter_complex', filters.join(';'), '-map', '[sd]', ...encode(crf, maxrate), file, '-map', '[hd]', ...encode(hdCrf, hdMaxrate), hdFile])
   // The poster is the clip's first frame, at twice the phone's logical size.
   const poster = join(out, clip.slug + '.webp')
   ffmpeg(['-i', still, '-vf', 'scale=804:-2:flags=lanczos', '-frames:v', '1', '-c:v', 'libwebp', '-quality', '84', '-update', '1', poster])
-  return { slug: clip.slug, source, file, poster, seconds: +probe(file).toFixed(2), bytes: statSync(file).size, posterBytes: statSync(poster).size, timeline }
+  return { slug: clip.slug, source, file, poster, seconds: +probe(file).toFixed(2), bytes: statSync(file).size, hdBytes: statSync(hdFile).size, posterBytes: statSync(poster).size, timeline }
 }
 
 const report = { clips: [], walkthrough: null, skipped: [] }
@@ -100,13 +104,13 @@ for (const clip of CLIPS) {
   if (only && !only.includes(clip.slug)) continue
   // A clip that only has an app cut cannot be made from demo masters alone: leave it out.
   if (!sourceFor(clip)) { report.skipped.push(clip.slug); console.log(`${clip.slug.padEnd(18)} skipped: no masters for it`); continue }
-  const built = build(clip, { crf: 23, maxrate: '2200k' })
+  const built = build(clip, { crf: 24, maxrate: '900k', hdCrf: 23, hdMaxrate: '2200k' })
   report.clips.push(built)
-  console.log(`${built.slug.padEnd(18)} ${built.source.padEnd(5)} ${String(built.seconds).padStart(6)} s  ${(built.bytes / 1e6).toFixed(2)} MB`)
+  console.log(`${built.slug.padEnd(18)} ${built.source.padEnd(5)} ${String(built.seconds).padStart(6)} s  ${(built.bytes / 1e6).toFixed(2)} MB  hd ${(built.hdBytes / 1e6).toFixed(2)} MB`)
 }
 if (!only || only.includes(WALKTHROUGH.slug)) {
   // The walkthrough has a size cap (8 MB), and its satellite-map beat is the expensive part.
-  const built = build(WALKTHROUGH, { crf: 27, maxrate: '900k' })
+  const built = build(WALKTHROUGH, { crf: 27, maxrate: '300k', hdCrf: 27, hdMaxrate: '900k' })
   report.walkthrough = built
   console.log(`${built.slug.padEnd(18)} ${built.source.padEnd(5)} ${String(built.seconds).padStart(6)} s  ${(built.bytes / 1e6).toFixed(2)} MB`)
 }
@@ -139,6 +143,7 @@ function renderEdl({ clips, walkthrough, skipped }) {
   }
   const used = new Set([...clips.map(clip => clip.source), walkthrough.source])
   const total = clips.reduce((sum, clip) => sum + clip.bytes + clip.posterBytes, walkthrough.bytes + walkthrough.posterBytes)
+  const hdTotal = clips.reduce((sum, clip) => sum + clip.hdBytes, walkthrough.hdBytes)
   const lines = [
     '# Capture EDL',
     '',
@@ -146,13 +151,13 @@ function renderEdl({ clips, walkthrough, skipped }) {
     '',
     '- Sources: **app** is the React Native app\'s own web export (the accurate, current UI). **demo** is this site\'s `/demo`, a hand-built copy of it. The table below says which each clip came from.',
     `- This set: ${clips.filter(clip => clip.source === 'app').length} clips from the app, ${clips.filter(clip => clip.source === 'demo').length} from the demo. The walkthrough is from the ${walkthrough.source}.`,
-    '- Format: 1080x2348, 30 fps, H.264 High, yuv420p, BT.709, faststart, no audio track. Posters are WebP, 804x1748.',
+    '- Two renditions of every file, cut from the same frames: the default `public/showcase/screens/<name>.mp4` at 720x1566 for the handset on the page, and `public/showcase/screens/hd/<name>.mp4` at 1080x2348 for the enlarged phone view. Both 30 fps, H.264 High, yuv420p, BT.709, faststart, no audio track. Posters are WebP, 804x1748.',
     `- Loop: every clip opens on a ${TIMING.hero.toFixed(1)} s still of its own last frame and dissolves (${TIMING.dissolve} s) into the action, so first and last frame are the same picture. The poster is that frame.`,
-    `- Whole set: ${size(total)} (${clips.length} clips, the walkthrough and ${clips.length + 1} posters).`,
+    `- Default set: ${size(total)} (${clips.length} clips, the walkthrough and ${clips.length + 1} posters). The hd/ copies add ${size(hdTotal)}.`,
     '',
     '## Walkthrough',
     '',
-    `\`public/showcase/screens/walkthrough.mp4\`, source **${walkthrough.source}**, ${walkthrough.seconds.toFixed(1)} s, ${size(walkthrough.bytes)}. Parts join with a ${TIMING.dissolve} s dissolve.`,
+    `\`public/showcase/screens/walkthrough.mp4\`, source **${walkthrough.source}**, ${walkthrough.seconds.toFixed(1)} s, ${size(walkthrough.bytes)} (hd ${size(walkthrough.hdBytes)}). Parts join with a ${TIMING.dissolve} s dissolve.`,
     '',
     '| In | Out | Feature | Cut from master |',
     '| --- | --- | --- | --- |',
@@ -160,9 +165,9 @@ function renderEdl({ clips, walkthrough, skipped }) {
     '',
     '## Feature clips',
     '',
-    '| Slug | Source | Duration | Size | In the walkthrough at | Cut from master |',
-    '| --- | --- | --- | --- | --- | --- |',
-    ...clips.map(clip => `| ${clip.slug} | ${clip.source} | ${clip.seconds.toFixed(1)} s | ${size(clip.bytes)} | ${inWalkthrough(clip.slug)} | ${clip.timeline.map(cut).join('; ')} |`),
+    '| Slug | Source | Duration | Size | hd size | In the walkthrough at | Cut from master |',
+    '| --- | --- | --- | --- | --- | --- | --- |',
+    ...clips.map(clip => `| ${clip.slug} | ${clip.source} | ${clip.seconds.toFixed(1)} s | ${size(clip.bytes)} | ${size(clip.hdBytes)} | ${inWalkthrough(clip.slug)} | ${clip.timeline.map(cut).join('; ')} |`),
     '',
     '## Scripted steps',
     '',
