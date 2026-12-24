@@ -8,14 +8,31 @@ session received is [`BRIEF.md`](./BRIEF.md) in this folder.
 
 | Worker | Branch | Session | State |
 |---|---|---|---|
-| Concept **Glass** | `concept/glass` | [open](https://claude.ai/code/session_01AVtA1h7iFDm3AcRAokMuRe) | repitched as a **vandal dome camera** seen through its bubble. Collecting reference photos, then rebuilding. Latest push `3f62d54` still shows the old bare lens |
-| Concept **Housing** | `concept/housing` | [open](https://claude.ai/code/session_01AVtA1j24yp2NFucmAbuvMH) | **"The Watch"**. Checker round 1: REVISE (6 6 5 6 6 4 7 7). Working on round 2 and reference photos. Latest push `e12d096` |
-| Concept **Playback** | `concept/playback` | [open](https://claude.ai/code/session_01AVtA1ibSPh5MNbQPwnL1KB) | **"The Teardown"**, repitched as a **bullet camera in 16 parts**. First pass `2c38ebd` still shows the bare lens. Extending the model against reference photos |
-| App walkthrough capture | `assets/app-walkthrough` | [open](https://claude.ai/code/session_01AVtA1mAVJPNK8dHY92fGzd) | recording the final Track 1 take from `/demo`, then the real app on the web. Nothing pushed yet |
+| Concept **Glass** | `concept/glass` | [open](https://claude.ai/code/session_01AVtA1h7iFDm3AcRAokMuRe) | **"The Varifocal"**, now a white vandal dome seen through its bubble. Round 2: REVISE (7 6 7 7 6 6 6 6). Round 3 build pushed (`079806e`) |
+| Concept **Housing** | `concept/housing` | [open](https://claude.ai/code/session_01AVtA1j24yp2NFucmAbuvMH) | **"The Watch"**, white ceiling turret (black behind `?finish=black`). Round 4: REVISE, no blocker (9 8 9 8 8 8 8 9). Working on round 5 |
+| Concept **Playback** | `concept/playback` | [open](https://claude.ai/code/session_01AVtA1ibSPh5MNbQPwnL1KB) | **"The Teardown"**, a bullet camera in 16 parts. Round 2: REVISE (7 7 7 8 7 6 7 8). Working on round 3 |
+| App walkthrough capture | `assets/app-walkthrough` | [open](https://claude.ai/code/session_01AVtA1mAVJPNK8dHY92fGzd) | `/demo` footage pushed (`9e263d9`: walkthrough + 11 clips). Real app renders headlessly; re-recording everything from it at 720 px wide with 1080 masters |
 | Feature catalog from the app repo | this branch, `docs/concepts/v2/feature-catalog.*` | ran inside the orchestrator | done: 23 features in 5 groups |
 
 `concept/calibrator` is the base for all of them and is not touched. This branch
 (`claude/magical-cori-n1ga02`) carries only shared documents.
+
+## Live previews
+
+Public, stable, in the owner's Vercel account (team `recon222s-projects`), one project per concept,
+each a production deployment of its concept branch:
+
+| Concept | URL | Vercel project |
+|---|---|---|
+| Housing | https://dvren-concept-housing.vercel.app | `dvren-concept-housing` |
+| Glass | https://dvren-concept-glass.vercel.app | `dvren-concept-glass` |
+| Playback | https://dvren-concept-playback.vercel.app | `dvren-concept-playback` |
+
+The projects are linked to the GitHub repository with automatic preview builds turned off, so a
+push does not rebuild them. The orchestrator redeploys a concept after it pushes, with the Vercel
+connector (`create_deployment`, `gitSource` ref `concept/<slug>`, target production). The Mapbox
+token is a project environment variable. To make a project follow its branch on its own, set
+Settings, Environments, Production, Branch Tracking to `concept/<slug>` in the Vercel dashboard.
 
 ## The three lanes
 
@@ -99,3 +116,15 @@ which source.
 - 00:30 UTC: owner asked for Vercel previews. The orchestrator deploys them from its own
   container with the Vercel CLI, one project per concept (`dvren-concept-<slug>`), with the
   Mapbox token as a build variable. Waiting on the owner to confirm the sign-in.
+- 00:40 to 02:07 UTC: temporary Vercel previews (`*.tmp.now`) deployed with the CLI for each
+  concept as it pushed. The owner claimed four of them; those projects are superseded.
+- 00:48 UTC, capture: `/demo` footage pushed. 00:59 UTC: the real React Native app builds for web
+  and runs in headless Chromium; a full re-record from the real UI is under way.
+- 01:00 to 02:03 UTC: Housing rounds 2 to 4, Glass round 2 on the dome, Playback round 2 on the
+  bullet camera. Every concept collected 40 reference photos and rebuilt its camera against them.
+  All three reworked their landing after the orchestrator found them near-identical to the
+  Calibrator's.
+- 02:14 UTC: the owner connected Vercel. Three projects created in their account and each concept
+  deployed to a stable public URL (table above). The owner has links to delete the four claimed
+  temporary projects (`racing-gorge-862ck84`, `rapid-orion-temjpid`, `quick-jade-7ch2h6o`,
+  `prompt-drizzle-tuev6fx`).
