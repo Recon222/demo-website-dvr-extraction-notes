@@ -55,6 +55,16 @@ async function stills() {
     rmSync(png)
     console.log('still', name, JSON.stringify(clip))
   }
+
+  // The narrow still: the whole stage of a phone-sized viewport, with the camera whole.
+  const narrow = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 })
+  await narrow.goto(`${site}/?lens-still=whole`, { waitUntil: 'load' })
+  await narrow.waitForSelector('.pb[data-lens=drawn]')
+  await settle(narrow, 4000)
+  const shot = join(out, 'still-narrow.png')
+  await narrow.screenshot({ path: shot, omitBackground: true })
+  ffmpeg('-i', shot, '-c:v', 'libwebp', '-q:v', '80', join(out, 'still-narrow.webp'))
+  rmSync(shot)
 }
 
 async function preview() {

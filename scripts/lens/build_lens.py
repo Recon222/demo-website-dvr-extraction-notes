@@ -51,6 +51,7 @@ MM = 0.001                 # millimetres -> glTF metres
 # Radial segment counts (the triangle budget lives here).
 SEG_BIG = 96               # barrels and rings: every large visible cylinder
 SEG_MED = 48               # inner glass, inner cells, iris washers
+SEG_HID = 64               # turned parts that are always small or nested: rear group, C/CS ring, iris ring, front cell
 SEG_SMALL = 20             # thumbscrews, posts, screw heads
 SEG_LED = 10               # LED bodies
 BEVEL_SEG = 3              # segments per bevelled lathe corner
@@ -380,15 +381,14 @@ def uv_ticks(rect):
     return f
 
 
-def knurl_ring(mb, r_crest, z0, z1, ribs, r_buried, chamfer=0.28):
+def knurl_ring(mb, r_crest, z0, z1, ribs, chamfer=0.28):
     """Straight knurl as real geometry: flat-topped axial ribs with sloped
     flanks that run out into a chamfer at both ends.  Four columns per rib
-    (crest start, crest end, groove start, groove end); the shell's inner
-    edge is buried in the barrel underneath."""
+    (crest start, crest end, groove start, groove end); the shell is open at
+    both ends, where the barrel's shoulders overlap it."""
     phases = (0.0, 0.52, 0.70, 0.82)
     r_root = r_crest - KNURL_DEPTH
-    rows = [(r_buried, z0, False), (r_root, z0, False), (r_crest, z0 + chamfer, True),
-            (r_crest, z1 - chamfer, True), (r_root, z1, False), (r_buried, z1, False)]
+    rows = [(r_root, z0, False), (r_crest, z0 + chamfer, True), (r_crest, z1 - chamfer, True), (r_root, z1, False)]
     cols = ribs * 4
     verts = []
     for (r, z, ribbed) in rows:
@@ -1121,7 +1121,7 @@ def build_front_ring():
              N(R, 4.5, 0.25), N(15.28, 4.5), N(15.28, 7.5, 0.12),
              N(14.3, 7.5), N(14.3, 2.0, 0, INT), N(12.6, 2.0), N(12.6, 0.5, 0.1)]
     lathe(mb, nodes, SEG_BIG)
-    thread(mb, 15.4, 15.9, 4.75, 7.4, 0.75, SEG_BIG, MBK, core_r=15.28)
+    thread(mb, 15.4, 15.9, 4.75, 7.4, 0.75, SEG_HID, MBK, core_r=15.28)
     return mb, {}
 
 
@@ -1130,7 +1130,7 @@ def build_front_group():
     mb, g1, g2 = MeshBuilder(), MeshBuilder(), MeshBuilder()
     nodes = [N(12.4, 2.2, 0.1, MBK), N(14.0, 2.2, 0.25), N(14.0, 9.5, 0.25), N(9.0, 9.5, 0.1, INT),
              N(9.0, 8.6), N(9.6, 8.6), N(9.6, 7.3), N(12.4, 7.3)]
-    lathe(mb, nodes, SEG_BIG)
+    lathe(mb, nodes, SEG_HID)
     lens(g1, 12.3, 0.9, 22.0, 2.4, -14.0, "glass_front", clear_b=10.5, seg=SEG_BIG, rings=GLASS_RINGS + 2)
     lens(g2, 9.5, 5.0, 25.0, 9.3, 40.0, "glass_inner")
     return mb, {"front_group_glass_front": g1, "front_group_glass_inner": g2}
@@ -1149,7 +1149,7 @@ def build_zoom_barrel():
              N(16.6, 23.0, 0.12), N(16.6, 20.8), N(13.2, 20.8, 0, INT), N(13.2, 9.8),
              N(14.3, 9.8, 0, MBK), N(14.3, 7.8), N(16.1, 7.8)]
     lathe(mb, nodes, SEG_BIG)
-    knurl_ring(mb, ZOOM_R, 9.8, 17.4, ZOOM_RIBS, 18.45)
+    knurl_ring(mb, ZOOM_R, 9.8, 17.4, ZOOM_RIBS)
     thumbscrew(mb, ZOOM_KNOB_DEG, ZOOM_R - 0.3, 13.6)
     inner_group(mb, g, 13.0, 15.2, 13.19, 8.2, 13.6, -18.0, 14.6, -22.0)
     return mb, {"zoom_barrel_glass": g}
@@ -1162,7 +1162,7 @@ def build_iris_unit():
     nodes = [N(13.5, 21.0, 0.1, BARE), N(16.3, 21.0, 0.2), N(16.3, 23.2, 0, MBK), N(19.0, 23.2, 0.3),
              N(19.0, 26.3, 0.1), N(18.65, 26.3, 0.08), N(18.65, 26.8, 0.08), N(19.0, 26.8, 0.1),
              N(19.0, 30.8, 0.3), N(16.3, 30.8, 0, BARE), N(16.3, 33.0, 0.2), N(13.5, 33.0, 0.1, INT)]
-    lathe(mb, nodes, SEG_BIG, bseg=2)
+    lathe(mb, nodes, SEG_HID, bseg=2)
     # Blade race: two black washers with the blades between them.
     for z0, z1 in ((25.95, 26.5), (27.7, 28.25)):
         lathe(mb, [N(10.8, z0, 0.08, INT), N(13.49, z0), N(13.49, z1), N(10.8, z1, 0.08)], SEG_MED)
@@ -1220,7 +1220,7 @@ def build_focus_barrel():
              N(FOCUS_LABEL_R, z_lab + LABEL_BAND), N(FOCUS_LABEL_R, 47.0, 0.3),
              N(16.3, 47.0, 0.12), N(16.3, 44.8), N(13.0, 44.8, 0, INT), N(13.0, 33.4), N(16.6, 33.4, 0, MBK)]
     lathe(mb, nodes, SEG_BIG, bseg=2)
-    knurl_ring(mb, FOCUS_R, 34.5, 42.15, FOCUS_RIBS, 21.35)
+    knurl_ring(mb, FOCUS_R, 34.5, 42.15, FOCUS_RIBS)
     thumbscrew(mb, FOCUS_KNOB_DEG, FOCUS_R - 0.3, 38.3)
     inner_group(mb, g, 37.4, 39.4, 12.99, 7.7, 36.6, 16.0, 40.4, 30.0)
     return mb, {"focus_barrel_glass": g}
@@ -1234,8 +1234,8 @@ def build_rear_group():
              N(18.0, 50.3, 0.4), N(15.5, 52.8, 0.15, BRUSH), N(15.5, FLANGE_Z, 0.25, BRUSH),
              N(12.12, FLANGE_Z, 0, BARE), N(12.12, 59.5, 0.12), N(8.2, 59.5, 0.1, INT), N(8.2, 58.95),
              N(9.0, 58.95), N(9.0, 50.0), N(12.5, 50.0)]
-    lathe(mb, nodes, SEG_BIG, bseg=2)
-    thread(mb, 12.22, CS_THREAD_R, FLANGE_Z + 0.5, 59.4, CS_THREAD_PITCH, SEG_BIG, BARE, core_r=12.12)
+    lathe(mb, nodes, SEG_HID, bseg=2)
+    thread(mb, 12.22, CS_THREAD_R, FLANGE_Z + 0.5, 59.4, CS_THREAD_PITCH, SEG_HID, BARE, core_r=12.12)
     lens(g1, 8.9, 56.0, 20.0, 58.8, None, "glass_inner")
     lens(g2, 8.9, 51.0, 25.0, 55.4, 18.0, "glass_inner")
     return mb, {"rear_group_glass_rear": g1, "rear_group_glass_inner": g2}
@@ -1256,8 +1256,8 @@ def build_cs_ring():
     nodes = [N(12.85, z0, 0.15, MBK), N(15.5, z0, 0.3), N(15.5, z0 + 1.2, 0.08), N(15.25, z0 + 1.2, 0.06),
              N(15.25, z0 + 1.6, 0.06), N(15.5, z0 + 1.6, 0.08), N(15.5, z1, 0.3), N(12.12, z1, 0, BARE),
              N(12.12, z1 + 4.2, 0.12), N(10.6, z1 + 4.2, 0.1, INT), N(10.6, z1 - 0.4), N(12.85, z1 - 0.4, 0, BARE)]
-    lathe(mb, nodes, SEG_BIG, bseg=2)
-    thread(mb, 12.22, CS_THREAD_R, z1 + 0.5, z1 + 4.1, CS_THREAD_PITCH, SEG_BIG, BARE, core_r=12.12)
+    lathe(mb, nodes, SEG_HID, bseg=2)
+    thread(mb, 12.22, CS_THREAD_R, z1 + 0.5, z1 + 4.1, CS_THREAD_PITCH, SEG_HID, BARE, core_r=12.12)
     screw = frame((0, 15.3, z0 + 3.3), (0, 1, 0), (1, 0, 0))
     lathe(mb, [N(0.55, 0.0, mat=BARE), N(1.0, 0.0), N(1.0, 0.45, 0.12), N(0.55, 0.45), N(0.55, 0.05, 0, INT)],
           12, xf=screw, bseg=2)
@@ -1270,7 +1270,7 @@ def build_ir_cut():
     a two-window carrier sliding between plates, solenoid coil."""
     mb, cy, cl = MeshBuilder(), MeshBuilder(), MeshBuilder()
     h = HOLDER_Z                    # everything below is measured from the collar front
-    lathe(mb, [N(13.15, h, 0.15, PBLK), N(15.5, h, 0.3), N(15.5, h + 5.1), N(13.15, h + 5.1)], SEG_BIG)
+    lathe(mb, [N(13.15, h, 0.15, PBLK), N(15.5, h, 0.3), N(15.5, h + 5.1), N(13.15, h + 5.1)], SEG_HID)
     fx, fw, fh = 4.5, 28.0, 22.0
     plate(mb, rrect(fx, 0, fw, fh, 1.6), h + 4.9, h + 6.4, PBLK, holes=[circle(0, 0, 6.0, 40)], bevel=0.3)
     for sy in (-1, 1):
@@ -1505,8 +1505,8 @@ def build_housing():
     for _ in range(7):
         nodes += [N(Ro - 1.0, z, 0.18), N(Ro - 1.9, z), N(Ro - 1.9, z + 1.3), N(Ro - 1.0, z + 1.3, 0.18)]
         z += 3.0
-    nodes += [N(Ro - 1.0, 125.0, 0.2), N(Ro, 125.8, 0.3), N(Ro, HOUSING_Z1, 0.45), N(37.4, HOUSING_Z1, 0.15, BRUSH),
-              N(37.4, 124.0), N(Ri, 124.0), N(Ri, 5.0), N(34.5, 5.0, 0.15), N(34.5, 3.4, 0.15), N(36.6, 3.4)]
+    nodes += [N(Ro - 1.0, 125.0, 0.2), N(Ro, 125.8, 0.3), N(Ro, HOUSING_Z1, 0.45), N(37.4, HOUSING_Z1, 0, BRUSH),
+              N(37.4, 124.0), N(Ri, 124.0), N(Ri, 5.0), N(34.5, 5.0), N(34.5, 3.4), N(36.6, 3.4)]
     lathe(mb, nodes, SEG_BIG, bseg=2)
     box(mb, 0, Ro + 0.1, 16.0, 44.0, 11.0, 3.0, PAINT, r=1.2, bevel=0.5)          # sunshield screw boss
     box(mb, 0, -(Ro + 1.0), 96.0, 118.0, 24.0, 8.0, PAINT, r=1.6, bevel=0.7)      # bracket foot

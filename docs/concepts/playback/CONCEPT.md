@@ -41,8 +41,9 @@ two-line headline with the product name as a run-in, the playback rail and its f
 on screen, and the optical axis drawn as a centreline through the parts into the phone, with a
 numbered marker per act that matches the rail and jumps to that act.
 
-When the canvas has drawn, the camera is whole for a moment, then takes itself apart along the
-axis and rests. After that it draws only when the scroll or a mouse moves.
+The page opens on the whole camera, as a still and then as the first frame of the canvas in the
+same pose. It then takes itself apart along the axis and rests. After that it draws only when
+the scroll or a mouse moves.
 
 ## The handoff
 
@@ -70,8 +71,12 @@ Scrubbed by the scroll, both ways:
 - Three tiers of entrance: the act opener (one large word, a summary, the act's chapters as jump
   links, the lens tilting off-axis), the first chapter of an act (full line-by-line reveal), and
   later chapters (a quicker change-over).
-- A part advances on nearly every chapter (sixteen parts over 23 chapters). Between two stops the
-  camera tips a few degrees off the phone's axis and opens, so the moving part is seen to seat.
+- In the tour the camera is watched from the front, so parts that have not been fitted wait off
+  the right-hand edge and slide in when their turn comes. Each act's opener brings in a part
+  that can be seen from the front (the body, the focus ring, the iris unit, the ring of LEDs,
+  the sunshield), and each chapter lands whole parts, so the picture around the phone is
+  different in every act and no stop holds a part half-way.
+- The camera is never larger than the room beside the copy column allows.
 - Within a stop the copy drifts and the rule under the headline fills with the scroll.
 - A large ghost numeral behind the copy rolls like a tape counter.
 - Playback rail: a segment per act, a tick per chapter, a boxed playhead, a readout
@@ -94,7 +99,7 @@ tour. The rail becomes a transport bar: play, rocker, track, index.
 Under `prefers-reduced-motion` the page is a plain document: stops in flow, a sticky phone that
 swaps posters (each chapter carries its own still on small screens), video with manual controls
 instead of autoplay, no canvas. Each act opens on the still of the camera as built so far. Seven rendered stills of the lens (`public/showcase/lens/still-*.webp`), one per stage of
-assembly plus the finished lens, stand in for the 3D scene there, before the 3D chunk has drawn,
+assembly, the finished camera, and one framed for a narrow screen, stand in for the 3D scene there, before the 3D chunk has drawn,
 without WebGL and after a lost context. They sit in boxes framed on the phone, so nothing shifts
 when the canvas takes over.
 
@@ -129,10 +134,10 @@ Measured numbers are in the next section of this file after each capture run
 (`node scripts/showcase/capture.mjs stats`).
 
 - Camera: modelled headless in Blender 5.3.1 from `scripts/lens/build_lens.py` (see
-  `scripts/lens/README.md`). Sixteen parts, 156,740 triangles, knurls and LEDs in geometry,
+  `scripts/lens/README.md`). Sixteen parts, 142,472 triangles, knurls and LEDs in geometry,
   engraving and board detail as base colour, normal and metallic-roughness maps, ambient
   occlusion baked per part into vertex colours.
-- `public/showcase/lens/lens.glb`: 1,455,196 bytes on disk, 767 KB over the wire, meshopt
+- `public/showcase/lens/lens.glb`: 1,368,924 bytes on disk, 742 KB over the wire, meshopt
   compressed, six WebP textures inside it.
 - Environment: no file. Six light cards rendered once into a 512 px cube map.
 - Materials are set on the page (`components/showcase/lens/materials.ts`): coated glass by
@@ -151,17 +156,21 @@ Measured numbers are in the next section of this file after each capture run
 | | |
 |---|---|
 | Draw calls, last frame | 81 |
-| Triangles, last frame | 167,528 (the model is 156,740; the rest is the environment's light cards) |
+| Triangles, last frame | 153,260 (the model is 142,472; the rest is the environment's light cards) |
 | Textures on the GPU | 10 |
 | Shader programs | 12 |
-| `lens.glb` over the wire | 767 KB |
-| Camera still before the canvas draws | 28 KB (one of seven, 12 to 28 KB each) |
+| `lens.glb` over the wire | 742 KB |
+| Camera still before the canvas draws | 15 KB (one of eight, 10 to 25 KB each) |
 | JavaScript, whole page including the 3D chunk | 471 KB transferred |
 | First Load JS for `/` | 169 kB (the 3D chunk is separate and loads when idle) |
-| Video, whole page scrolled | 13.2 MB (the 7.2 MB walkthrough plus the clips of the chapters passed) |
+| Video, whole page scrolled | 5.0 MB (the walkthrough is 3.8 MB; clips load as their chapters are reached) |
+| Everything, whole page scrolled | 7.3 MB |
 | Console errors or warnings, load and full scroll | none |
 
-The model is over the brief's 150k triangle guide by about 7k and at its 1.5 MB guide on disk.
+The captures from the assets branch are 1080 px wide. They are re-encoded here at 720 px wide
+(H.264, CRF 27), which covers the phone frame at two device pixels per CSS pixel: 20 MB became
+8.5 MB for the twelve files.
+
 Long tasks cannot be judged here: the container renders WebGL in software, where one frame of
 this scene takes from half a second to several seconds. Frame cost on a GPU is not measured.
 

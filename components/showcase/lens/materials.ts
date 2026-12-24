@@ -52,7 +52,7 @@ export function makeMaterials(): Record<string, THREE.Material> {
     interior_black: new THREE.MeshStandardMaterial({ color: '#030303', roughness: 0.95, metalness: 0 }),
     cable: new THREE.MeshStandardMaterial({ color: '#0e0e10', roughness: 0.7, metalness: 0 }),
     // The body: satin painted die-cast, a slightly warm white so it does not burn out on a black page.
-    paint_white: new THREE.MeshPhysicalMaterial({ color: '#d9d6cf', roughness: 0.46, metalness: 0, clearcoat: 0.35, clearcoatRoughness: 0.4, envMapIntensity: 0.9 }),
+    paint_white: new THREE.MeshPhysicalMaterial({ color: '#d8d8d6', roughness: 0.46, metalness: 0, clearcoat: 0.35, clearcoatRoughness: 0.4, envMapIntensity: 0.9 }),
     cable_white: new THREE.MeshStandardMaterial({ color: '#cfccc6', roughness: 0.62, metalness: 0 }),
     rubber: new THREE.MeshStandardMaterial({ color: '#0b0b0c', roughness: 0.92, metalness: 0 }),
     glass_window: glass('#07080a', [90, 140], 0.16),

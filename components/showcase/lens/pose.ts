@@ -1,4 +1,4 @@
-import type { LensState, StopKind } from '../timeline'
+import type { LensState, Stop, StopKind } from '../timeline'
 
 /** One entry of `public/showcase/lens/parts.json`, written by the Blender script. */
 export type Part = {
@@ -15,14 +15,17 @@ export type Part = {
 }
 
 /**
- * The order the camera goes together in: the boards on either side of the
- * image plane, the lens from its mount outward, then the IR board, the body
- * over all of it, the front, the back, the sunshield and the bracket. A part
- * the list does not name is fitted last.
+ * The order the camera goes together in, dealt to the acts in turn. Each act
+ * opens with a part that can be seen from the front, where the tour is watched
+ * from: the body, the focus ring, the iris unit, the ring of LEDs, the
+ * sunshield. A part the list does not name is fitted last.
  */
 const ASSEMBLY = [
-  'sensor_board', 'main_board', 'ir_cut', 'cs_ring', 'rear_group', 'focus_barrel', 'iris_unit', 'zoom_barrel',
-  'front_group', 'front_ring', 'ir_board', 'housing', 'front_bezel', 'rear_cap', 'sunshield', 'bracket',
+  'housing', 'sensor_board', 'main_board', 'ir_cut',
+  'focus_barrel', 'cs_ring', 'rear_group',
+  'iris_unit', 'zoom_barrel', 'front_group',
+  'ir_board', 'front_ring', 'front_bezel',
+  'sunshield', 'rear_cap', 'bracket',
 ]
 
 /** Parts that turn as they seat, like a thread taking up. Boards, the body and the bracket slide. */
@@ -58,39 +61,58 @@ export function dealParts(parts: Part[], acts: number): Part[][] {
 
 export type PartPose = {
   name: string
-  /** Distance pushed along the axis from the assembled position: positive toward the scene, negative behind the image plane. */
+  /** Distance along the axis from the assembled position: positive toward the scene, negative behind the image plane. */
   offset: number
+  /** 0 when the part is in line with the camera, 1 when it is waiting off to the side of the stage. */
+  aside: number
   turn: number
   seated: number
 }
 
 /**
- * Where every part sits for a given state. A part that has not seated stands
- * off from its neighbour on the image-plane side by a gap, scaled by `spread`,
- * and everything beyond it rides along. Seating a part closes its own gap. The
- * two chains, in front of the image plane and behind it, run in opposite
- * directions away from the phone.
+ * Where every part is for a given state.
+ *
+ * Laid apart, each part has a slot on the axis: the parts in front of the
+ * image plane run out toward the scene, the ones behind it run back, each
+ * standing off from its neighbour by a gap. `spread` scales the slots. A part
+ * travels from its slot to its assembled position as it seats, on its own.
+ *
+ * `aside` is for the tour, where the camera is watched end-on and parts in
+ * their slots would hide what has been built: a part that has not seated waits
+ * off to the side and slides in when its turn comes.
  */
-export function partPoses(parts: Part[], acts: number, state: LensState, spread: number, intro = 1): PartPose[] {
+export function partPoses(parts: Part[], acts: number, state: LensState, spread: number, aside = 0, intro = 1): PartPose[] {
   const dealt = dealParts(parts, acts)
-  const built = (state.built * dealt.length) / Math.max(1, acts)
+  const scale = dealt.length / Math.max(1, acts)
+  // How much of a group is home at a stop. An act's opener brings in its first
+  // part, each chapter brings in whole parts, and its last chapter the last one,
+  // so a stop never holds a part half-way.
+  const homeAt = (stop: Stop, group: number, size: number) => {
+    if (stop.kind === 'hero') return 0
+    if (stop.kind === 'close') return size
+    const at = stop.act * scale
+    if (group < Math.floor(at)) return size
+    if (group > Math.floor(at)) return 0
+    return stop.steps ? 1 + Math.round(((size - 1) * stop.step) / stop.steps) : size
+  }
   const seated = new Map<string, number>()
-  dealt.forEach((group, g) => group.forEach((part, k) => {
-    // Parts of one act seat one after another, overlapping slightly.
-    const local = clamp(built - g)
-    const window = group.length > 1 ? 0.6 : 1
-    const start = group.length > 1 ? (k / (group.length - 1)) * (1 - window) : 0
-    seated.set(part.name, smooth((local - start) / window))
-  }))
+  dealt.forEach((group, g) => {
+    const from = homeAt(state.stops[0], g, group.length), to = homeAt(state.stops[1], g, group.length)
+    group.forEach((part, k) => {
+      const a = k < from ? 1 : 0, b = k < to ? 1 : 0
+      seated.set(part.name, a + (b - a) * smooth(state.travel))
+    })
+  })
   const poses: PartPose[] = []
   const chain = (members: Part[], direction: 1 | -1, gapOf: (index: number) => number) => {
-    let offset = 0
+    let slot = 0
     members.forEach((part, index) => {
       const s = seated.get(part.name) ?? 1
-      offset += gapOf(index) * REACH * (1 - s) * spread * intro
+      slot += gapOf(index) * REACH
       poses.push({
         name: part.name,
-        offset: offset * direction,
+        offset: slot * (1 - s) * spread * intro * direction,
+        aside: (1 - s) * aside,
         turn: (THREADED.has(part.name) ? (1 - s) * (index % 2 ? -1 : 1) * 1.1 : 0) + (DIALS[part.name] ?? 0) * state.dial * DETENT,
         seated: s,
       })
@@ -128,6 +150,8 @@ export type RigPose = {
   roll: number
   /** How far apart the unseated parts stand, 0 to 1. */
   spread: number
+  /** 1 where unseated parts wait off to the side of the stage, 0 where they lie on the axis. */
+  aside: number
   /** 0 hides the lens, 1 shows it at full strength. */
   light: number
 }
@@ -135,31 +159,25 @@ export type RigPose = {
 export type RigSet = Record<StopKind, RigPose>
 
 export const DESKTOP: RigSet = {
-  hero: { x: 0, y: 0.05, fall: 21, lean: 32, size: 0.56, roll: 0, spread: 1, light: 1 },
-  act: { x: 0, y: 0, fall: 22, lean: 87, size: 1.72, roll: 0, spread: 0.16, light: 1 },
-  chapter: { x: 0, y: 0, fall: 22, lean: 90, size: 1.84, roll: 0, spread: 0.06, light: 0.92 },
+  hero: { x: 0, y: 0.05, fall: 21, lean: 32, size: 0.56, roll: 0, spread: 1, aside: 0, light: 1 },
+  act: { x: 0, y: 0, fall: 22, lean: 86, size: 1.72, roll: 0, spread: 0.3, aside: 1, light: 1 },
+  chapter: { x: 0, y: 0, fall: 22, lean: 90, size: 1.84, roll: 0, spread: 0.3, aside: 1, light: 0.92 },
   // The bookend: the landing's own diagonal, aimed into the phone, with the camera whole and clear of the handset.
-  close: { x: -1.55, y: 0.36, fall: 21, lean: 32, size: 0.8, roll: 0, spread: 0, light: 1 },
+  close: { x: -1.42, y: 0.28, fall: 21, lean: 32, size: 0.66, roll: 0, spread: 0, aside: 0, light: 1 },
 }
 
 // On a narrow screen the stack is seen more nearly end-on, so the camera's face
 // and the run of parts behind it fit in the column beside the phone.
 export const MOBILE: RigSet = {
-  hero: { x: -0.1, y: 0.02, fall: 42, lean: 56, size: 0.66, roll: 0, spread: 0.62, light: 1 },
-  act: { x: 0, y: 0, fall: 42, lean: 87, size: 1.6, roll: 0, spread: 0.12, light: 1 },
-  chapter: { x: 0, y: 0, fall: 42, lean: 90, size: 1.76, roll: 0, spread: 0.05, light: 0.92 },
-  close: { x: -0.86, y: 0.26, fall: 42, lean: 50, size: 0.74, roll: 0, spread: 0, light: 1 },
+  hero: { x: -0.1, y: 0.02, fall: 42, lean: 56, size: 0.66, roll: 0, spread: 0.62, aside: 0, light: 1 },
+  act: { x: 0, y: 0, fall: 42, lean: 87, size: 1.6, roll: 0, spread: 0.12, aside: 1, light: 1 },
+  chapter: { x: 0, y: 0, fall: 42, lean: 90, size: 1.76, roll: 0, spread: 0.05, aside: 1, light: 0.92 },
+  close: { x: -0.86, y: 0.26, fall: 42, lean: 50, size: 0.74, roll: 0, spread: 0, aside: 0, light: 1 },
 }
 
 export function rigAt(set: RigSet, state: LensState): RigPose {
   const a = set[state.from], b = set[state.to], m = state.mix
   const mixed = {} as RigPose
   for (const key of Object.keys(a) as (keyof RigPose)[]) mixed[key] = a[key] + (b[key] - a[key]) * m
-  // Between two stops of the tour the camera tips a little off the phone's axis
-  // and opens up, so the part that is moving can be seen going home.
-  if (state.from !== 'hero' && state.to !== 'close' && state.from !== 'close') {
-    mixed.lean -= state.swing * 6
-    mixed.spread += state.swing * 0.08
-  }
   return mixed
 }

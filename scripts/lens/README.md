@@ -91,10 +91,10 @@ after `gltf-transform dequantize`).
 
 | | |
 |---|---|
-| Triangles | 156,740 (ceiling 170k) |
+| Triangles | 142,472 (target 145k, ceiling 170k) |
 | Meshes / primitives (draw calls) | 27 / 71 |
 | Materials / textures | 20 / 6 |
-| `lens.glb` | 1,455,196 bytes (759 KB gzipped), raw GLB about 7.6 MB |
+| `lens.glb` | 1,368,924 bytes (734 KB gzipped), raw GLB about 7 MB |
 | `metal_black` base / normal / MR | 22.0 / 24.0 / 19.5 KB (WebP, 2048x512) |
 | `pcb` base / normal / MR | 223.7 / 28.5 / 75.1 KB (WebP, 2048x1024 and 1024x512) |
 | Housing | 80 mm diameter; bezel front to rear wall 162 mm; 221.5 mm with sunshield overhang and bracket |
@@ -104,3 +104,10 @@ after `gltf-transform dequantize`).
 `meshopt --level high` last (14-bit positions and UVs, filtered normals).
 Flatten, join, instance and simplify are not run, so node names and triangle
 counts survive.
+
+Where the triangle budget is spent deliberately: 96 radial segments on what is
+seen large or end-on (housing, bezel, window, IR board, lens front ring, zoom
+and focus rings); 64 (`SEG_HID`) on turned parts that are always small or
+nested (front cell, iris ring, rear group, C/CS ring, lens-holder collar and
+their threads). The knurl shells are open at both ends, under the barrel
+shoulders.

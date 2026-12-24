@@ -26,7 +26,7 @@ const FOV = 11.5
 const DISTANCE = 70
 const AXIS = new THREE.Vector3(0, 0, -1)
 const FORWARD = new THREE.Vector3(0, 0, 1)
-const RIG_KEYS: (keyof RigPose)[] = ['x', 'y', 'fall', 'lean', 'size', 'roll', 'spread', 'light']
+const RIG_KEYS: (keyof RigPose)[] = ['x', 'y', 'fall', 'lean', 'size', 'roll', 'spread', 'aside', 'light']
 
 /** Reports where an act's group of parts is on screen, so its label can follow it. */
 type CalloutSink = (act: number, x: number, y: number, show: number) => void
@@ -38,7 +38,7 @@ function Model({ onFirstFrame, onCallout, onAxis, shell }: { onFirstFrame: () =>
   const { size, invalidate, camera, gl } = useThree()
   const rig = useRef<THREE.Group>(null)
   const drawn = useRef(false)
-  const eased = useRef<{ rig?: RigPose; parts: Record<string, { offset: number; turn: number }> }>({ parts: {} })
+  const eased = useRef<{ rig?: RigPose; parts: Record<string, { offset: number; turn: number; aside: number }> }>({ parts: {} })
 
   const { nodes, plane, radius } = useMemo(() => {
     const materials = makeMaterials()
@@ -66,10 +66,10 @@ function Model({ onFirstFrame, onCallout, onAxis, shell }: { onFirstFrame: () =>
         mesh.material = target
       }
     })
-    const found: Record<string, { node: THREE.Object3D; z: number; turn: number }> = {}
+    const found: Record<string, { node: THREE.Object3D; x: number; y: number; z: number; turn: number }> = {}
     for (const part of parts) {
       const node = scene.getObjectByName(part.name)
-      if (node) found[part.name] = { node, z: node.position.z, turn: node.rotation.z }
+      if (node) found[part.name] = { node, x: node.position.x, y: node.position.y, z: node.position.z, turn: node.rotation.z }
     }
     // The body sets the scale; the image plane is where the camera meets the phone.
     const body = (manifest as { housingRadius?: number }).housingRadius
@@ -99,12 +99,25 @@ function Model({ onFirstFrame, onCallout, onAxis, shell }: { onFirstFrame: () =>
   const up = useMemo(() => new THREE.Vector3(), [])
   const level = useMemo(() => new THREE.Vector3(), [])
   const side = useMemo(() => new THREE.Vector3(), [])
+  const away = useMemo(() => new THREE.Vector3(), [])
+  const undo = useMemo(() => new THREE.Quaternion(), [])
   const aim = useMemo(() => new THREE.Quaternion(), [])
 
   useFrame((_, delta) => {
     const group = rig.current
     if (!group) return
-    const target = rigAt(lens.narrow ? MOBILE : DESKTOP, lens.state)
+    const set = lens.narrow ? MOBILE : DESKTOP
+    const target = rigAt(set, lens.state)
+    // The opening beat: the page opens on the whole camera in its closing pose, then lays it apart.
+    if (lens.intro < 1) for (const key of RIG_KEYS) target[key] = set.close[key] + (target[key] - set.close[key]) * lens.intro
+    // On a narrower stage the laid-out camera is drawn smaller, so it stays under the copy rather than on it.
+    if (!lens.narrow) target.size *= 1 - (1 - Math.max(0.74, Math.min(1, size.width / 1440))) * (1 - target.aside)
+    // In the tour the camera may only be as large as the room beside the copy allows.
+    if (!lens.narrow && lens.clear > 0) {
+      const tour = lens.state.from === 'hero' ? lens.state.mix : lens.state.to === 'close' ? 1 - lens.state.mix : lens.state.from === 'close' ? 0 : 1
+      const cap = (2 * lens.clear) / (lens.phone.width * 1.2)
+      if (target.size > cap) target.size += (cap - target.size) * tour
+    }
     target.lean += lens.pointer.x * 2.2
     target.fall += lens.pointer.y * 1.6
     // Ease toward the target so a coarse wheel step still reads as one motion,
@@ -117,17 +130,16 @@ function Model({ onFirstFrame, onCallout, onAxis, shell }: { onFirstFrame: () =>
       current[key] += gap * k
       if (Math.abs(gap) > 0.002) moving = true
     }
-    const poses = partPoses(parts, lens.acts, lens.state, current.spread, lens.intro)
+    const poses = partPoses(parts, lens.acts, lens.state, current.spread, current.aside, lens.intro)
     for (const pose of poses) {
       const entry = nodes[pose.name]
       if (!entry) continue
-      const state = (eased.current.parts[pose.name] ??= { offset: pose.offset, turn: pose.turn })
-      const dz = pose.offset - state.offset, dr = pose.turn - state.turn
+      const state = (eased.current.parts[pose.name] ??= { offset: pose.offset, turn: pose.turn, aside: pose.aside })
+      const dz = pose.offset - state.offset, dr = pose.turn - state.turn, da = pose.aside - state.aside
       state.offset += dz * k
       state.turn += dr * k
-      if (Math.abs(dz) > 0.0005 * radius || Math.abs(dr) > 0.002) moving = true
-      entry.node.position.z = entry.z - state.offset
-      entry.node.rotation.z = entry.turn + state.turn
+      state.aside += da * k
+      if (Math.abs(dz) > 0.0005 * radius || Math.abs(dr) > 0.002 || Math.abs(da) > 0.002) moving = true
     }
 
     const unit = (2 * DISTANCE * Math.tan(THREE.MathUtils.degToRad(FOV / 2))) / size.height
@@ -151,6 +163,16 @@ function Model({ onFirstFrame, onCallout, onAxis, shell }: { onFirstFrame: () =>
     roll.setFromAxisAngle(AXIS, -lean2 - THREE.MathUtils.degToRad(current.roll))
     group.quaternion.copy(turn).multiply(roll)
     group.scale.setScalar((current.size * phone.width * unit) / (2 * radius))
+    // Parts waiting their turn stand off the right-hand edge of the stage and slide in along the screen.
+    const reach = (size.width * unit * 0.62 + radius * group.scale.x * 2.6) / group.scale.x
+    away.set(1, -0.12, 0).applyQuaternion(undo.copy(group.quaternion).invert())
+    for (const part of parts) {
+      const entry = nodes[part.name], state = eased.current.parts[part.name]
+      if (!entry || !state) continue
+      entry.node.position.set(entry.x + away.x * reach * state.aside, entry.y + away.y * reach * state.aside, entry.z - state.offset + away.z * reach * state.aside)
+      entry.node.rotation.z = entry.turn + state.turn
+      entry.node.visible = state.aside < 0.985
+    }
     if (shell.current) shell.current.style.opacity = String(Math.max(0, Math.min(1, current.light)))
 
     // On the landing stop each act's group of parts carries its act's name.
@@ -223,12 +245,12 @@ export default function LensCanvas({ onFirstFrame, onLost, onCallout, onAxis }: 
         <Lightformer form="rect" intensity={6} position={[0, 10, 3]} rotation-x={Math.PI / 2} scale={[18, 6, 1]} />
         <Lightformer form="rect" intensity={5} position={[-11, 1, 3]} rotation-y={Math.PI / 2} scale={[12, 2.4, 1]} />
         <Lightformer form="rect" intensity={3.2} position={[11, 3, -2]} rotation-y={-Math.PI / 2} scale={[12, 2, 1]} />
-        <Lightformer form="rect" intensity={2.2} color="#ff8a3c" position={[9, -5, 4]} rotation-y={-Math.PI / 2} scale={[8, 1.2, 1]} />
+        <Lightformer form="rect" intensity={0.7} color="#ffb98a" position={[9, -5, 4]} rotation-y={-Math.PI / 2} scale={[8, 1.2, 1]} />
         <Lightformer form="ring" intensity={4} position={[-2, 2, 13]} rotation-y={Math.PI} scale={3.6} />
         <Lightformer form="rect" intensity={1.2} position={[0, -10, 2]} rotation-x={-Math.PI / 2} scale={[20, 8, 1]} />
       </Environment>
       <directionalLight position={[-8, 10, 14]} intensity={2.2} />
-      <directionalLight position={[10, -4, 8]} intensity={0.7} color="#ffb27a" />
+      <directionalLight position={[10, -4, 8]} intensity={0.5} />
       <Model shell={shell} onFirstFrame={onFirstFrame} onCallout={(...args) => sink.current(...args)} onAxis={(...args) => line.current(...args)} />
     </Canvas>
   </div>

@@ -79,7 +79,8 @@ export default function Showcase({ clips = {}, walkthrough, poster, only = 'all'
     : stop.kind === 'act' ? acts[stop.act].chapters[0]
     : stop.kind === 'close' ? chapters[chapters.length - 1] : chapters[0]
   const upcoming = stops.slice(active + 1).find(s => s.kind === 'chapter')
-  const still = stop.kind === 'hero' ? 0 : Math.round(((stop.act + 1) * STILLS) / timeline.acts)
+  // The page opens and closes on the whole camera; in between, on the camera as built so far.
+  const frame = stop.kind === 'hero' || stop.kind === 'close' ? 'whole' : String(Math.round(((stop.act + 1) * STILLS) / timeline.acts))
 
   useLayoutEffect(() => {
     const still = matchMedia('(prefers-reduced-motion: reduce)')
@@ -132,6 +133,7 @@ export default function Showcase({ clips = {}, walkthrough, poster, only = 'all'
     let reading = -2
     let passed = -1
     let hash = 0
+    let at = 0
 
     const measure = () => {
       unit = stage.offsetHeight
@@ -139,6 +141,8 @@ export default function Showcase({ clips = {}, walkthrough, poster, only = 'all'
       lens.phone = { x: box.left - frame.left, y: box.top - frame.top, width: box.width, height: box.height }
       lens.narrow = matchMedia('(max-width: 1023px)').matches
       lens.acts = timeline.acts
+      const column = stage.querySelector<HTMLElement>('.pb-chapter .pb-copy')?.getBoundingClientRect()
+      lens.clear = column ? box.left + box.width / 2 - column.right - 20 : 0
     }
 
     // Studio: `/?lens-still=<0..n|whole>` holds the lens in one stage of assembly
@@ -147,6 +151,7 @@ export default function Showcase({ clips = {}, walkthrough, poster, only = 'all'
 
     const draw = (offset: number) => {
       if (studio !== null) return
+      at = offset
       const position = locate(timeline, offset)
       const state = lensAt(timeline, position)
       const css = stage.style
@@ -181,7 +186,10 @@ export default function Showcase({ clips = {}, walkthrough, poster, only = 'all'
       end: 'bottom bottom',
       onUpdate: self => draw((self.scroll() - self.start) / unit),
       onRefresh: self => {
+        const before = unit
         measure()
+        // A resize changes how many pixels a stop is long. Stay on the stop, not on the pixel.
+        if (before && Math.abs(unit - before) > 1 && at > 0) window.scrollTo(0, self.start + at * unit)
         draw((self.scroll() - self.start) / unit)
       },
     })
@@ -193,10 +201,11 @@ export default function Showcase({ clips = {}, walkthrough, poster, only = 'all'
       host.dataset.studio = ''
       const whole = studio === 'whole'
       lens.intro = 1
-      drawLens({
-        built: whole ? timeline.acts : (Number(studio) * timeline.acts) / STILLS, dock: 0, dial: 0, swing: 0, whole: whole ? 1 : 0,
-        from: whole ? 'close' : 'hero', to: whole ? 'close' : 'hero', mix: 0,
-      })
+      // Stage n of the stills is the camera as it stands at the end of that share of the tour.
+      const share = whole ? 1 : Number(studio) / STILLS
+      const reached = whole ? stops[end] : [...stops].reverse().find(s => s.kind !== 'close' && s.kind !== 'hero' && s.to <= timeline.tour[0] + (timeline.tour[1] - timeline.tour[0]) * share + 1e-6) ?? stops[0]
+      const state = lensAt(timeline, locate(timeline, reached.from))
+      drawLens({ ...state, dock: 0, dial: 0, whole: whole ? 1 : 0, from: whole ? 'close' : 'hero', to: whole ? 'close' : 'hero', mix: 0 })
     }
 
     const top = (offset: number) => trigger.start + offset * unit
@@ -253,7 +262,7 @@ export default function Showcase({ clips = {}, walkthrough, poster, only = 'all'
   // Play: hold each stop for a few seconds, then move on. Any scroll input from the visitor takes over.
   useEffect(() => {
     if (!playing) return
-    if (active >= end - 1 || active < 1) return setPlaying(false)
+    if (active >= end) return setPlaying(false)
     const timer = window.setTimeout(() => go.current(active + 1), DWELL * 1000)
     const stop = () => setPlaying(false)
     const inputs = ['wheel', 'touchstart', 'keydown'] as const
@@ -333,9 +342,11 @@ export default function Showcase({ clips = {}, walkthrough, poster, only = 'all'
       <div className="pb-stage" data-stage="">
         <div className="pb-lens" aria-hidden="true">
           {/* Only the still for the current stage is requested, and none once the canvas has drawn. */}
-          {lensMode !== 'drawn' && (stop.kind === 'close' && moving
-            ? <img className="pb-poster" data-on="true" src="/showcase/lens/still-whole.webp" alt="" width={1368} height={684} />
-            : <img key={still} className="pb-poster" data-on="true" src={`/showcase/lens/still-${moving ? still : 0}.webp`} alt="" width={1368} height={684} />)}
+          {lensMode !== 'drawn' && <picture key={frame}>
+            {/* A narrow stage has its own still of the whole camera, framed for it. */}
+            <source media="(max-width: 1023px)" srcSet="/showcase/lens/still-narrow.webp" width={780} height={1688} />
+            <img className="pb-poster" data-on="true" src={`/showcase/lens/still-${frame}.webp`} alt="" width={1368} height={684} />
+          </picture>}
           {!moving && <img className="pb-poster pb-poster-whole" src="/showcase/lens/still-whole.webp" alt="" width={1368} height={684} loading="lazy" />}
           {lensMode !== 'poster' && <LensCanvas onFirstFrame={opening} onLost={() => setLensMode('poster')} onCallout={onCallout} onAxis={onAxis} />}
         </div>
@@ -370,8 +381,6 @@ export default function Showcase({ clips = {}, walkthrough, poster, only = 'all'
           return <div className="pb-act-group" key={act.slug}>
             <section className="pb-item pb-act" data-stop="" {...here(opener)} aria-labelledby={'title-' + act.slug}>
               {!moving && a === 0 && <span id="features" />}
-              {!moving && <img className="pb-act-still" src={`/showcase/lens/still-${Math.round(((a + 1) * STILLS) / timeline.acts)}.webp`}
-                alt="" width={1368} height={684} loading="lazy" />}
               <div className="pb-copy">
                 <p className="pb-kicker">Act {pad(a + 1)} <span>/</span> {pad(timeline.acts)}</p>
                 <h2 id={'title-' + act.slug}><Lines text={act.word} /></h2>

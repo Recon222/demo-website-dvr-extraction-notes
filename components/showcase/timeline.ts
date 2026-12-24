@@ -43,7 +43,7 @@ export type Timeline = {
 /** Scroll lengths in viewport heights. At 24 chapters in 5 acts the page is about 15 screens. */
 export const PACE = {
   heroHold: 0.1,
-  handoff: 0.86,
+  handoff: 0.76,
   actHold: 0.24,
   chapterHold: 0.2,
   transit: 0.24,
@@ -105,7 +105,7 @@ export function locate(timeline: Timeline, offset: number): Position {
   if (offset <= stop.to) return { index, t: 0, active: index, reading: index }
   const t = (offset - stop.to) / (stops[index + 1].from - stop.to)
   const active = t < 0.5 ? index : index + 1
-  const reading = !isLong(timeline, index) ? active : t < 0.14 ? index : t > 0.8 ? index + 1 : -1
+  const reading = !isLong(timeline, index) ? active : t < 0.2 ? index : t > 0.72 ? index + 1 : -1
   return { index, t, active, reading }
 }
 
@@ -137,8 +137,9 @@ export type LensState = {
   dock: number
   dial: number
   whole: number
-  /** 0 at rest, rising to 1 in the middle of a transit: the camera tips off the phone's axis so the moving part is seen to seat. */
-  swing: number
+  /** The two stops the scroll is between (the same stop twice while holding), and how far the parts have travelled from one to the other. */
+  stops: [Stop, Stop]
+  travel: number
   from: StopKind
   to: StopKind
   mix: number
@@ -166,7 +167,8 @@ export function lensAt(timeline: Timeline, position: Position): LensState {
     built: a + (b - a) * travel,
     dock: stop.kind === 'hero' ? ease(span(t, 0.1, 0.8)) : 1,
     dial: position.index + travel,
-    swing: t === 0 ? 0 : Math.sin(Math.PI * travel),
+    stops: [stop, t === 0 ? stop : next],
+    travel: t === 0 ? 0 : travel,
     whole: next.kind === 'close' ? (stop.kind === 'close' ? 1 : ease(span(t, 0.1, 0.85))) : 0,
     from: stop.kind,
     to: t === 0 ? stop.kind : next.kind,
