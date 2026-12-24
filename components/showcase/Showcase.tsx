@@ -220,12 +220,22 @@ export default function Showcase({ clips = {}, walkthrough, poster, only = 'all'
       window.scrollTo(0, top(done ? settle(timeline, offset) : offset))
     }
 
+    // A fine pointer tilts the lens a degree or two. Touch screens are left alone.
+    const tilt = (event: PointerEvent) => {
+      if (event.pointerType !== 'mouse') return
+      lens.pointer.x = (event.clientX / innerWidth) * 2 - 1
+      lens.pointer.y = (event.clientY / innerHeight) * 2 - 1
+      lens.invalidate()
+    }
+    addEventListener('pointermove', tilt, { passive: true })
+
     // The opening beat: the lens arrives assembled and takes itself apart.
     const intro = gsap.to(lens, { intro: 1, overwrite: false, duration: 1.7, delay: 0.25, ease: 'power3.out', onUpdate: () => lens.invalidate() })
     const fonts = document.fonts?.ready.then(() => ScrollTrigger.refresh())
     void fonts
     return () => {
       clearTimeout(hash)
+      removeEventListener('pointermove', tilt)
       intro.kill()
       trigger.kill()
       gsap.killTweensOf(window)
@@ -346,6 +356,7 @@ export default function Showcase({ clips = {}, walkthrough, poster, only = 'all'
                 <p className="pb-kicker">Act {pad(a + 1)} <span>/</span> {pad(timeline.acts)}</p>
                 <h2 id={'title-' + act.slug}><Lines text={act.word} /></h2>
                 <p className="pb-lede">{act.summary}</p>
+                <p className="pb-tally">{pad(act.chapters.length)} chapters <span>/</span> {a + 1}.1 to {a + 1}.{act.chapters.length}</p>
                 <ol className="pb-contents">
                   {act.chapters.map((item, c) => <li key={item.slug} style={{ '--i': c } as React.CSSProperties}>
                     <a href={'#' + item.slug} onClick={jump(stopOf(item.slug))}><i>{a + 1}.{c + 1}</i>{item.label}</a>
@@ -361,12 +372,11 @@ export default function Showcase({ clips = {}, walkthrough, poster, only = 'all'
                 <div className="pb-copy">
                   <p className="pb-kicker">
                     <b>{pad(n)}</b>{act.label} <span>/</span> {item.label}
-                    {item.placeholder && <em>Draft copy</em>}
                   </p>
                   <h2 id={'title-' + item.slug}><Lines text={item.title} /></h2>
                   <i className="pb-rule" aria-hidden="true" />
                   <p className="pb-body"><span>{item.copy}</span><span>{item.short}</span></p>
-                  {!moving && <img className="pb-still" src={screenPath(item)} alt={item.alt} width={603} height={1311} loading="lazy" />}
+                  {!moving && item.captured && <img className="pb-still" src={screenPath(item)} alt={item.alt} width={603} height={1311} loading="lazy" />}
                 </div>
               </article>
             })}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { allChapters, getActs, screenPath } from './catalog'
 import { findRecordings } from './recordings'
 
@@ -24,8 +24,12 @@ describe('screen recordings', () => {
 })
 
 describe('the catalog', () => {
-  it('has a poster on disk for every chapter, so a chapter with no clip still has a screen', () => {
-    for (const chapter of allChapters()) expect(existsSync('public' + screenPath(chapter)), chapter.slug).toBe(true)
+  it('marks a chapter as captured exactly when its poster is on disk', () => {
+    for (const chapter of allChapters()) expect(existsSync('public' + screenPath(chapter)), chapter.slug).toBe(chapter.captured)
+  })
+
+  it('carries a shot list for every chapter, for the ones still to be recorded', () => {
+    for (const chapter of allChapters()) expect(chapter.shots.length, chapter.slug).toBeGreaterThan(0)
   })
 
   it('gives every chapter a unique slug and a two-line title', () => {
@@ -34,9 +38,14 @@ describe('the catalog', () => {
     for (const chapter of chapters) expect(chapter.title.split('\n'), chapter.slug).toHaveLength(2)
   })
 
-  it('drops draft chapters, and acts left empty, from the final-copy view', () => {
+  it('keeps only the features the site already had in the short view, and no empty act', () => {
     const final = getActs('final')
-    expect(allChapters(final).every(chapter => !chapter.placeholder)).toBe(true)
+    expect(allChapters(final)).toHaveLength(11)
     expect(final.every(act => act.chapters.length > 0)).toBe(true)
+  })
+
+  it('is the shared catalog, unchanged', () => {
+    const read = (path: string) => JSON.parse(readFileSync(path, 'utf8'))
+    expect(read('components/showcase/feature-catalog.json')).toEqual(read('docs/concepts/v2/feature-catalog.json'))
   })
 })

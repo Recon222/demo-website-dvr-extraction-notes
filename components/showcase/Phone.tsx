@@ -47,7 +47,19 @@ function Clip({ src, poster, alt, active }: { src?: string; poster: string; alt:
 }
 
 /**
-* One handset for the whole page. The walkthrough sits on top and is slid away
+ * The screen for a feature that has not been recorded yet: its name and the
+ * shots its recording should show, drawn as a slate. Never another feature's screen.
+ */
+function Pending({ chapter }: { chapter: Chapter }) {
+  return <div className="pb-pending" role="img" aria-label={`${chapter.label}: screen recording to come.`}>
+    <p><i />Recording to come</p>
+    <strong>{chapter.label}</strong>
+    <ol>{chapter.shots.slice(0, 4).map((shot, i) => <li key={shot}><i>{String(i + 1).padStart(2, '0')}</i>{shot}</li>)}</ol>
+  </div>
+}
+
+/**
+ * One handset for the whole page. The walkthrough sits on top and is slid away
  * by the scroll (the stage sets `--wipe`). Beneath it the chapter screens
  * crossfade: the incoming screen fades in over the outgoing one, which is only
  * removed once it is covered, so the display never cuts to black.
@@ -68,8 +80,10 @@ export function Phone({ chapter, walking, upcoming, clips, walkthrough, poster, 
       <div className="pb-screen">
         {layers.map(layer => <div className="pb-layer" key={layer.slug} data-top={layer === top}
           onAnimationEnd={() => setLayers(current => current.length > 1 && current[current.length - 1] === layer ? [layer] : current)}>
-          <Clip src={clips[layer.slug]} poster={screenPath(layer)} alt={layer === top ? layer.alt : ''}
-            active={playing && layer === top && !walking} />
+          {layer.captured || clips[layer.slug]
+            ? <Clip src={clips[layer.slug]} poster={screenPath(layer)} alt={layer === top ? layer.alt : ''}
+              active={playing && layer === top && !walking} />
+            : <Pending chapter={layer} />}
         </div>)}
         {upcoming && clips[upcoming.slug] && upcoming.slug !== top?.slug &&
           <video className="pb-ahead" key={upcoming.slug} src={clips[upcoming.slug]} muted playsInline preload="auto"

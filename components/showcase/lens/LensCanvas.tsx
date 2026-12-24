@@ -38,7 +38,7 @@ function Model({ onFirstFrame, onCallout, shell }: { onFirstFrame: () => void; o
   const drawn = useRef(false)
   const eased = useRef<{ rig?: RigPose; parts: Record<string, { offset: number; turn: number }> }>({ parts: {} })
 
-  const { nodes, extent, radius } = useMemo(() => {
+  const { nodes, plane, radius } = useMemo(() => {
     const materials = makeMaterials()
     scene.traverse(object => {
       const mesh = object as THREE.Mesh
@@ -69,9 +69,10 @@ function Model({ onFirstFrame, onCallout, shell }: { onFirstFrame: () => void; o
       const node = scene.getObjectByName(part.name)
       if (node) found[part.name] = { node, z: node.position.z, turn: node.rotation.z }
     }
-    const box = new THREE.Box3().setFromObject(scene)
-    const barrel = parts.find(part => part.name === 'zoom_barrel') ?? parts[0]
-    return { nodes: found, extent: box, radius: barrel.radius }
+    // The body sets the scale; the image plane is where the camera meets the phone.
+    const body = (manifest as { housingRadius?: number }).housingRadius
+      ?? (parts.find(part => part.name === 'zoom_barrel') ?? parts[0]).radius
+    return { nodes: found, plane: (manifest as { imagePlaneZ?: number }).imagePlaneZ ?? 0, radius: body }
   }, [scene])
 
   useLayoutEffect(() => {
@@ -98,6 +99,8 @@ function Model({ onFirstFrame, onCallout, shell }: { onFirstFrame: () => void; o
     const group = rig.current
     if (!group) return
     const target = rigAt(lens.narrow ? MOBILE : DESKTOP, lens.state)
+    target.lean += lens.pointer.x * 2.2
+    target.fall += lens.pointer.y * 1.6
     // Ease toward the target so a coarse wheel step still reads as one motion,
     // and keep asking for frames only until the lens has arrived.
     const k = drawn.current ? 1 - Math.exp(-Math.min(delta, 0.05) * 14) : 1
@@ -143,8 +146,8 @@ function Model({ onFirstFrame, onCallout, shell }: { onFirstFrame: () => void; o
     const landing = (lens.state.from === 'hero' ? 1 - Math.min(1, lens.state.mix * 3) : 0) * lens.intro
     group.updateWorldMatrix(true, true)
     dealParts(parts, lens.acts).forEach((members, act) => {
-      // The group's front-most part: the one furthest from the phone, so the label clears the handset.
-      const part = members[members.length - 1]
+      // The group's front-most part: the one furthest out toward the visitor, so the label clears the handset.
+      const part = members.reduce((best, member) => (member.order < best.order ? member : best))
       const entry = nodes[part.name]
       if (!entry) return
       // Hang the label under the part, unless that would run off the stage: then stand it on top.
@@ -169,7 +172,7 @@ function Model({ onFirstFrame, onCallout, shell }: { onFirstFrame: () => void; o
   })
 
   return <group ref={rig}>
-    <primitive object={scene} position={[0, 0, -extent.max.z]} />
+    <primitive object={scene} position={[0, 0, -plane]} />
   </group>
 }
 

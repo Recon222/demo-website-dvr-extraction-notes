@@ -112,7 +112,7 @@ export function Rail({ acts, chapters, timeline, active, hidden, playing, dwell,
       {stops.map((s, i) => s.kind === 'chapter' && <span className="pb-tick" key={s.id}
         data-current={i === active} data-past={i < active} style={{ left: place((s.from + s.to) / 2) }}>
         <span className="pb-tip">
-          <img src={screenPath(chapters[s.chapter])} alt="" width={36} height={78} loading="lazy" />
+          {chapters[s.chapter].captured && <img src={screenPath(chapters[s.chapter])} alt="" width={36} height={78} loading="lazy" />}
           <span><i>{pad(s.chapter + 1)}</i>{chapters[s.chapter].label}</span>
         </span>
       </span>)}

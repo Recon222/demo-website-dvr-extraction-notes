@@ -13,6 +13,8 @@ export const lens = {
   narrow: false,
   /** 0 to 1 over the opening beat, as the lens takes itself apart. */
   intro: 0,
+  /** Where the pointer is over the stage, -1 to 1 on each axis. The lens leans a little toward it. */
+  pointer: { x: 0, y: 0 },
   /** Set by the scene while it is mounted. */
   invalidate: () => {},
   info: (): Record<string, number> | null => null,

@@ -30,19 +30,13 @@ describe('the page as a document', () => {
     const ids = ['start', ...acts.flatMap(act => [act.slug, ...act.chapters.map(chapter => chapter.slug)]), 'try-dvren']
     expect(Array.from(container.querySelectorAll('[data-stop]')).map(el => el.id)).toEqual(ids)
     expect(container.querySelector('#features')).not.toBeNull()
-    expect(container.querySelectorAll('article h2')).toHaveLength(24)
+    expect(container.querySelectorAll('article h2')).toHaveLength(allChapters().length)
   })
 
-  it('renders today\'s eleven features from the same code', () => {
+  it('renders the eleven features the site already had from the same code', () => {
     const { container } = mount({ only: 'final' })
     expect(container.querySelectorAll('article h2')).toHaveLength(11)
     expect(container.querySelector('main')).toHaveAttribute('data-count', '11')
-    expect(screen.queryByText('Draft copy')).toBeNull()
-  })
-
-  it('marks draft chapters and leaves final ones unmarked', () => {
-    mount()
-    expect(screen.getAllByText('Draft copy')).toHaveLength(allChapters().filter(chapter => chapter.placeholder).length)
   })
 
   it('has no clock readout in the hero', () => {
@@ -73,7 +67,7 @@ describe('the page as a document', () => {
     expect(dialog.open).toBe(false)
     fireEvent.click(screen.getAllByRole('button', { name: 'Index' })[0])
     expect(dialog.open).toBe(true)
-    expect(within(dialog).getAllByRole('listitem', { hidden: true })).toHaveLength(24)
+    expect(within(dialog).getAllByRole('listitem', { hidden: true })).toHaveLength(allChapters().length)
     fireEvent.click(within(dialog).getByRole('button', { name: 'Close', hidden: true }))
     expect(dialog.open).toBe(false)
   })

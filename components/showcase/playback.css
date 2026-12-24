@@ -132,6 +132,8 @@
 .pb-chapter .pb-body { margin-top: var(--s5) }
 .pb-act h2 { margin-top: var(--s4) }
 .pb-act .pb-lede { margin-top: var(--s6); max-width: 34ch }
+.pb-tally { display: none; margin-top: var(--s4); color: var(--dim); font: 400 var(--t-label)/1.5 M, monospace; text-transform: uppercase; letter-spacing: .11em }
+.pb-tally span { margin: 0 .6em; color: #ffffff3d }
 .pb-contents { margin-top: var(--s7); display: grid; grid-template-columns: repeat(2, minmax(0, 15rem)); gap: 0 var(--s6); max-width: 34rem }
 .pb-contents a {
   display: flex; align-items: baseline; gap: 1em; padding: .62em 0;
@@ -174,7 +176,7 @@
 .pb[data-mode=motion] .pb-act .pb-copy { top: 19svh; width: min(50vw, 760px) }
 
 /* Entrances. --e is this element's own slice of the stop's entrance. */
-.pb[data-mode=motion] .pb-item :is(.pb-kicker, .pb-lede, .pb-body, .pb-actions, .pb-contents li, .pb-cue, .pb-plane) {
+.pb[data-mode=motion] .pb-item :is(.pb-kicker, .pb-lede, .pb-body, .pb-actions, .pb-tally, .pb-contents li, .pb-cue, .pb-plane) {
   --e: clamp(0, (var(--in) - var(--d, 0)) / .5, 1);
   opacity: var(--e);
   transform: translate3d(0, calc((1 - var(--e)) * 18px), 0);
@@ -186,7 +188,7 @@
 .pb[data-mode=motion] .pb-rule { transform: scaleX(clamp(0, (var(--in) - .35) / .6, 1)) }
 .pb[data-mode=motion] :is(.pb-lede, .pb-body) { --d: .34 }
 .pb[data-mode=motion] .pb-actions { --d: .46 }
-.pb[data-mode=motion] :is(.pb-cue, .pb-plane) { --d: .5 }
+.pb[data-mode=motion] :is(.pb-cue, .pb-plane, .pb-tally) { --d: .5 }
 .pb[data-mode=motion] .pb-contents li { --d: calc(.3 + var(--i) * .05) }
 
 /* The tape counter: one large numeral that rolls as chapters change. */
@@ -229,6 +231,21 @@
 .pb-layer :is(img, video) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover }
 .pb-layer video { opacity: 0; transition: opacity .3s }
 .pb-layer video[data-started=true] { opacity: 1 }
+.pb-pending {
+  position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; gap: calc(var(--phone-w) * .05);
+  padding: calc(var(--phone-w) * .1);
+  background:
+    linear-gradient(#ffffff0a 1px, #0000 1px) 0 0 / 100% calc(var(--phone-w) * .1),
+    linear-gradient(90deg, #ffffff0a 1px, #0000 1px) 0 0 / calc(var(--phone-w) * .1) 100%,
+    radial-gradient(120% 70% at 50% 40%, #16161a, #08080a);
+  color: var(--chalk);
+}
+.pb-pending p { display: flex; align-items: center; gap: .8em; color: var(--accent); font: 400 calc(var(--phone-w) * .034)/1.2 M, monospace; text-transform: uppercase; letter-spacing: .12em }
+.pb-pending p i { width: .7em; height: .7em; border-radius: 50%; border: 1px solid currentColor }
+.pb-pending strong { font: 700 calc(var(--phone-w) * .105)/1 D, system-ui, sans-serif; letter-spacing: -.04em }
+.pb-pending ol { display: grid; gap: .55em; padding-top: calc(var(--phone-w) * .05); border-top: 1px solid var(--line) }
+.pb-pending li { display: flex; gap: .9em; color: var(--dim); font: 400 calc(var(--phone-w) * .03)/1.35 M, monospace; overflow-wrap: anywhere }
+.pb-pending li i { color: #ffffff59; flex: none }
 .pb-ahead { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none }
 .pb[data-mode=motion] .pb-layer:not(.pb-walk) { animation: pb-screen-in .44s cubic-bezier(.2, .7, .2, 1) both }
 @keyframes pb-screen-in { from { opacity: 0; transform: scale(1.018) } }
@@ -343,12 +360,13 @@
 .pb-tick[data-current=true] { height: 20px; background: var(--accent) }
 .pb-tip {
   position: absolute; left: 50%; bottom: 30px; z-index: 2; display: flex; align-items: center; gap: .8em;
-  padding: 6px 12px 6px 6px; border-radius: 8px; white-space: nowrap; pointer-events: none;
+  padding: 6px 12px 6px 6px; min-height: 40px; border-radius: 8px; white-space: nowrap; pointer-events: none;
   background: #18181b; box-shadow: inset 0 0 0 1px #ffffff1f, 0 12px 30px #000c;
   font: 400 .8rem/1.2 D, system-ui, sans-serif; color: var(--chalk);
   opacity: 0; transform: translate3d(-50%, 6px, 0); transition: opacity .16s, transform .16s;
 }
 .pb-tip img { width: 36px; height: 78px; border-radius: 5px; object-fit: cover; background: #050709 }
+.pb-tip > span { padding-left: 6px }
 .pb-tip i { display: block; margin-bottom: .35em; color: var(--accent); font: 400 .68rem/1 M, monospace; letter-spacing: .1em }
 @media (hover: hover) { .pb-tick:hover { height: 20px; background: var(--chalk) } .pb-tick:hover .pb-tip { opacity: 1; transform: translate3d(-50%, 0, 0) } }
 .pb-played { position: absolute; left: 0; bottom: 14px; height: 1px; width: calc(var(--head) * 100%); background: var(--accent) }
@@ -418,6 +436,7 @@
   .pb-act h2 { margin-top: var(--s1) }
   .pb-act .pb-lede { margin-top: var(--s3); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden }
   .pb-contents { display: none }
+  .pb[data-mode=motion] .pb-tally { display: block }
   .pb-counter { display: none }
   .pb-rail { grid-template-columns: auto minmax(0, 1fr) auto; gap: 14px; background: #09090bf2; box-shadow: 0 -1px 0 var(--line) }
   .pb-rocker button { width: 40px; height: 40px }

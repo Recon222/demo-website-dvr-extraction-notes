@@ -67,3 +67,6 @@ ds-bundle-marketing/
 
 # headless Blender venv for scripts/lens
 .venv-bpy/
+
+# third-party hardware reference photos (research only, never commit)
+.reference/

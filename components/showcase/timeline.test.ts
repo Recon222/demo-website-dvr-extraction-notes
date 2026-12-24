@@ -15,12 +15,12 @@ describe('the tour as a recording', () => {
       ])
       expect(new Set(timeline.stops.map(stop => stop.id)).size).toBe(timeline.stops.length)
     }
-    expect(full.chapters).toBe(24)
+    expect(full.chapters).toBe(23)
     expect(short.chapters).toBe(11)
   })
 
-  it('stays within fifteen and a half screens at 24 chapters', () => {
-    expect(full.length).toBeLessThanOrEqual(15.5)
+  it('stays within fifteen screens at the full catalog', () => {
+    expect(full.length).toBeLessThanOrEqual(15)
     expect(short.length).toBeLessThan(full.length)
   })
 
