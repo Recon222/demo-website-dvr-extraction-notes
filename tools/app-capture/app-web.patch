@@ -1,0 +1,123 @@
+diff --git a/src/components/form/DateTimePicker.tsx b/src/components/form/DateTimePicker.tsx
+index 40d6dd4..f361db1 100644
+--- a/src/components/form/DateTimePicker.tsx
++++ b/src/components/form/DateTimePicker.tsx
+@@ -231,7 +231,7 @@ export default function DateTimePickerInput({
+   )
+ 
+   const handleDatePickerDismiss = () => {
+-    if (Platform.OS === 'ios') {
++    if ((Platform.OS === 'ios' || Platform.OS === 'web')) {
+       setShowDatePicker(false)
+     }
+   }
+@@ -472,7 +472,7 @@ export default function DateTimePickerInput({
+         )}
+ 
+         {/* iOS Date Picker — bottom sheet */}
+-        {mode === 'date' && Platform.OS === 'ios' && renderIosDateSheet()}
++        {mode === 'date' && (Platform.OS === 'ios' || Platform.OS === 'web') && renderIosDateSheet()}
+ 
+         {/* Android Date Picker - inline calendar */}
+         {mode === 'date' &&
+@@ -540,7 +540,7 @@ export default function DateTimePickerInput({
+       )}
+ 
+       {/* iOS Date Picker — bottom sheet */}
+-      {Platform.OS === 'ios' && renderIosDateSheet()}
++      {(Platform.OS === 'ios' || Platform.OS === 'web') && renderIosDateSheet()}
+ 
+       {/* Android Date Picker - inline calendar */}
+       {Platform.OS === 'android' && isDatePickerVisible && renderAndroidCalendar()}
+diff --git a/src/constants/Layout.ts b/src/constants/Layout.ts
+index 39b9c0d..42490fe 100644
+--- a/src/constants/Layout.ts
++++ b/src/constants/Layout.ts
+@@ -84,12 +84,14 @@ export const Layout = {
+   headerPadding: {
+     ios: 50,
+     android: 20,
++    web: 50, // CAPTURE BUILD ONLY: the web export stands in for an iPhone
+   },
+ 
+   // Platform-specific drawer header padding
+   drawerHeaderPadding: {
+     ios: 60,
+     android: 30,
++    web: 60, // CAPTURE BUILD ONLY
+   },
+ 
+   // Drawer dimensions
+diff --git a/src/features/case-management/services/database.ts b/src/features/case-management/services/database.ts
+index 8ea296e..2070746 100644
+--- a/src/features/case-management/services/database.ts
++++ b/src/features/case-management/services/database.ts
+@@ -1,3 +1,4 @@
++import { Platform } from 'react-native'
+ import * as SQLite from 'expo-sqlite'
+ import { DATABASE_NAME, DATABASE_VERSION } from '../constants'
+ import {
+@@ -151,7 +152,8 @@ export async function initializeDatabase(): Promise<SQLite.SQLiteDatabase> {
+       const cipherCheck = await database.getFirstAsync<{ cipher_version: string }>(
+         'PRAGMA cipher_version',
+       )
+-      if (!cipherCheck?.cipher_version) {
++      // CAPTURE BUILD ONLY: the browser's SQLite has no SQLCipher, and this web build never holds real evidence.
++      if (!cipherCheck?.cipher_version && Platform.OS !== 'web') {
+         throw new DatabaseEncryptionUnavailableError({
+           databaseName: DATABASE_NAME,
+         })
+diff --git a/src/features/import/pdf-import/services/apple-intelligence-provider.ts b/src/features/import/pdf-import/services/apple-intelligence-provider.ts
+index dc6bef1..705735d 100644
+--- a/src/features/import/pdf-import/services/apple-intelligence-provider.ts
++++ b/src/features/import/pdf-import/services/apple-intelligence-provider.ts
+@@ -19,6 +19,8 @@ export function isAppleIntelligenceAvailable(): boolean {
+     return true
+   }
+ 
++  // CAPTURE BUILD ONLY: the web export answers with a canned reply (see below).
++  if (Platform.OS === 'web') return true
+   if (Platform.OS !== 'ios') {
+     if (__DEV__) {
+       console.log(`${LOG_PREFIX} Apple Intelligence: Not available (platform: ${Platform.OS})`)
+@@ -119,6 +121,15 @@ export async function generateWithAppleIntelligence(
+     }
+   }
+ 
++  // CAPTURE BUILD ONLY: no model runs in the browser. The capture stage supplies the reply the
++  // on-device model would give for the fictional request, after a short think.
++  if (Platform.OS === 'web') {
++    clearTimeout(timeoutId)
++    removeAbortListener?.()
++    await new Promise((resolve) => setTimeout(resolve, 1400))
++    return String((globalThis as { __captureModelReply?: string }).__captureModelReply ?? '')
++  }
++
+   try {
+     // Dynamic imports to avoid crashing if native module is unavailable
+     // eslint-disable-next-line @typescript-eslint/no-require-imports
+diff --git a/src/features/ocr-time-capture/services/ocr-capture-service.ts b/src/features/ocr-time-capture/services/ocr-capture-service.ts
+index 1be15d4..c3c0a5c 100644
+--- a/src/features/ocr-time-capture/services/ocr-capture-service.ts
++++ b/src/features/ocr-time-capture/services/ocr-capture-service.ts
+@@ -1,3 +1,4 @@
++import { Platform } from 'react-native'
+ import { CameraView } from 'expo-camera'
+ import { processImage } from './image-processor'
+ import {
+@@ -37,6 +38,15 @@ export async function processOcrCapture(camera: CameraView): Promise<CaptureResu
+     throw new Error('Could not capture photo. Please try again.')
+   }
+ 
++  // CAPTURE BUILD ONLY: a phone's raw photo is in sensor (landscape) orientation whatever the
++  // hold. The browser camera has no such thing, so the capture stage supplies that frame.
++  const captureFrame = (globalThis as { __captureOcrPhoto?: { uri: string; width: number; height: number } }).__captureOcrPhoto
++  if (Platform.OS === 'web' && captureFrame) {
++    photo.uri = captureFrame.uri
++    photo.width = captureFrame.width
++    photo.height = captureFrame.height
++  }
++
+   if (__DEV__)
+     console.log('[OcrCapture] Photo captured', {
+       width: photo.width,
