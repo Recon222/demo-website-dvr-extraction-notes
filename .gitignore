@@ -64,3 +64,6 @@ ds-bundle-marketing/
 !public/showcase/samples/cases-locations.mp4
 !public/showcase/samples/notes.mp4
 !public/showcase/samples/time-calibration.mp4
+
+# showcase capture work files (segment masters, fixtures rendered at run time)
+.capture/

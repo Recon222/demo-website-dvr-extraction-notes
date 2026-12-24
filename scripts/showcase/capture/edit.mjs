@@ -1,0 +1,149 @@
+// Cuts the feature clips, the walkthrough, their posters and the EDL data from segment masters.
+//
+//   node scripts/showcase/capture/edit.mjs [--work .capture] [--out public/showcase/screens] [--only slug,slug]
+import { execFileSync } from 'node:child_process'
+import { mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
+import { join, resolve } from 'node:path'
+import { CLIPS, WALKTHROUGH, TIMING, SOURCE, CAVEATS } from './clips.mjs'
+
+const args = process.argv.slice(2)
+const option = name => { const i = args.indexOf('--' + name); return i >= 0 ? args[i + 1] : undefined }
+const work = resolve(option('work') ?? '.capture')
+const out = resolve(option('out') ?? 'public/showcase/screens')
+const only = option('only')?.split(',')
+const FPS = 30
+mkdirSync(out, { recursive: true })
+const scratch = join(work, 'edit')
+mkdirSync(scratch, { recursive: true })
+
+const segments = Object.fromEntries(JSON.parse(readFileSync(join(work, 'masters', 'segments.json'), 'utf8')).map(s => [s.name, s]))
+const ffmpeg = argv => execFileSync('ffmpeg', ['-v', 'error', '-nostdin', '-y', ...argv], { stdio: ['ignore', 'inherit', 'inherit'] })
+const probe = file => Number(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', file]).toString())
+const frame = seconds => Math.round(seconds * FPS) / FPS
+
+/** Resolve a part's cut points to seconds within its segment master. */
+function resolvePart(part) {
+  const segment = segments[part.segment]
+  if (!segment) throw new Error(`no master for segment "${part.segment}". Record it first.`)
+  const at = (value, fallback) => {
+    if (value === undefined) return fallback
+    if (typeof value === 'number') return value
+    const mark = segment.marks.find(m => m.label === value)
+    if (!mark) throw new Error(`segment "${part.segment}" has no mark "${value}"`)
+    return mark.t
+  }
+  const from = frame(at(part.from, 0))
+  const to = frame(at(part.to, segment.seconds))
+  if (!(to > from)) throw new Error(`empty cut in "${part.segment}": ${from} to ${to}`)
+  return { ...part, file: segment.file, from, to, seconds: frame(to - from) }
+}
+
+// Masters are full-range BT.601 as decoded from the screenshots; delivery is limited-range BT.709.
+const DELIVERY = 'scale=in_color_matrix=bt601:out_color_matrix=bt709:out_range=tv:flags=accurate_rnd+full_chroma_int,format=yuv420p,setsar=1'
+
+function build(clip, { crf, maxrate }) {
+  const parts = clip.parts.map(resolvePart)
+  const { hero, dissolve } = TIMING
+
+  // The still the clip opens and ends on: the last frame of the last part.
+  const last = parts[parts.length - 1]
+  const still = join(scratch, clip.slug + '-still.png')
+  ffmpeg(['-ss', String(Math.max(0, last.to - 1 / FPS)), '-i', last.file, '-frames:v', '1', '-update', '1', still])
+
+  const inputs = ['-loop', '1', '-framerate', String(FPS), '-t', String(hero + dissolve), '-i', still]
+  const filters = ['[0:v]fps=30,format=yuv444p,setsar=1[p0]']
+  parts.forEach((part, i) => {
+    inputs.push('-i', part.file)
+    filters.push(`[${i + 1}:v]trim=start=${part.from}:end=${part.to},setpts=PTS-STARTPTS,fps=30,format=yuv444p,setsar=1[p${i + 1}]`)
+  })
+  // Chain the dissolves. `cursor` is where the running output ends; each join overlaps by one dissolve.
+  let cursor = hero + dissolve
+  let label = 'p0'
+  const timeline = []
+  parts.forEach((part, i) => {
+    const offset = frame(cursor - dissolve)
+    filters.push(`[${label}][p${i + 1}]xfade=transition=fade:duration=${dissolve}:offset=${offset}[x${i + 1}]`)
+    timeline.push({ ...part, in: offset, out: frame(offset + part.seconds) })
+    cursor = offset + part.seconds
+    label = 'x' + (i + 1)
+  })
+  filters.push(`[${label}]${DELIVERY}[out]`)
+
+  const file = join(out, clip.slug + '.mp4')
+  ffmpeg([
+    ...inputs, '-filter_complex', filters.join(';'), '-map', '[out]', '-an', '-map_metadata', '-1',
+    '-c:v', 'libx264', '-preset', 'slow', '-profile:v', 'high', '-crf', String(crf), '-maxrate', maxrate, '-bufsize', '4M',
+    '-g', '60', '-r', String(FPS), '-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt709', '-color_range', 'tv',
+    '-movflags', '+faststart', file,
+  ])
+  // The poster is the clip's first frame, at twice the phone's logical size.
+  const poster = join(out, clip.slug + '.webp')
+  ffmpeg(['-i', still, '-vf', 'scale=804:-2:flags=lanczos', '-frames:v', '1', '-c:v', 'libwebp', '-quality', '84', '-update', '1', poster])
+  return { slug: clip.slug, file, poster, seconds: +probe(file).toFixed(2), bytes: statSync(file).size, posterBytes: statSync(poster).size, timeline }
+}
+
+const report = { source: SOURCE, clips: [], walkthrough: null }
+for (const clip of CLIPS) {
+  if (only && !only.includes(clip.slug)) continue
+  const built = build(clip, { crf: 23, maxrate: '2200k' })
+  report.clips.push(built)
+  console.log(`${built.slug.padEnd(18)} ${String(built.seconds).padStart(6)} s  ${(built.bytes / 1e6).toFixed(2)} MB`)
+}
+if (!only || only.includes(WALKTHROUGH.slug)) {
+  const built = build(WALKTHROUGH, { crf: 26, maxrate: '1100k' })
+  report.walkthrough = built
+  console.log(`${built.slug.padEnd(18)} ${String(built.seconds).padStart(6)} s  ${(built.bytes / 1e6).toFixed(2)} MB`)
+}
+if (!only) {
+  writeFileSync(join(work, 'edl.json'), JSON.stringify(report, null, 2))
+  const edl = resolve(option('edl') ?? 'docs/concepts/v2/capture/EDL.md')
+  mkdirSync(resolve(edl, '..'), { recursive: true })
+  writeFileSync(edl, renderEdl(report))
+  console.log('EDL written to ' + edl)
+}
+
+/** The edit decision list as a document. Regenerated on every cut, so it never drifts. */
+function renderEdl({ clips, walkthrough }) {
+  const clock = seconds => `${Math.floor(seconds / 60)}:${(seconds % 60).toFixed(1).padStart(4, '0')}`
+  const size = bytes => (bytes / 1e6).toFixed(2) + ' MB'
+  const cut = part => `\`${part.segment}\` ${part.from.toFixed(2)} to ${part.to.toFixed(2)} s`
+  const inWalkthrough = slug => {
+    const hits = walkthrough.timeline.filter(part => part.feature === slug)
+    return hits.length ? hits.map(part => `${clock(part.in)} to ${clock(part.out)}`).join(', ') : 'not in the walkthrough'
+  }
+  const total = clips.reduce((sum, clip) => sum + clip.bytes + clip.posterBytes, walkthrough.bytes + walkthrough.posterBytes)
+  const lines = [
+    '# Capture EDL',
+    '',
+    'Generated by `scripts/showcase/capture/edit.mjs`. Do not edit by hand: change `clips.mjs` or `demo-job.mjs` and run `pnpm showcase:capture`.',
+    '',
+    `- Source of this set: **${SOURCE === 'demo' ? "this site's `/demo`" : 'the React Native app on the web'}**.`,
+    '- Format: 1080x2348, 30 fps, H.264 High, yuv420p, BT.709, faststart, no audio track. Posters are WebP, 804x1748.',
+    `- Loop: every clip opens on a ${TIMING.hero.toFixed(1)} s still of its own last frame and dissolves (${TIMING.dissolve} s) into the action, so first and last frame are the same picture. The poster is that frame.`,
+    `- Whole set: ${size(total)} (${clips.length} clips, the walkthrough and ${clips.length + 1} posters).`,
+    '',
+    '## Walkthrough',
+    '',
+    `\`public/showcase/screens/walkthrough.mp4\`, ${walkthrough.seconds.toFixed(1)} s, ${size(walkthrough.bytes)}. Parts join with a ${TIMING.dissolve} s dissolve.`,
+    '',
+    '| In | Out | Feature | Cut from master |',
+    '| --- | --- | --- | --- |',
+    ...walkthrough.timeline.map(part => `| ${clock(part.in)} | ${clock(part.out)} | ${part.feature ?? 'closing shot'} | ${cut(part)} |`),
+    '',
+    '## Feature clips',
+    '',
+    '| Slug | Source | Duration | Size | In the walkthrough at | Cut from master |',
+    '| --- | --- | --- | --- | --- | --- |',
+    ...clips.map(clip => `| ${clip.slug} | ${SOURCE} | ${clip.seconds.toFixed(1)} s | ${size(clip.bytes)} | ${inWalkthrough(clip.slug)} | ${clip.timeline.map(cut).join('; ')} |`),
+    '',
+    '## Scripted steps',
+    '',
+    ...CLIPS.map(clip => `- **${clip.slug}**: ${clip.steps}`),
+    '',
+    '## Missing, stubbed or faked',
+    '',
+    ...CAVEATS.map(line => '- ' + line),
+    '',
+  ]
+  return lines.join('\n')
+}
