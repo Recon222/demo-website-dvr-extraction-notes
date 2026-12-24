@@ -13,7 +13,7 @@ const sweep = (step = 0.002) => {
 describe('scroll budget', () => {
   it('fits 24 features in five groups inside 20 viewports', () => {
     expect(stops.filter(stop => stop.kind === 'feature')).toHaveLength(24)
-    expect(stops.filter(stop => stop.kind === 'group')).toHaveLength(5)
+    expect(stops.filter(stop => stop.kind === 'group' && !stop.continued)).toHaveLength(5)
     expect(scheme.total).toBeLessThan(20)
   })
   it('reaches the first feature within a viewport and a half', () => {
@@ -44,13 +44,15 @@ describe('copy and phone ownership', () => {
 describe('lens choreography', () => {
   const frames = sweep()
   it('scrubs without a jump in any driven value', () => {
-    const keys = ['axis', 'camera', 'iris', 'ir', 'ring', 'face', 'zoom', 'focus', 'reflection', 'eye', 'phone', 'defocus', 'tour'] as const
-    const limit = { axis: 0.03, camera: 0.16, iris: 0.05, ir: 0.02, ring: 0.06, face: 0.02, zoom: 0.02, focus: 0.01, reflection: 0.04, eye: 0.06, phone: 0.05, defocus: 0.8, tour: 0.03 }
+    const keys = ['axis', 'camera', 'iris', 'ir', 'ring', 'face', 'zoom', 'focus', 'reflection', 'eye', 'phone', 'lit', 'defocus', 'tour'] as const
+    const limit = { axis: 0.03, camera: 0.16, iris: 0.05, ir: 0.02, ring: 0.06, face: 0.02, zoom: 0.02, focus: 0.01, reflection: 0.04, eye: 0.06, phone: 0.05, lit: 0.06, defocus: 0.8, tour: 0.03 }
     for (let i = 1; i < frames.length; i++) {
       for (const key of keys) {
         const delta = Math.abs(frames[i].o[key] - frames[i - 1].o[key])
         // Beside the ring the axial station is not used: the viewer is no longer on the axis.
-        if ((key === 'camera' || key === 'axis' || key === 'iris') && frames[i].o.ring > 0) continue
+        if ((key === 'camera' || key === 'axis' || key === 'iris' || key === 'lit') && frames[i].o.ring > 0) continue
+        // While the layer is clear nothing drawn on it can be seen to change.
+        if (key === 'lit' && (frames[i].o.shade === 0 || frames[i - 1].o.shade === 0)) continue
         expect(delta, key + ' at ' + frames[i].p.toFixed(3)).toBeLessThan(limit[key])
       }
     }
@@ -104,7 +106,7 @@ describe('lens choreography', () => {
     const feature = stops.findIndex(stop => stop.kind === 'feature')
     const a = optics(stops, scheme, scheme.at[feature]), b = optics(stops, scheme, scheme.at[feature + 1])
     expect(a.focus - b.focus).toBeCloseTo(LENS.notch, 6)
-    const second = stops.findIndex(stop => stop.kind === 'group' && stop.groupIndex === 1)
+    const second = stops.findIndex(stop => stop.kind === 'group' && stop.groupIndex === 1 && !stop.continued)
     expect(optics(stops, scheme, scheme.at[second]).zoom - optics(stops, scheme, scheme.at[second - 1]).zoom).toBeCloseTo(LENS.detent, 6)
   })
   it('faces the dome only at the close', () => {

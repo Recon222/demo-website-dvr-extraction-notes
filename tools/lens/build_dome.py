@@ -222,7 +222,7 @@ def build_housing(root):
         (DRUM_R - 0.06, z0 - 0.045),
         (DRUM_R - 0.12, z0 - 0.045),
     ])
-    b.add(*L.lathe(back, seg=128, u_tiles=26), "CastBody", H)
+    b.add(*L.lathe(back, seg=96, u_tiles=26), "CastBody", H)
 
     # --- black rubber gasket collar between bubble and cover ---
     collar = L.fillet([
@@ -247,7 +247,7 @@ def build_housing(root):
         (DRUM_R - 0.2, FLOOR_Z),
         (0.0, FLOOR_Z),
     ])
-    b.add(*L.lathe(liner, seg=96, u_tiles=18), "Liner", H)
+    b.add(*L.lathe(liner, seg=56, u_tiles=18), "Liner", H)
 
     front = view_azimuth()
     # --- rubber gland where the pigtail leaves the back box ---
@@ -270,13 +270,15 @@ def build_bubble(root):
     hemisphere on a short straight skirt. The sphere and axis are recorded on the node
     so the runtime can rebuild exact normals."""
     for name, radius in (("Bubble_Outer", BUBBLE_R), ("Bubble_Inner", BUBBLE_R - BUBBLE_WALL)):
-        rings = 30
+        rings = 22
         prof = [(radius, -BUBBLE_SKIRT)]
         for i in range(rings + 1):
             a = (math.pi / 2) * i / rings
             prof.append((radius * math.cos(a) if i < rings else 0.0, radius * math.sin(a)))
         b = L.Builder()
-        b.add(*L.lathe(prof, seg=96, u_tiles=1), "BubbleGlass", H)
+        # normals are rebuilt exactly at runtime, so the shells only need enough
+        # segments for a round silhouette
+        b.add(*L.lathe(prof, seg=80, u_tiles=1), "BubbleGlass", H)
         ob = b.to_object(name, root, sharp_deg=80)
         ob["sphere_centre"] = list(BUBBLE_CENTRE)
         ob["sphere_axis"] = list(APEX)
@@ -318,7 +320,7 @@ def build_gimbal(root):
         (2.12, FLOOR_Z + 0.14, 0.02),
         (2.12, FLOOR_Z),
     ])
-    b.add(*L.lathe(list(reversed(ring)), seg=64, u_tiles=8), "GimbalMetal", H)
+    b.add(*L.lathe(list(reversed(ring)), seg=32, u_tiles=8), "GimbalMetal", H)
 
     tilt_axis = APEX.cross(Vector((0, 0, 1))).normalized()
     width_axis = APEX.cross(tilt_axis).normalized()
@@ -412,12 +414,15 @@ def build_leds(root):
         body.append((r * math.cos(a) if i < 6 else 0.0, 0.36 + (LED_TIP - 0.36) * math.sin(a)))
     # inner cavity of the collimator: the well that sits over the emitter
     well = [(0.0, 0.27), (0.16, 0.27), (0.16, 0.04)]
+    # moulded Fresnel steps under the dome: two shallow rings that catch the light
+    steps = [(0.27, 0.33), (0.235, 0.36), (0.235, 0.335), (0.195, 0.365), (0.195, 0.34), (0.16, 0.27)]
     for deg in LED_ANGLES:
         ang = math.radians(deg)
         c = Vector((LED_RING_R * math.cos(ang), LED_RING_R * math.sin(ang), BOARD_Z[1]))
         m = Matrix.Translation(c) @ Matrix.Rotation(ang, 4, "Z")
         clear.add(*L.lathe(body, seg=24, u_tiles=1), "LedEpoxy", m)
         clear.add(*L.lathe(well, seg=16, u_tiles=1), "LedEpoxy", m)
+        clear.add(*L.lathe(steps, seg=20, u_tiles=1), "LedEpoxy", m)
         box_part(metal, (0.22, 0.22, 0.05), 0.01, "LedCeramic", m @ Matrix.Translation((0, 0, 0.025)), 1)
         dome = [(0.085, 0.05), (0.075, 0.085), (0.045, 0.108), (0.0, 0.116)]
         metal.add(*L.lathe(dome, seg=12, u_tiles=1), "LedDie", m)
@@ -510,7 +515,7 @@ def build_pigtail(root):
         steps = 6 if (path[0] - a).length < 0.5 else 1
         for q in range(1, steps + 1):
             dense.append(a.lerp(c, q / steps))
-    vs, faces, uvs, frames, tang = L.sweep(dense, radius, seg=14)
+    vs, faces, uvs, frames, tang = L.sweep(dense, radius, seg=10)
     b.add(vs, faces, uvs, "Rubber")
     nrm, bn = frames[-1]
     m = frame_matrix(nrm, bn, tang[-1], dense[-1])
@@ -522,7 +527,7 @@ def build_pigtail(root):
     def ribs(r, z, j):
         return 0.02 if (1.6 < z < 1.98 and j % 2 == 0) else 0.0
 
-    b.add(*L.lathe(boot, seg=28, rmod=ribs, u_tiles=2), "Rubber", m)
+    b.add(*L.lathe(boot, seg=20, rmod=ribs, u_tiles=2), "Rubber", m)
     return b.to_object("Pigtail", root)
 
 

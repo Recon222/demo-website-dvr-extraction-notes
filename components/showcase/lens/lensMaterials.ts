@@ -97,6 +97,8 @@ function roughnessFromHeight(h: Float32Array, size: number, low: number, high: n
 }
 
 export type LensMaterials = {
+  /** Multiplier on the barrel's inner walls and iris plates; LensModel lowers it while the camera is inside. */
+  interiorShade: { value: number }
   byName: Record<string, THREE.Material>
   /** Keyed by shell node name, e.g. `Glass_Front_F`. */
   glass: Record<string, THREE.MeshPhysicalMaterial>
@@ -189,6 +191,26 @@ export function createLensMaterials(): LensMaterials {
       polygonOffsetUnits: -2,
     })
 
+  // The studio's lights cast no shadows, so inside the barrel they would light walls and
+  // iris plates that the barrel really shades. Their output is scaled by one shared
+  // uniform, which LensModel lowers as the camera goes in.
+  const interiorShade = { value: 1 }
+  const OUTGOING = 'vec3 outgoingLight = totalDiffuse + totalSpecular + totalEmissiveRadiance;'
+  const shaded = <T extends THREE.Material>(material: T) => {
+    material.onBeforeCompile = (shader) => {
+      if (!shader.fragmentShader.includes(OUTGOING)) {
+        console.warn('lens interior: three changed its outgoing-light sum; the interior is not shaded')
+        return
+      }
+      shader.uniforms.uInteriorShade = interiorShade
+      shader.fragmentShader = shader.fragmentShader
+        .replace('void main() {', 'uniform float uInteriorShade;\nvoid main() {')
+        .replace(OUTGOING, `${OUTGOING}\n\toutgoingLight *= uInteriorShade;`)
+    }
+    material.customProgramCacheKey = () => 'lens-interior-shade'
+    return material
+  }
+
   const byName: Record<string, THREE.Material> = {
     Anodised: new THREE.MeshPhysicalMaterial({
       color: 0x0d0d0f,
@@ -227,12 +249,12 @@ export function createLensMaterials(): LensMaterials {
       anisotropy: 0.45,
       vertexColors: true,
     }),
-    Interior: new THREE.MeshStandardMaterial({
+    Interior: shaded(new THREE.MeshStandardMaterial({
       color: 0x060606,
       metalness: 0,
       roughness: 0.9,
       vertexColors: true,
-    }),
+    })),
     NameRing: new THREE.MeshPhysicalMaterial({
       color: 0x0a0a0c,
       metalness: 0.1,
@@ -263,11 +285,8 @@ export function createLensMaterials(): LensMaterials {
       vertexColors: true,
     }),
     // Iris plates are blackened shim stock: nearly matte, a faint satin sheen.
-    Blade: new THREE.MeshStandardMaterial({
-      color: 0x070708,
-      metalness: 0.2,
-      roughness: 0.8,
-    }),
+    // Blackened shim stock, deep inside the barrel where no studio light reaches: unlit.
+    Blade: new THREE.MeshBasicMaterial({ color: 0x050506 }),
     // Neutral-density gel over the notch of one plate: dims what is behind it.
     IrisND: new THREE.MeshStandardMaterial({
       color: 0x050506,
@@ -294,6 +313,7 @@ export function createLensMaterials(): LensMaterials {
 
   return {
     byName,
+    interiorShade,
     glass: glassByNode,
     dispose() {
       for (const m of Object.values(byName)) m.dispose()

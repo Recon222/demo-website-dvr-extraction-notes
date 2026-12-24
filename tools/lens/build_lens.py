@@ -77,7 +77,7 @@ MATERIAL_COLOURS = {
     "PaintOrange": (1.0, 0.22, 0.03),
     "PodPlastic": (0.016, 0.016, 0.017),
     "Rubber": (0.010, 0.010, 0.010),
-    "Blade": (0.020, 0.020, 0.022),
+    "Blade": (0.018, 0.018, 0.026),  # must differ from every other placeholder or dedup merges it
     "IrisND": (0.10, 0.10, 0.11),
     "Glass": (0.5, 0.6, 0.7),
 }

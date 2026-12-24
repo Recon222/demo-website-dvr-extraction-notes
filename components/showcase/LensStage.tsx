@@ -131,10 +131,14 @@ function Rig({ frame, stops, onReady }: Pick<Props, 'frame' | 'stops' | 'onReady
     texture.wrapS = THREE.RepeatWrapping
     texture.repeat.x = -1
     texture.offset.x = 1
-    return { texture, geometry: patch(), feather: feather(false), round: feather(true) }
+    // In the lens glass the picture is shown the right way round, so its text can be read.
+    const upright = new THREE.TextureLoader().load('/showcase/screens/walkthrough.webp', () => invalidate())
+    upright.colorSpace = THREE.SRGBColorSpace
+    return { texture, upright, geometry: patch(), feather: feather(false), round: feather(true) }
   }, [invalidate])
   useEffect(() => () => {
     glint.texture.dispose()
+    glint.upright.dispose()
     glint.geometry.dispose()
     glint.feather.dispose()
     glint.round.dispose()
@@ -192,9 +196,10 @@ function Rig({ frame, stops, onReady }: Pick<Props, 'frame' | 'stops' | 'onReady
       // Stepped back out, facing the dome.
       aim.set(-0.04, -0.07, 1).normalize()
       hang(aim, b.quaternion)
-      b.scale = shot.face.width / 2 / DOME.radius * unit
+      // The close is a macro: the slot is the bubble, so the lens and the picture it holds are large.
+      b.scale = shot.face.width / 2 / DOME_SPEC.bubbleRadius * unit
       world(shot.face.x + shot.face.width / 2, shot.face.y + shot.face.height / 2, b.position)
-      b.position.addScaledVector(normal.copy(DOME.centre).applyQuaternion(b.quaternion), -b.scale)
+      b.position.addScaledVector(normal.copy(DOME.bubble).applyQuaternion(b.quaternion), -b.scale)
       mix(group, o.face)
       group.visible = true
     }
@@ -230,6 +235,9 @@ function Rig({ frame, stops, onReady }: Pick<Props, 'frame' | 'stops' | 'onReady
       const material = pupil.current.material as THREE.MeshBasicMaterial
       material.opacity = o.eye * 0.9
       pupil.current.visible = o.eye > 0.01
+      // The housing hangs at an angle about the lens axis; the picture stays level with the page.
+      normal.set(0, 1, 0).applyQuaternion(group.quaternion)
+      pupil.current.rotation.z = Math.atan2(normal.x, normal.y)
     }
     if (drum.current && sleeve.current) {
       drum.current.rotation.z = SCALE.index + shot.scale * LENS.notch * SCALE.turn
@@ -253,7 +261,7 @@ function Rig({ frame, stops, onReady }: Pick<Props, 'frame' | 'stops' | 'onReady
     </mesh>
     <mesh ref={pupil} position={[0, 0, LENS_SPEC.zFrontElement[0] + 0.02]} renderOrder={41}>
       <planeGeometry args={[LENS_SPEC.clearFront * 2 * 1080 / 2348 * 1.5, LENS_SPEC.clearFront * 2 * 1.5]} />
-      <meshBasicMaterial map={glint.texture} alphaMap={glint.round} transparent depthWrite={false}
+      <meshBasicMaterial map={glint.upright} alphaMap={glint.round} transparent depthWrite={false}
         blending={THREE.AdditiveBlending} toneMapped={false} />
     </mesh>
   </group>

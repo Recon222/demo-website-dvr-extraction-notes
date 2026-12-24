@@ -40,6 +40,12 @@ describe('feature catalog', () => {
     expect(stops[0].kind).toBe('hero')
     expect(stops[1].kind).toBe('group')
     expect(stops[stops.length - 1].id).toBe('try-dvren')
+    // The group of eight pauses half way with a second opener for the four still to come.
+    const rest = stops.find(stop => stop.kind === 'group' && stop.continued)
+    expect(rest).toMatchObject({ id: 'group-on-scene-continued', groupIndex: 1 })
+    expect(rest && rest.kind === 'group' && rest.features.map(feature => feature.slug)).toEqual(['dvr-details', 'evidence-capture', 'media-library', 'autosave'])
+    expect(stops.filter(stop => stop.kind === 'group' && !stop.continued)).toHaveLength(5)
+    expect(stops.filter(stop => stop.kind === 'group' && stop.continued)).toHaveLength(1)
     expect(stops.filter(stop => stop.kind === 'feature').map(stop => stop.kind === 'feature' && stop.number))
       .toEqual(Array.from({ length: 23 }, (_, i) => i + 1))
     expect(new Set(stops.map(stop => stop.id)).size).toBe(stops.length)

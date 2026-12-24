@@ -39,7 +39,7 @@ export function drawScale(canvas: HTMLCanvasElement, stops: Stop[]) {
   context.fillStyle = '#0c0c0e'
   context.fillRect(0, 0, AROUND, ALONG)
   const row = AROUND * LENS.notch / (Math.PI * 2)
-  const groups = stops.filter(stop => stop.kind === 'group').length
+  const groups = stops.filter(stop => stop.kind === 'group' && !stop.continued).length
   context.textBaseline = 'middle'
   context.font = '400 ' + Math.round(row * 0.3) + 'px M, ui-monospace, monospace'
   context.letterSpacing = '0.5px'
@@ -54,7 +54,7 @@ export function drawScale(canvas: HTMLCanvasElement, stops: Stop[]) {
     context.fillRect(7, -1, group ? 26 : 14, 2)
     context.fillRect(7, row / 2 - 0.5, 6, 1)
     const text = group
-      ? stop.group.label.toUpperCase() + '  ' + focalLength(stop.groupIndex, groups) + ' MM'
+      ? stop.continued ? stop.group.label.toUpperCase() + '  CONT.' : stop.group.label.toUpperCase() + '  ' + focalLength(stop.groupIndex, groups) + ' MM'
       : number(stop.number) + '  ' + stop.feature.label.toUpperCase()
     context.fillText(text, group ? 41 : 29, 1, ALONG - (group ? 47 : 35))
     context.restore()

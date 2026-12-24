@@ -48,7 +48,9 @@ export type LensModelProps = Omit<ThreeElements['group'], 'ref'> & {
 const GLASS_ORDER = 10
 const scratch = new THREE.Vector3()
 /** Share of the glass reflections left when the camera is inside the barrel. */
-const INTERIOR_REFLECTION = 0.1
+const INTERIOR_REFLECTION = 0.05
+/** Share of the studio light left on the inner walls and iris plates when the camera is inside. */
+const INTERIOR_SHADE = 0.1
 /** Camera distance beyond either end (lens units) at which reflections are back to full. */
 const INTERIOR_FADE_DISTANCE = 1.6
 
@@ -100,7 +102,9 @@ export function LensModel({ ref, iris = 0, zoom = 0, focus = 0, state, cable = t
       if (!(node instanceof THREE.Mesh)) return
       const source = node.material as THREE.Material
       const glass = materials.glass[node.name]
-      const next = glass ?? materials.byName[source.name]
+      // The iris plates are matched by node: in the shipped file their placeholder material
+      // has the same colour as the barrel's and the optimiser merged the two.
+      const next = glass ?? (node.name.startsWith('Blade_') && source.name !== 'IrisND' ? materials.byName.Blade : materials.byName[source.name])
       if (!next) throw new Error(`lens.glb uses unknown material "${source.name}"`)
       node.material = next
       if (glass) shells.push(node)
@@ -196,6 +200,7 @@ export function LensModel({ ref, iris = 0, zoom = 0, focus = 0, state, cable = t
     const fade = INTERIOR_REFLECTION + (1 - INTERIOR_REFLECTION) * outside
     if (Math.abs(fade - lastFade.current) < 0.004) return
     lastFade.current = fade
+    materials.interiorShade.value = INTERIOR_SHADE + (1 - INTERIOR_SHADE) * outside
     for (const shell of rig.shells) {
       const material = shell.material as THREE.MeshPhysicalMaterial
       material.envMapIntensity = material.userData.envMapIntensity * fade

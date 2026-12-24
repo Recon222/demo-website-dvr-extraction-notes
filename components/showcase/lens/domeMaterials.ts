@@ -11,6 +11,8 @@ import { finishRepeating, heightField, normalFromHeight } from './lensMaterials'
 export type DomeMaterials = {
   byName: Record<string, THREE.Material>
   /** Emissive LED dies and their additive glow cards: driven by `ir`. */
+  /** The camera block sits behind the lens in the dark of the base: unlit near-black. */
+  cameraBlock: THREE.Material
   die: THREE.MeshStandardMaterial
   glow: THREE.MeshBasicMaterial
   /** Materials that need the studio environment bound as their own envMap, because they scale it. */
@@ -99,11 +101,13 @@ export function createDomeMaterials(): DomeMaterials {
     side: THREE.DoubleSide,
   })
 
-  const epoxy = clearShell(0.1, 0.12, 1.5, 0.45)
+  // Moulded acrylic collimators: slightly milky (a little diffuse body), soft specular.
+  const epoxy = clearShell(0.2, 0.3, 1.49, 0.4)
+  epoxy.color.set(0x24272c)
   // Clear, not smoked: these IR domes are clear polycarbonate over a black liner.
-  const bubble = createBubbleMaterial({ highlight: 0.34, rim: 0.3, key: [-0.42, 0.62, 0.66], size: [0.7, 0.5], opacity: 0.03, wear: 0.55 })
+  const bubble = createBubbleMaterial({ highlight: 0.4, rim: 0.3, key: [-0.52, 0.66, 0.54], size: [0.36, 0.25], opacity: 0.03, wear: 0.55, feather: 0.05 })
   // The inner surface repeats the highlight fainter, smaller and nearer the centre.
-  const bubbleInner = createBubbleMaterial({ highlight: 0.14, rim: 0.1, key: [-0.3, 0.46, 0.84], size: [0.5, 0.36], opacity: 0.02, wear: 0.2 })
+  const bubbleInner = createBubbleMaterial({ highlight: 0.13, rim: 0.1, key: [-0.44, 0.56, 0.7], size: [0.28, 0.19], opacity: 0.02, wear: 0.2, feather: 0.06 })
   // Die-cast housing in a fine-matte warm off-white powder coat. Albedo is held near
   // 0.75 and its share of the studio environment is cut so the white keeps its form
   // under softboxes that were tuned for black anodising.
@@ -194,6 +198,7 @@ export function createDomeMaterials(): DomeMaterials {
 
   return {
     byName,
+    cameraBlock: new THREE.MeshBasicMaterial({ color: 0x040405 }),
     die,
     glow,
     shells: [epoxy, body],
@@ -201,6 +206,7 @@ export function createDomeMaterials(): DomeMaterials {
     dispose() {
       for (const m of Object.values(byName)) m.dispose()
       bubbleInner.dispose()
+      this.cameraBlock.dispose()
       peel.dispose()
       foam.dispose()
       glowTexture.dispose()

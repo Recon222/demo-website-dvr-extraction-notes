@@ -107,6 +107,9 @@
   pointer-events: none;
 }
 .vf-header > * { pointer-events: auto }
+/* The masthead inverts against whatever passes under it, so it reads over the white housing too. */
+.vf-header > :is(a, .vf-menu) { mix-blend-mode: difference }
+.vf-menu[open] { mix-blend-mode: normal }
 .vf-header > a, .vf-menu summary { min-height: 44px; display: flex; align-items: center; gap: .6em; transition: color .18s; white-space: nowrap }
 /* The masthead: the name at the left, everything else small, mono and to the right. */
 .vf-header > :is(a:not(.vf-logo), .vf-menu) { font: 400 var(--mono)/1 M, monospace; letter-spacing: .11em; text-transform: uppercase }
@@ -175,7 +178,7 @@
 .vf-stage { position: relative; isolation: isolate }
 .vf[data-motion=true] .vf-track { height: calc((var(--units) + 1) * 100svh) }
 .vf[data-motion=true] .vf-stage {
-  --tour: 0; --defocus: 0; --s: 0; --ring: 0; --shade: 1; --phone: 1; --macro: 0;
+  --tour: 0; --defocus: 0; --s: 0; --ring: 0; --shade: 1; --phone: 1; --macro: 0; --lit: 1;
   position: sticky; top: 0; height: 100svh; overflow: hidden;
   background:
     radial-gradient(60% 70% at 78% 52%, #16161a 0, #0000 70%),
@@ -262,13 +265,13 @@
 .vf-lens-slot { position: absolute; z-index: 2; pointer-events: none }
 .vf-lens-slot[data-lens-slot=hero] { width: 44svh; aspect-ratio: 1; left: calc(56.5% - 22svh); top: 52svh }
 .vf-lens-slot[data-lens-slot=ring] { left: var(--pad); bottom: -8svh; height: 38svh; width: 19svh }
-.vf-lens-slot[data-lens-slot=face] { width: 50svh; aspect-ratio: 1; left: calc(55% - 25svh); top: 45svh }
+.vf-lens-slot[data-lens-slot=face] { width: 46svh; aspect-ratio: 1; left: calc(48.5% - 23svh); top: 49svh }
 .vf-lens-poster { position: absolute; left: -75%; top: -75%; width: 250%; height: 250%; max-width: none; object-fit: contain; transition: opacity .5s; opacity: 0 }
 .vf-stage:has(.vf-hero[data-state=on]) .vf-lens-slot[data-lens-slot=hero] .vf-lens-poster,
 .vf-stage:has(.vf-close[data-state=on]) .vf-lens-slot[data-lens-slot=face] .vf-lens-poster { opacity: 1 }
 .vf[data-lens=live] .vf-lens-poster { opacity: 0 !important; transition-duration: .25s }
 .vf .vf-canvas {
-  position: absolute !important; inset: 0; z-index: 2; pointer-events: none !important; opacity: var(--shade);
+  position: absolute !important; inset: 0; z-index: 2; pointer-events: none !important; opacity: var(--shade); filter: brightness(var(--lit));
   /* Beside the focus ring the rest of the camera falls off into the dark, like the edge of a
      macro frame: the index stays lit and the bubble and LED board fade before they reach the copy. */
   --open: calc((1 - var(--macro)) * 400vmax);
@@ -285,6 +288,9 @@
   left: calc(var(--x0) + (var(--x1) - var(--x0)) * var(--tour));
   top: calc(var(--y0) + (var(--y1) - var(--y0)) * var(--tour));
   width: calc(var(--w0) + (var(--pw) - var(--w0)) * var(--tour));
+}
+/* The dome can only cover the phone when there is a dome: without the live canvas the phone stays put and its clip simply changes. */
+.vf[data-motion=true][data-lens=live] .vf-phone {
   filter: blur(calc(var(--defocus) * .1svh));
   opacity: var(--phone);
 }
@@ -470,14 +476,15 @@
   .vf-cover .vf-lead { font-size: .3em }
   .vf[data-motion=true] .vf-phone {
     --x1: calc(50% - var(--pw) / 2); --y1: 58px;
-    --w0: min(44vw, 21svh); --x0: calc(100% - var(--pad) - var(--w0)); --y0: 47svh;
+    --w0: min(44vw, 21svh); --x0: calc(100% - var(--pad) - var(--w0)); --y0: max(47svh, 372px);
   }
   .vf-device { transform: rotateY(-3deg) }
   .vf-lens-slot[data-lens-slot=hero] { width: 25svh; left: 1svh; top: 70svh }
   .vf-lens-slot[data-lens-slot=ring] { height: 40svh; width: 20svh; bottom: -11svh }
-  .vf-lens-slot[data-lens-slot=face] { width: 25svh; left: 1svh; top: 70svh }
+  .vf-lens-slot[data-lens-slot=face] { width: 25svh; left: -5svh; top: 66svh }
   .vf .vf-explore, .vf .vf-caption, .vf-feature .vf-policy { display: none }
   .vf .vf-skip span { display: none }
+  .vf .vf-canvas { -webkit-mask-image: radial-gradient(ellipse calc(44svh + var(--open)) calc(31svh + var(--open)) at 0 100%, #000 60%, #0000 100%); mask-image: radial-gradient(ellipse calc(44svh + var(--open)) calc(31svh + var(--open)) at 0 100%, #000 60%, #0000 100%) }
   .vf .vf-skip { min-height: 44px; min-width: 44px; justify-content: center; padding: 0 12px; border-radius: 10px; background: linear-gradient(170deg, #232426, #161719 85%); box-shadow: inset 0 1px 0 #ffffff18, 0 2px 0 #050506; color: var(--chalk) }
   .vf .vf-actions { margin-top: 18px; gap: 12px }
   .vf .vf-key { padding: .74em 1.1em; gap: .7em }
@@ -492,8 +499,21 @@
   .vf-footer nav a:last-child { margin-left: 0 }
   .vf[data-motion=false] .vf-stop { grid-template-columns: minmax(0, 1fr); padding-inline: var(--pad); justify-items: start }
   .vf[data-motion=false] .vf-phone { --pw: min(62vw, 300px); justify-self: center }
-  .vf[data-motion=false] .vf-lens-slot[data-lens-slot=hero] { position: relative; left: auto; top: auto; width: min(64vw, 300px); margin: 76px auto -40px }
+  .vf[data-motion=false] .vf-lens-slot[data-lens-slot=hero] { position: relative; left: auto; top: auto; width: min(64vw, 300px); margin: 0 auto -40px; top: 76px }
   .vf[data-motion=false] .vf-lens-poster { left: -40%; top: -40%; width: 180%; height: 180% }
+}
+
+/* Short portrait screens (375x667): a smaller handset and tighter copy keep the type off the ring. */
+@media (max-aspect-ratio: 1/1) and (max-height: 720px) {
+  .vf { --ph: 40svh; --title: clamp(26px, min(8.4vw, 4.8svh), 40px) }
+  .vf-lens-slot[data-lens-slot=ring] { height: 34svh; width: 17svh; bottom: -9svh }
+  .vf .vf-scale { --row: calc(34svh * .14 * .7); --barrel: calc(34svh * 1.006); height: 20svh }
+  .vf-drum { width: 17svh }
+  .vf-drum li, .vf-index { top: 12svh }
+  .vf-index { width: calc(17svh + 22px) }
+  .vf-lens-slot[data-lens-slot=hero] { width: 22svh; top: 74svh }
+  .vf .vf-cover .vf-lede { margin-top: 12px }
+  .vf .vf-cover .vf-actions { margin-top: 12px }
 }
 
 @media (prefers-reduced-motion: reduce) {

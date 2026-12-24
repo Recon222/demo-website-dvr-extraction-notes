@@ -80,13 +80,14 @@ One optical verb per job.
   "screen recording to come").
 
 Scroll budget: 1.1 viewports for the handoff, 0.4 from an opener to its first feature, 0.6 per
-step, 1.1 for the close. With the catalog's 23 features in five groups the page is 17.4 viewports
-and the first feature is 1.5 viewports from the top.
+step, 1.1 for the close. With the catalog's 23 features in five groups the page is 17.8 viewports
+and the first feature is 1.5 viewports from the top. A group of more than six pauses half way: a
+second opener ("Half way. Keep going.") lists the features still to come.
 
 ## The close
 
-The viewer steps back out and looks straight down the lens, LEDs up, the phone's picture in the
-lens glass again,
+The viewer steps back out to a closer view straight down the lens, LEDs up, the phone's picture
+level in the lens glass again,
 with the same cover layout as the landing ("Your next / extraction."). The two actions swap
 emphasis. A plain footer follows with a large cropped wordmark.
 
@@ -129,8 +130,10 @@ the lower right, above the home indicator. The canvas device pixel ratio is capp
 - `prefers-reduced-motion` (and windows under 420 px tall): no pinning, no canvas, no autoplay.
   A static page: the cover with a still of the dome, each group a heading with its list, each
   feature an in-flow article with its own phone and native video controls.
-- No WebGL, or a lost context: stills of the dome stand in on landing and at the close, the
-  focus-ring list shows as a plain list, and everything else works as normal.
+- No WebGL, a lost context, or a model that has not loaded yet: stills of the dome stand in on
+  landing and at the close, the phone stays in view through the handoff (it is hidden only while
+  a live dome is in front of it), the focus-ring list shows as a plain list, and everything else
+  works as normal.
 - The 3D chunk loads on idle after first paint. The copy and the phone never wait for it. A still
   captured from the same three.js scene covers the gap.
 
@@ -143,9 +146,9 @@ on are in `components/showcase/lens/domeSpec.ts` and `lensSpec.ts`.
 
 | Measure | Value |
 | --- | --- |
-| Triangles | dome 46,975 + lens module 111,759. About 154k are drawn in the landing view, just over the 150k budget |
+| Triangles | dome 40,063 + lens module 111,759. 146,834 are drawn in the landing view (budget 150k) |
 | Draw calls | 56 in the landing view (dome and module), fewer inside the lens; plus the index sleeve, the bubble reflection and the picture in the lens glass |
-| GLBs | `dome.glb` 488 KB on disk, about 216 KB transferred; `lens.glb` 982 KB on disk, 265 KB transferred. about 480 KB together over the wire (budget 1.5 MB). Meshopt and quantisation, no textures inside |
+| GLBs | `dome.glb` 453 KB on disk, about 203 KB transferred; `lens.glb` 982 KB on disk, 265 KB transferred. about 470 KB together over the wire (budget 1.5 MB). Meshopt and quantisation, no textures inside |
 | Textures | one 512 px environment cube generated at load from light formers (no HDR download); a few small grain and feather maps generated at load; the 4096x256 index sleeve canvas; the walkthrough's still, reused for the reflections |
 | Stills | `poster-hero.webp` 39 KB, `poster-face.webp` 37 KB, captured from the three.js scene |
 | Page weight | 559 KB transferred at the load event; 1.38 MB once the 3D chunk and both models have loaded on idle (JS 476 KB, GLB 465 KB, fonts 284 KB, images 127 KB, CSS 24 KB). The walkthrough clip streams separately: 3.8 MB, re-encoded at 720 px wide from the 7.6 MB capture |

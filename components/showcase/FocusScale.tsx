@@ -17,11 +17,11 @@ type Props = {
  */
 export function FocusScale({ stops, active, go }: Props) {
   const features = stops.filter(stop => stop.kind === 'feature')
-  const groups = stops.filter(stop => stop.kind === 'group').length
+  const groups = stops.filter(stop => stop.kind === 'group' && !stop.continued).length
   const current = stops[active]
   const count = current.kind === 'feature' ? current.number
     : current.kind === 'group' ? (stops[active + 1] as Extract<Stop, { kind: 'feature' }>).number : 0
-  const nextGroup = stops.findIndex((stop, i) => i > active && stop.kind === 'group')
+  const nextGroup = stops.findIndex((stop, i) => i > active && stop.kind === 'group' && !stop.continued)
 
   const jump = (index: number) => (event: MouseEvent<HTMLAnchorElement>) => {
     if (event.button || event.altKey || event.metaKey || event.ctrlKey || event.shiftKey) return
@@ -37,7 +37,7 @@ export function FocusScale({ stops, active, go }: Props) {
             className={stop.kind === 'group' ? 'vf-row vf-row-group' : 'vf-row'}
             aria-current={active === i ? 'step' : undefined}>
             {stop.kind === 'group'
-              ? <>{stop.group.label} <b>{focalLength(stop.groupIndex, groups)} mm</b></>
+              ? stop.continued ? <>{stop.group.label}, continued</> : <>{stop.group.label} <b>{focalLength(stop.groupIndex, groups)} mm</b></>
               : <><span>{number(stop.number)}</span> {stop.feature.label}</>}
           </a>
         </li>)}
@@ -56,7 +56,7 @@ export function FocusScale({ stops, active, go }: Props) {
       </div>
       {nextGroup > 0 && <a className="vf-skip" href={'#' + stops[nextGroup].id} onClick={jump(nextGroup)} aria-label="Next part">
         <span>Next part</span>
-        <svg aria-hidden="true" width="14" height="14" viewBox="0 0 20 20" fill="none"><path d="M3 10h14m-6-6 6 6-6 6" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" /></svg>
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none"><path d="M3 4l6 6-6 6m7-12 6 6-6 6" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" /></svg>
       </a>}
     </div>
   </nav>

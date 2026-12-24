@@ -136,7 +136,7 @@ export default function Varifocal({ features }: { features?: number }) {
     if (!stop) return undefined
     if (stop.kind === 'feature') return screen(stop.feature)
     // An opener shows its group's first clip that exists, so the handoff resolves onto a real picture.
-    if (stop.kind === 'group') return screen(stop.group.features.find(feature => clips[feature.slug]) ?? stop.group.features[0])
+    if (stop.kind === 'group') return screen(stop.features.find(feature => clips[feature.slug]) ?? stop.features[0])
     return walkthrough
   }, [screen, walkthrough, clips])
   const upcoming = on(stops.slice(active + 1).find(stop => on(stop)!.key !== on(current)!.key))
@@ -219,14 +219,16 @@ export default function Varifocal({ features }: { features?: number }) {
               {!motion && i === 1 && <span id="features" className="vf-alias" />}
               <div className="vf-copy">
                 <p className="vf-kicker"><span className="vf-line" style={{ '--n': 0 } as React.CSSProperties}>
-                  Part {number(stop.groupIndex + 1)} <span>/</span> {number(groups.length)}</span>
+                  Part {number(stop.groupIndex + 1)} <span>/</span> {number(groups.length)}{stop.continued && <em>Continued</em>}</span>
                   <span className="vf-line vf-aside" style={{ '--n': 0 } as React.CSSProperties}>
-                    {stop.group.features.length} features <span>/</span> Zoom <b>{mm}</b> mm</span></p>
+                    {stop.continued ? stop.features.length + ' more' : stop.group.features.length + ' features'} <span>/</span> Zoom <b>{mm}</b> mm</span></p>
                 <i className="vf-rule" />
-                <h2 id={'title-' + stop.id}><Lines text={stop.group.title} from={1} /></h2>
-                <p className="vf-body" data-lines="">{stop.group.blurb}</p>
-                <ol className="vf-contents" data-long={stop.group.features.length > 5}>
-                  {stop.group.features.map((feature, n) => {
+                <h2 id={'title-' + stop.id}><Lines text={stop.continued ? 'Half way.\nKeep going.' : stop.group.title} from={1} /></h2>
+                <p className="vf-body" data-lines="">{stop.continued
+                  ? stop.group.label + ': ' + (stop.group.features.length - stop.features.length) + ' down, ' + stop.features.length + ' to go.'
+                  : stop.group.blurb}</p>
+                <ol className="vf-contents" data-long={stop.features.length > 5}>
+                  {stop.features.map((feature, n) => {
                     const target = stops.findIndex(item => item.id === feature.slug)
                     return <li key={feature.slug} className="vf-line" style={{ '--n': 6 + n } as React.CSSProperties}>
                       <a href={'#' + feature.slug} onClick={jump(target)}>

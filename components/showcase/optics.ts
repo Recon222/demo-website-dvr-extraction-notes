@@ -101,6 +101,8 @@ export type Optics = {
   phone: number
   /** 1 while the viewer is inside the bubble beside the ring, where the frame falls off into the dark. */
   macro: number
+  /** Light inside the frame: it falls away as the viewer passes the iris into the barrel. */
+  lit: number
   /** Opacity of the 3D layer. It clears once the viewer is in the dark of the barrel, and the phone is what is left. */
   shade: number
   /** Blur on the phone, in px at a 1000 px tall viewport. */
@@ -147,15 +149,17 @@ export function optics(stops: Stop[], scheme: Plan, position: number): Optics {
       face: 0,
       zoom, focus: 0,
       reflection: 1 - ramp(f, 0.04, 0.2),
-      eye: ramp(f, 0.2, 0.38) * ramp(camera, 1.5, 4.2),
+      eye: ramp(f, 0.14, 0.32) * ramp(camera, 1.5, 4.2),
       phone: 1 - ramp(f, 0.08, 0.2) * (1 - resolved),
-      macro: f > 0.87 ? 1 : 0,
-      shade: f < 0.87 ? 1 - resolved : 1,
+      macro: f >= 0.88 ? 1 : 0,
+      lit: f >= 0.88 ? 1 : 0.12 + 0.88 * ramp(camera, -0.6, 1.1),
+      // The layer stays clear until the lens has changed pose behind it.
+      shade: f < 0.88 ? 1 - resolved : 1,
       defocus: (1 - ramp(f, 0.76, 0.9)) * ramp(f, 0.08, 0.2) * 18,
       tour: ramp(f, 0.1, 0.55),
     }
   }
-  const rest = { axis: 1, camera: LENS.dark, iris: 0, ir: 0.3, ring: 1, face: 0, zoom, focus, reflection: 0, eye: 0, phone: 1, macro: 1, shade: 1, defocus: 0, tour: 1 }
+  const rest = { axis: 1, camera: LENS.dark, iris: 0, ir: 0.3, ring: 1, face: 0, zoom, focus, reflection: 0, eye: 0, phone: 1, macro: 1, lit: 1, shade: 1, defocus: 0, tour: 1 }
   if (to.kind === 'close') {
     const face = ramp(f, 0.1, 0.86)
     return { ...rest, face, macro: 1 - face, ir: 0.3 + 0.3 * face, iris: 0.25 * face, eye: ramp(f, 0.6, 0.95), tour: 1 - ramp(f, 0.3, 0.8) }

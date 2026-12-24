@@ -25,7 +25,7 @@ export type Group = {
 /** One entry per scroll position of the tour, in page order. */
 export type Stop =
   | { kind: 'hero'; id: 'start' }
-  | { kind: 'group'; id: string; group: Group; groupIndex: number }
+  | { kind: 'group'; id: string; group: Group; groupIndex: number; /** The features this opener introduces. */ features: Feature[]; continued: boolean }
   | { kind: 'feature'; id: string; feature: Feature; group: Group; groupIndex: number; number: number; inGroup: number }
   | { kind: 'close'; id: 'try-dvren' }
 
@@ -84,12 +84,20 @@ export function buildGroups(count?: number): Group[] {
   return padded
 }
 
+/** A group with more features than this gets a rest in the middle. */
+const LONG = 6
+
 export function buildStops(list: Group[]): Stop[] {
   const stops: Stop[] = [{ kind: 'hero', id: 'start' }]
   let number = 0
   list.forEach((group, groupIndex) => {
-    stops.push({ kind: 'group', id: 'group-' + group.id, group, groupIndex })
+    // A long group pauses half way: a second opener lists what is still to come.
+    const half = group.features.length > LONG ? Math.ceil(group.features.length / 2) : group.features.length
+    stops.push({ kind: 'group', id: 'group-' + group.id, group, groupIndex, features: group.features.slice(0, half), continued: false })
     group.features.forEach((item, inGroup) => {
+      if (inGroup === half) {
+        stops.push({ kind: 'group', id: 'group-' + group.id + '-continued', group, groupIndex, features: group.features.slice(half), continued: true })
+      }
       number++
       stops.push({ kind: 'feature', id: item.slug, feature: item, group, groupIndex, number, inGroup })
     })

@@ -113,6 +113,7 @@ export function useTour(stops: Stop[]) {
       css.setProperty('--shade', o.shade.toFixed(4))
       css.setProperty('--phone', o.phone.toFixed(4))
       css.setProperty('--macro', o.macro.toFixed(4))
+      css.setProperty('--lit', o.lit.toFixed(4))
 
       const origin = stage.getBoundingClientRect()
       const shot = frame.current
@@ -160,7 +161,7 @@ export function useTour(stops: Stop[]) {
       removeEventListener('touchstart', yieldScroll)
       gsap.killTweensOf(window)
       split.revert()
-      for (const name of ['--tour', '--defocus', '--s', '--ring', '--shade', '--phone', '--macro']) stage.style.removeProperty(name)
+      for (const name of ['--tour', '--defocus', '--s', '--ring', '--shade', '--phone', '--macro', '--lit']) stage.style.removeProperty(name)
     }
   }, { scope: root, dependencies: [motion, ready, stops, scheme], revertOnUpdate: true })
 
