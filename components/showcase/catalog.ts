@@ -40,7 +40,7 @@ const titles: Record<string, string> = {
 
 /** Stills that exist in `public/showcase/screens`. A feature without one shows a designed empty screen. */
 const stills: Record<string, string> = {
-  'cases-locations': 'cases-locations', import: 'import', notes: 'notes', location: 'site',
+  'cases-locations': 'cases-locations', import: 'import', notes: 'notes', location: 'location',
   'time-calibration': 'time-calibration', 'evidence-capture': 'evidence-capture', reports: 'reports',
   map: 'map', 'secure-export': 'secure-export', settings: 'settings', 'on-device': 'on-device',
 }

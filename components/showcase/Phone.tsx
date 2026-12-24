@@ -84,7 +84,7 @@ function Layer({ screen, role, pinned, playing }: { screen: Screen; role: 'curre
 
   return <div className="vf-layer" data-screen={screen.key} data-role={role} aria-hidden={role !== 'current'}>
     {screen.poster
-      ? <img src={screen.poster} alt={role === 'current' ? screen.alt : ''} width={603} height={1311}
+      ? <img src={screen.poster} alt={role === 'current' ? screen.alt : ''} width={804} height={1748}
         loading={pinned ? 'eager' : 'lazy'} decoding="async" draggable={false} />
       : <div className="vf-empty" role="img" aria-label={role === 'current' ? screen.alt : undefined}>
         <span>{screen.number}</span>
