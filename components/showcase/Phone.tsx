@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { capture, type Chapter } from './chapters'
 import { FeatureRecording, usePosters } from './FeatureRecording'
 
@@ -19,6 +19,16 @@ type PhoneProps = {
   tag?: string
   /** Channels of the group opener nearest the picture, first one picked. */
   tiles?: Tile[]
+  /** Title of that group, for the spare cell of its multi-view. */
+  group?: string
+  /** Nothing plays by itself: reduced motion or the reading mode. */
+  still?: boolean
+}
+
+/** The split a recorder would choose for a number of channels: 2x1, 2x2, 3x2 or 3x3. */
+export function split(count: number) {
+  const cols = count <= 4 ? 2 : 3
+  return { cols, rows: Math.max(1, Math.ceil(Math.min(count, 9) / cols)) }
 }
 
 const WALKTHROUGH = 'walkthrough'
@@ -32,7 +42,7 @@ function pose(from: DOMRect, to: DOMRect) {
  * fixed while enlarged. Moving the frame, rather than moving a video into a
  * second tree, preserves both the decoder and the user's playback position.
  */
-export function Phone({ chapter, second, live, slot, expanded, onExpand, plate, tag, tiles }: PhoneProps) {
+export function Phone({ chapter, second, live, slot, expanded, onExpand, plate, tag, tiles, group, still }: PhoneProps) {
   const slug = chapter?.slug ?? WALKTHROUGH
   const label = chapter?.label ?? 'App walkthrough'
   const poster = usePosters()
@@ -46,7 +56,8 @@ export function Phone({ chapter, second, live, slot, expanded, onExpand, plate, 
     const timer = setTimeout(() => setUnder(src), 420)
     return () => clearTimeout(timer)
   }, [src])
-  const staticView = slot === undefined
+  const staticView = still ?? slot === undefined
+  const grid = split(tiles?.length ?? 0)
   const [detail, setDetail] = useState(false)
   const [closing, setClosing] = useState(false)
   const outer = useRef<HTMLDivElement>(null)
@@ -173,10 +184,14 @@ export function Phone({ chapter, second, live, slot, expanded, onExpand, plate, 
                       <b>{tag}</b><span>{label}</span><i>Capture to come</i>
                     </div>}
                   {recording && <FeatureRecording slug={slug} expanded={expanded} staticView={staticView} loop={!chapter} />}
-                  {tiles && !expanded && <div className="w-multi" data-count={tiles.length > 4 ? 9 : 4} aria-hidden="true">
-                    {tiles.map(tile => <span key={tile.tag} className={tile.src ? undefined : 'w-idle'}>
-                      {tile.src && <img src={tile.src} alt="" loading="lazy" draggable={false} />}<b>{tile.tag}</b>{!tile.src && <em>{tile.label}</em>}</span>)}
-                    {Array.from({ length: (tiles.length > 4 ? 9 : 4) - tiles.length }, (_, n) => <span key={n} className="w-idle w-off"><b>No signal</b></span>)}
+                  {tiles && !expanded && <div className="w-multi" aria-hidden="true"
+                    style={{ '--cols': grid.cols, '--rows': grid.rows } as CSSProperties}>
+                    <div>
+                      {tiles.slice(0, 9).map(tile => <span key={tile.tag} className={tile.src ? undefined : 'w-idle'}>
+                        {tile.src && <img src={tile.src} alt="" loading="lazy" draggable={false} />}<b>{tile.tag}</b>{!tile.src && <em>{tile.label}</em>}</span>)}
+                      {Array.from({ length: Math.max(0, grid.cols * grid.rows - tiles.length) }, (_, n) =>
+                        <span key={n} className={n ? 'w-idle w-off' : 'w-idle w-card'}>{n ? <b>No signal</b> : <><b>{tiles.length} channels</b><em>{group}</em></>}</span>)}
+                    </div>
                   </div>}
                 </div>
               </div>

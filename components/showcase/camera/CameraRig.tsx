@@ -6,14 +6,14 @@ import type { Frame } from '../useScrub'
 import type { CameraScene, Pose } from './scene'
 
 /** What the camera looks at while a stop is at rest. */
-export type Subject = 'visitor' | 'phone' | 'copy' | 'wall'
+export type Subject = 'visitor' | 'phone' | 'wall'
 export type Rest = { subject: Subject; ir: number; zoom: number }
 
 /** The fixed poster poses. They are captured from the same scene (see docs/showcase.md). */
 export const POSTERS = {
   visitor: '/showcase/camera/poster-visitor.webp',
   phone: '/showcase/camera/poster-phone.webp',
-  night: '/showcase/camera/poster-night.webp',
+  opener: '/showcase/camera/poster-opener.webp',
 } as const
 
 const MAX_TILT = 63
@@ -24,10 +24,10 @@ const mix = (a: number, b: number, t: number) => a + (b - a) * t
 export function rest(stop: Stop): Rest {
   switch (stop.kind) {
     case 'start': return { subject: 'visitor', ir: 0, zoom: 1.2 }
-    case 'group': return { subject: 'visitor', ir: 1, zoom: 1.4 }
+    case 'group': return { subject: 'phone', ir: 1, zoom: 1.32 }
     case 'feature': return { subject: 'phone', ir: 1, zoom: 1 }
     case 'wall': return { subject: 'wall', ir: 1, zoom: 1 }
-    case 'close': return { subject: 'visitor', ir: 0, zoom: 1.3 }
+    case 'close': return { subject: 'visitor', ir: 0, zoom: 1.28 }
   }
 }
 
@@ -47,8 +47,8 @@ export function aimAt(from: { x: number; y: number }, to: { x: number; y: number
 
 /**
  * The pose for a picture position. Between two stops the ball turns from one
- * subject to the other. Arriving at the first feature of a group it reads the
- * new headline on the way to the phone.
+ * subject to the other while the IR ring and the zoom travel with it, so
+ * leaving the hero is one move: the camera finds the handset as it lights.
  */
 export function poseAt(position: number, stops: readonly Stop[], look: (subject: Subject) => { pan: number; tilt: number }): Pose {
   const i = Math.min(stops.length - 1, Math.max(0, Math.floor(position)))
@@ -58,21 +58,20 @@ export function poseAt(position: number, stops: readonly Stop[], look: (subject:
   const b = rest(stops[j])
   const from = look(a.subject)
   const to = look(b.subject)
-  const next = stops[j]
-  let pan: number
-  let tilt: number
-  if (next.kind === 'feature' && next.first && stops[i].kind === 'group') {
-    const via = look('copy')
-    const first = smooth(t / 0.5)
-    const second = smooth((t - 0.5) / 0.5)
-    pan = mix(mix(from.pan, via.pan, first), to.pan, second)
-    tilt = mix(mix(from.tilt, via.tilt, first), to.tilt, second)
-  } else {
-    const turn = smooth(t)
-    pan = mix(from.pan, to.pan, turn)
-    tilt = mix(from.tilt, to.tilt, turn)
+  const turn = smooth(t)
+  return {
+    pan: mix(from.pan, to.pan, turn),
+    tilt: mix(from.tilt, to.tilt, turn),
+    ir: mix(a.ir, b.ir, smooth((t - 0.1) / 0.7)),
+    zoom: mix(a.zoom, b.zoom, turn),
   }
-  return { pan, tilt, ir: mix(a.ir, b.ir, smooth((t - 0.15) / 0.6)), zoom: mix(a.zoom, b.zoom, smooth(t)) }
+}
+
+/** How far a pose has come from facing the visitor to being on the handset, 0 to 1. */
+export function reach(pose: { pan: number; tilt: number }, visitor: { pan: number; tilt: number }, phone: { pan: number; tilt: number }) {
+  const whole = Math.hypot(phone.pan - visitor.pan, phone.tilt - visitor.tilt)
+  if (whole < 1) return 1
+  return clamp(1 - Math.hypot(phone.pan - pose.pan, phone.tilt - pose.tilt) / whole)
 }
 
 type Props = {
@@ -113,13 +112,14 @@ export function CameraRig({ stops, active, subscribe, attention }: Props) {
       const look = (subject: Subject) => {
         if (subject === 'visitor') return wanted.current ? aimAt(lens, wanted.current, depth) : visitor
         const to = subject === 'phone' ? centre(stage.querySelector('[data-phone] .cal-display'))
-          : subject === 'copy' ? centre(stage.querySelector('[data-stop][data-near] [data-aim]'))
           : wanted.current ?? centre(stage.querySelector('[data-wall]'))
         return to ? aimAt(lens, to, depth) : visitor
       }
       const pose = poseAt(position.current, stops, look)
       stage.style.setProperty('--lit', pose.ir.toFixed(3))
       stage.style.setProperty('--pan', pose.pan.toFixed(2))
+      // The light the ring throws: it leaves the camera as the ball turns and lands on the handset.
+      stage.style.setProperty('--throw', reach(pose, visitor, look('phone')).toFixed(3))
       scene.current?.aim(pose)
     }
     const stop = subscribe(frame => {
@@ -135,6 +135,7 @@ export function CameraRig({ stops, active, subscribe, attention }: Props) {
     host.addEventListener('rig-update', apply)
 
     let cancelled = false
+    const timers: number[] = []
     const sized = new ResizeObserver(() => {
       scene.current?.resize()
       apply()
@@ -153,14 +154,19 @@ export function CameraRig({ stops, active, subscribe, attention }: Props) {
         if (cancelled) return made.dispose()
         scene.current = made
         made.aim(poseAt(position.current, stops, () => ({ pan: 0, tilt: MAX_TILT })), true)
-        apply()
         setLive(true)
+        if (position.current > 0.2) return apply()
+        // Power-on self test, as a motorised turret does: a short sweep, then to work.
+        made.aim({ pan: -20, tilt: 52 })
+        timers.push(window.setTimeout(() => scene.current?.aim({ pan: 18, tilt: 58 }), 520))
+        timers.push(window.setTimeout(apply, 1080))
       }).catch(() => { /* The poster is the fallback. */ })
     }
     // Let the copy and the phone paint and settle before fetching the 3D chunk.
     const idle = 'requestIdleCallback' in window ? requestIdleCallback(start, { timeout: 1200 }) : setTimeout(start, 300)
     return () => {
       cancelled = true
+      timers.forEach(clearTimeout)
       if ('cancelIdleCallback' in window) cancelIdleCallback(idle as number)
       clearTimeout(idle as number)
       stop()
@@ -175,7 +181,7 @@ export function CameraRig({ stops, active, subscribe, attention }: Props) {
   useEffect(() => { box.current?.dispatchEvent(new Event('rig-update')) }, [attention, active])
 
   const state = rest(stops[active])
-  const shown = state.subject === 'visitor' ? (state.ir ? 'night' : 'visitor') : 'phone'
+  const shown = state.subject === 'visitor' ? 'visitor' : state.zoom > 1.1 ? 'opener' : 'phone'
   return <div className="w-rig" ref={box} data-live={live} data-size={state.zoom > 1.3 ? 'hero' : state.zoom > 1.1 ? 'large' : 'rest'} aria-hidden="true">
     {(Object.keys(POSTERS) as (keyof typeof POSTERS)[]).map(key =>
       <img key={key} src={POSTERS[key]} alt="" data-shown={key === shown} decoding="async" draggable={false} />)}

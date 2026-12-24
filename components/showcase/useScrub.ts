@@ -8,8 +8,8 @@ gsap.registerPlugin(ScrollTrigger)
 export type Frame = { position: number; speed: number }
 type Listener = (frame: Frame) => void
 
-/** How long the page must hold still before the picture comes to rest. */
-export const IDLE_MS = 150
+/** How long the page must hold still before an unfinished move is completed. */
+export const IDLE_MS = 190
 /** Above this many stops per second the visitor is surfing, not reading. */
 export const SURF_SPEED = 3.2
 
@@ -23,25 +23,48 @@ export function locate(offset: number, tops: readonly number[]) {
   return i + (offset - tops[i]) / (tops[i + 1] - tops[i])
 }
 
+/** Half the width of a stop's plateau, as a fraction of the travel to the next stop. */
+export const PLATEAU = 0.25
+
 /**
- * Where the picture should be for a scroll position. While the page moves it
- * follows the scroll. Once the page has held still it goes to the nearest
- * whole stop, so no resting scroll offset shows a half-finished transition.
+ * The picture for a scroll position. Around every stop is a plateau, half the
+ * travel wide in all, where the picture is that stop exactly. Between two
+ * plateaus the picture is scrubbed. It never depends on time, so it can never
+ * move against the hand.
  */
-export function target(scrolled: number, idle: boolean) {
-  return idle ? Math.round(scrolled) : scrolled
+export function shape(scrolled: number) {
+  const i = Math.floor(scrolled)
+  const t = scrolled - i
+  if (t <= PLATEAU) return i
+  if (t >= 1 - PLATEAU) return i + 1
+  return i + (t - PLATEAU) / (1 - 2 * PLATEAU)
+}
+
+/**
+ * Where the page should come to rest. Inside a plateau it stays where it is.
+ * Left between two plateaus, it finishes the move it was making: on to the
+ * next stop if the last input went forward, back to the previous one if not.
+ * The rest point sits a little inside the plateau, so a small nudge from rest
+ * changes nothing.
+ */
+export function restFor(scrolled: number, forward: boolean) {
+  const i = Math.floor(scrolled)
+  const t = scrolled - i
+  if (t <= PLATEAU || t >= 1 - PLATEAU) return scrolled
+  return forward ? i + 1 - PLATEAU * 0.6 : i + PLATEAU * 0.6
 }
 
 /** One step of the damped follow. Far jumps land at once instead of flying through every stop. */
-export function follow(shown: number, goal: number, seconds: number, idle: boolean) {
+export function follow(shown: number, goal: number, seconds: number) {
   const gap = goal - shown
   if (Math.abs(gap) < 0.0015 || Math.abs(gap) > 2.5) return goal
-  return shown + gap * (1 - Math.exp(-seconds * (idle ? 7 : 14)))
+  return shown + gap * (1 - Math.exp(-seconds * 16))
 }
 
 /**
  * Native document scrolling is the only input. The pinned stage shows one
- * picture position that every moving part reads: sections through the `--x`
+ * picture position, `shape(scroll)` behind a short damped follow, that every
+ * moving part reads: sections through the `--x`
  * custom property (their distance from the picture, in stops), the camera and
  * the phone through `subscribe`. React only hears about whole-stop changes.
  * In reduced motion nothing is pinned and each stop is an in-flow section.
@@ -118,9 +141,19 @@ export function useScrub(ids: readonly string[]) {
     let whole = -1
     let speed = 0
     let previous = { at: 0, time: 0 }
+    let forward = true
+    let held = false
+    let lastOffset = -1
 
     const read = () => {
-      scrolled = locate(-host.getBoundingClientRect().top, tops)
+      const offset = -host.getBoundingClientRect().top
+      if (lastOffset >= 0 && Math.abs(offset - lastOffset) > 0.5) forward = offset > lastOffset
+      lastOffset = offset
+      scrolled = locate(offset, tops)
+    }
+    const offsetOf = (position: number) => {
+      const i = Math.min(tops.length - 2, Math.max(0, Math.floor(position)))
+      return tops[i] + (position - i) * (tops[i + 1] - tops[i])
     }
     const paint = () => {
       stage.style.setProperty('--v', shown.toFixed(4))
@@ -150,15 +183,17 @@ export function useScrub(ids: readonly string[]) {
       }
       const surfing = !idle && speed > SURF_SPEED
       if (surfing !== host.hasAttribute('data-surf')) host.toggleAttribute('data-surf', surfing)
-      const goal = target(scrolled, idle)
-      const next = follow(shown, goal, seconds, idle)
+      const next = follow(shown, shape(scrolled), seconds)
       if (next !== shown) {
         shown = next
         paint()
-      } else if (idle) {
+      } else if (idle && !held) {
         speed = 0
         ticking = false
         gsap.ticker.remove(tick)
+        // Finish a move the visitor left half done, by moving the page itself.
+        const rest = restFor(scrolled, forward)
+        if (rest !== scrolled) window.scrollBy({ top: offsetOf(rest) - offsetOf(scrolled), behavior: 'smooth' })
       }
     }
     const wake = () => {
@@ -178,17 +213,22 @@ export function useScrub(ids: readonly string[]) {
       // On rotation the distance between stops changes. Keep the stop and the
       // progress through it, not the pixel offset.
       if (before.length && before.some((top, i) => Math.abs(top - tops[i]) > 1) && shown >= 0) {
-        const i = Math.min(tops.length - 2, Math.floor(scrolled))
-        const offset = tops[i] + (scrolled - i) * (tops[i + 1] - tops[i])
-        window.scrollBy({ top: offset + host.getBoundingClientRect().top, behavior: 'instant' })
+        window.scrollBy({ top: offsetOf(scrolled) + host.getBoundingClientRect().top, behavior: 'instant' })
+        lastOffset = -1
       }
       read()
-      if (shown < 0) shown = target(scrolled, true)
+      if (shown < 0) shown = shape(scrolled)
       paint()
       wake()
     }
     poke.current = () => { paint() }
 
+    // A finger on the glass is still an input even when the page is not moving.
+    const hold = () => { held = true }
+    const release = () => { held = false; wake() }
+    addEventListener('touchstart', hold, { passive: true })
+    addEventListener('touchend', release, { passive: true })
+    addEventListener('touchcancel', release, { passive: true })
     const trigger = ScrollTrigger.create({ trigger: host, start: 'top bottom', end: 'bottom top', onUpdate: wake })
     const observer = new ResizeObserver(measure)
     observer.observe(stage)
@@ -197,6 +237,9 @@ export function useScrub(ids: readonly string[]) {
     measure()
     return () => {
       trigger.kill()
+      removeEventListener('touchstart', hold)
+      removeEventListener('touchend', release)
+      removeEventListener('touchcancel', release)
       observer.disconnect()
       inspection.disconnect()
       gsap.ticker.remove(tick)

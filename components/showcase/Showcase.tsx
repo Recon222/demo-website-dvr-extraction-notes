@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent } from 'react'
 import { site, type Stop } from './catalog'
 import { capture, number, type Chapter } from './chapters'
 import { CameraRig } from './camera/CameraRig'
@@ -113,6 +113,7 @@ export default function Showcase() {
       if (event.defaultPrevented || expanded || index.current?.open || event.target instanceof HTMLInputElement ||
           event.altKey || event.metaKey || event.ctrlKey || event.shiftKey) return
       if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
+      if ((event.target as HTMLElement).closest?.('.w-cells')) return
       event.preventDefault()
       go(Math.min(end, Math.max(0, active + (event.key === 'ArrowLeft' ? -1 : 1))))
     }
@@ -136,6 +137,17 @@ export default function Showcase() {
 
   const anchor = (i: number) => motion ? { 'data-stop': '' } : { id: stops[i].id, 'data-mark': '', 'data-stop': '' }
   const hidden = (i: number) => expanded || (motion && active !== i)
+  const cells = useRef<HTMLDivElement>(null)
+  // The matrix is one tab stop. Arrow keys move between its cells.
+  const rove = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0
+    if (!step) return
+    event.preventDefault()
+    event.stopPropagation()
+    const all = Array.from(cells.current!.querySelectorAll<HTMLElement>('a'))
+    all[Math.min(all.length - 1, Math.max(0, all.indexOf(document.activeElement as HTMLElement) + step))]?.focus()
+  }
+  const tabbed = stop.kind === 'feature' ? stop.chapter : stop.kind === 'group' ? stop.group.features[0] : recent ?? features[0]
   const expandedLabel = expandedSlug ? bySlug[expandedSlug]?.label ?? 'App walkthrough' : undefined
 
   return <main ref={root} className="cal w" data-moving={motion} data-ready={ready} data-expanded={expandedSlug}
@@ -156,7 +168,7 @@ export default function Showcase() {
       <div className="w-index-panel">
         <div className="w-index-head">
           <div className="cal-kicker">All channels</div>
-          <button type="button" className="w-close" onClick={() => index.current?.close()} aria-label="Close channels">
+          <button type="button" className="w-x" onClick={() => index.current?.close()} aria-label="Close channels">
             <svg aria-hidden="true" width="19" height="19" viewBox="0 0 20 20" fill="none">
               <path d="M4 4l12 12M16 4 4 16" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
             </svg>
@@ -178,18 +190,18 @@ export default function Showcase() {
       aria-modal={expanded || undefined}
       aria-label={expanded ? 'Enlarged DVREN screen · ' + expandedLabel : undefined}>
       <div className="w-ceiling" aria-hidden="true"><i /></div>
+      <div className="w-pool" aria-hidden="true" />
       <CameraRig stops={stops} active={active} subscribe={subscribe} attention={attention} />
 
       {stops.map((item, i) => {
-        if (item.kind === 'start') return <section key={item.id} className="w-stop w-home" {...anchor(i)} inert={expanded ? expandedSlug !== 'walkthrough' : hidden(i)}>
+        if (item.kind === 'start') return <section key={item.id} className="w-stop w-home" {...anchor(i)} inert={hidden(i)}>
           <div className="w-copy">
             <div className="cal-kicker w-in" style={order(0)}>DVR Extraction Notes <span>/</span> iOS</div>
-            <h1 data-aim=""><Lines text={'DVR Extractions\nFrom Request\nto Report'} /></h1>
+            <h1><Lines text={'DVR Extractions\nFrom Request\nto Report'} /></h1>
             <p className="w-in" style={order(4)}>Document each camera, check the DVR clock and build your report on site.</p>
             <Actions onAttend={setAttention} />
           </div>
           <a className="cal-explore w-in" style={order(6)} href={'#' + stops[1].id} onClick={jump(1)}><Arrow direction="down" /> Start the tour</a>
-          {!motion && <Phone second={false} live={expandedSlug === 'walkthrough'} expanded={expandedSlug === 'walkthrough'} onExpand={setExpandedSlug} />}
         </section>
 
         if (item.kind === 'group') return <section key={item.id} className="w-stop w-group" {...anchor(i)}
@@ -198,7 +210,7 @@ export default function Showcase() {
           <div className="w-copy">
             <div className="cal-kicker w-in" style={order(0)}>Group {number(item.index + 1)} <span>/</span> {number(groups.length)}</div>
             <div className="w-numeral" aria-hidden="true"><Lines text={number(item.index + 1)} from={0} /></div>
-            <h2 id={'title-' + item.id} data-aim=""><Lines text={item.group.title} /></h2>
+            <h2 id={'title-' + item.id}><Lines text={item.group.title} /></h2>
             <p className="w-in" style={order(3)}>{item.group.line}</p>
             <ol className="w-lineup w-in" style={order(4)} data-long={item.group.features.length > 4}>
               {item.group.features.map(feature =>
@@ -214,25 +226,23 @@ export default function Showcase() {
           const content = second ? chapter.detail : chapter
           const last = stops[i + 1].kind === 'wall'
           return <section key={item.id} className="w-stop w-feature" data-first={item.first} {...anchor(i)}
-            aria-labelledby={'title-' + chapter.slug} inert={motion ? active !== i : expanded && expandedSlug !== chapter.slug}>
+            aria-labelledby={'title-' + chapter.slug} inert={hidden(i)}>
             <div className="w-copy">
-              <div className="cal-kicker w-in" style={order(0)} inert={expanded}>
+              <div className="cal-kicker w-in" style={order(0)}>
                 CH {number(item.channel)} <span>/</span> {chapter.label}
               </div>
               <i className="w-rule" aria-hidden="true" />
-              <h2 id={'title-' + chapter.slug} data-aim="" inert={expanded}><Lines text={chapter.title} /></h2>
-              <p className="w-body w-in" style={order(3)} key={Number(second)} inert={expanded}>
+              <h2 id={'title-' + chapter.slug}><Lines text={chapter.title} /></h2>
+              <p className="w-body w-in" style={order(3)} key={Number(second)}>
                 <span>{content.copy}</span><span>{content.short}</span>
               </p>
               {last && chapter.slug === 'on-device' && <a className="cal-policy w-in" style={order(4)} href="/privacy">Privacy policy <Arrow /></a>}
-              <div className="cal-rocker w-in" style={order(4)} inert={expanded} role="group" aria-label={chapter.label + ' views'}>
+              <div className="cal-rocker w-in" style={order(4)} role="group" aria-label={chapter.label + ' views'}>
                 {chapter.keys.map((text, n) =>
                   <button type="button" key={text} aria-pressed={n === Number(second)}
                     onClick={() => setSelection(s => ({ ...s, [chapter.slug]: n === 1 }))}>{text}</button>)}
               </div>
             </div>
-            {!motion && <Phone chapter={chapter} second={second} tag={'CH ' + number(item.channel)} live={expanded ? expandedSlug === chapter.slug : active === i}
-              expanded={expandedSlug === chapter.slug} onExpand={setExpandedSlug} />}
           </section>
         }
 
@@ -251,7 +261,7 @@ export default function Showcase() {
         return <section key={item.id} className="w-stop w-close" {...anchor(i)} inert={hidden(i)}>
           <div className="w-copy">
             <div className="cal-kicker w-in" style={order(0)}>DVR Extraction Notes <span>/</span> iOS</div>
-            <h2 data-aim=""><Lines text={'Your next\nextraction.'} /></h2>
+            <h2><Lines text={'Your next\nextraction.'} /></h2>
             <p className="w-in" style={order(4)}>Try a case in the live demo or join the beta to use DVREN on your iPhone.</p>
             <Actions beta onAttend={setAttention} />
           </div>
@@ -260,21 +270,21 @@ export default function Showcase() {
         </section>
       })}
 
-      {motion && <Phone chapter={onScreen} second={stop.kind === 'feature' && !!selection[stop.chapter.slug]}
-        live={live} expanded={expanded} onExpand={setExpandedSlug}
-        slot={stop.kind === 'feature' ? stop.channel : 0} plate={plate} tiles={tiles}
-        tag={onScreen ? 'CH ' + number(features.indexOf(onScreen) + 1) : undefined} />}
+      <Phone chapter={onScreen} second={stop.kind === 'feature' && !!selection[stop.chapter.slug]}
+        live={live} expanded={expanded} onExpand={setExpandedSlug} still={!motion}
+        slot={stop.kind === 'feature' ? stop.channel : 0} plate={plate} tiles={tiles} group={nearGroup?.title}
+        tag={onScreen ? 'CH ' + number(features.indexOf(onScreen) + 1) : undefined} />
       {motion && <NextRecording slug={upNext?.chapter.slug} />}
 
       <Narration slug={expandedSlug && bySlug[expandedSlug] ? expandedSlug : stop.kind === 'feature' ? stop.id : ''} expanded={expanded} />
 
       {motion && <nav className="w-matrix" inert={expanded} aria-label="Tour progress" data-shown={stop.kind === 'feature' || stop.kind === 'group'}>
-        <div className="w-cells">
+        <div className="w-cells" ref={cells} onKeyDown={rove}>
           {groups.map(group => <div key={group.id} data-on={group === (stop.kind === 'group' ? stop.group : stop.kind === 'feature' ? stop.group : undefined)}>
             {group.features.map(feature => {
               const n = features.indexOf(feature) + 1
               return <a key={feature.slug} href={'#' + feature.slug} onClick={jump(catalog.at[feature.slug])}
-                aria-label={'Go to channel ' + n + ', ' + feature.label}
+                aria-label={'Go to channel ' + n + ', ' + feature.label} tabIndex={feature === tabbed ? 0 : -1}
                 aria-current={stop.kind === 'feature' && stop.chapter === feature ? 'step' : undefined}
                 data-past={catalog.at[feature.slug] < active}><span>CH {number(n)} · {feature.label}</span></a>
             })}

@@ -3,8 +3,9 @@ import { describe, expect, it } from 'vitest'
 import { build, site } from './catalog'
 import { capture, featureGroups } from './chapters'
 import { findPosters } from './recordings'
-import { aimAt, poseAt, rest } from './camera/CameraRig'
-import { follow, locate, target } from './useScrub'
+import { aimAt, poseAt, reach, rest } from './camera/CameraRig'
+import { split } from './Phone'
+import { follow, locate, PLATEAU, restFor, shape } from './useScrub'
 
 describe('catalog', () => {
   it('opens every group before its features and ends on the wall and the close', () => {
@@ -68,28 +69,45 @@ describe('scroll model', () => {
     expect(locate(99999, tops)).toBe(4)
   })
 
-  it('rests on a whole stop at every scroll offset once the page is still', () => {
-    for (let offset = 0; offset <= 2900; offset += 37) {
-      const shown = target(locate(offset, tops), true)
-      expect(Number.isInteger(shown)).toBe(true)
-      expect(Math.abs(shown - locate(offset, tops))).toBeLessThanOrEqual(0.5)
-    }
+  it('holds each stop over a plateau and scrubs between plateaus', () => {
+    expect(shape(3)).toBe(3)
+    expect(shape(3 + PLATEAU)).toBe(3)
+    expect(shape(3 - PLATEAU)).toBe(3)
+    expect(shape(3.5)).toBe(3.5)
+    expect(shape(3.4)).toBeGreaterThan(3)
+    expect(shape(3.4)).toBeLessThan(3.5)
   })
 
-  it('follows the scroll while it moves and settles without overshoot', () => {
-    expect(target(2.4, false)).toBe(2.4)
-    let shown = 2.4
-    for (let i = 0; i < 240; i++) {
-      const next = follow(shown, 2, 1 / 60, true)
-      expect(next).toBeLessThanOrEqual(shown)
-      expect(next).toBeGreaterThanOrEqual(2)
+  it('never moves the picture against the hand', () => {
+    let before = shape(0)
+    for (let scrolled = 0; scrolled <= 6; scrolled += 0.013) {
+      const now = shape(scrolled)
+      expect(now).toBeGreaterThanOrEqual(before)
+      before = now
+    }
+    let shown = 2
+    for (let i = 0; i < 120; i++) {
+      const next = follow(shown, 3, 1 / 60)
+      expect(next).toBeGreaterThanOrEqual(shown)
+      expect(next).toBeLessThanOrEqual(3)
       shown = next
     }
-    expect(shown).toBe(2)
+    expect(shown).toBe(3)
+  })
+
+  it('finishes a half-made move in the direction it was going, and rests inside a plateau', () => {
+    expect(restFor(4.1, true)).toBe(4.1)
+    expect(restFor(4.9, false)).toBe(4.9)
+    const on = restFor(4.4, true)
+    const back = restFor(4.4, false)
+    expect(shape(on)).toBe(5)
+    expect(shape(back)).toBe(4)
+    // A small nudge from either rest does not change the stop shown.
+    for (const rest of [on, back]) for (const nudge of [-0.03, 0.03]) expect(shape(rest + nudge)).toBe(shape(rest))
   })
 
   it('lands a far jump at once instead of passing through every stop', () => {
-    expect(follow(1, 14, 1 / 60, false)).toBe(14)
+    expect(follow(1, 14, 1 / 60)).toBe(14)
   })
 })
 
@@ -108,24 +126,44 @@ describe('camera behaviour', () => {
     }
   })
 
-  it('rests on the visitor at openers and on the phone at features', () => {
+  it('leaves the visitor once, at the hero, and stays on the phone through openers and features', () => {
     for (const stop of site.stops) {
       const pose = rest(stop)
-      if (stop.kind === 'feature') expect(pose).toMatchObject({ subject: 'phone', ir: 1 })
-      if (stop.kind === 'group') expect(pose.subject).toBe('visitor')
-      if (stop.kind === 'start' || stop.kind === 'close') expect(pose.ir).toBe(0)
+      if (stop.kind === 'feature' || stop.kind === 'group') expect(pose).toMatchObject({ subject: 'phone', ir: 1 })
+      if (stop.kind === 'start' || stop.kind === 'close') expect(pose).toMatchObject({ subject: 'visitor', ir: 0 })
     }
+    expect(rest(site.stops[1]).zoom).toBeGreaterThan(rest(site.stops[2]).zoom)
   })
 
-  it('is a pure function of the picture position and reads the headline on the way to a first feature', () => {
-    const look = (subject: string) => subject === 'phone' ? { pan: 40, tilt: 60 } : subject === 'copy' ? { pan: -40, tilt: 58 } : { pan: 0, tilt: 63 }
-    const first = site.stops.findIndex(stop => stop.kind === 'feature')
-    expect(poseAt(first, site.stops, look)).toMatchObject({ pan: 40, tilt: 60, ir: 1, zoom: 1 })
-    expect(poseAt(first - 0.5, site.stops, look).pan).toBeCloseTo(-40)
-    expect(poseAt(0, site.stops, look)).toMatchObject({ pan: 0, ir: 0 })
-    expect(poseAt(0.5, site.stops, look)).toEqual(poseAt(0.5, site.stops, look))
-    const ir = [0, 0.25, 0.5, 0.75, 1].map(t => poseAt(t, site.stops, look).ir)
-    expect([...ir].sort((a, b) => a - b)).toEqual(ir)
-    expect(ir[4]).toBe(1)
+  it('turns to the handset while the IR comes up, as one move that is a pure function of position', () => {
+    const visitor = { pan: 0, tilt: 63 }
+    const phone = { pan: 40, tilt: 60 }
+    const look = (subject: string) => subject === 'visitor' ? visitor : phone
+    const steps = [0, 0.25, 0.5, 0.75, 1].map(t => poseAt(t, site.stops, look))
+    expect(steps[0]).toMatchObject({ pan: 0, ir: 0 })
+    expect(steps[4]).toMatchObject({ pan: 40, tilt: 60, ir: 1 })
+    for (const key of ['pan', 'ir'] as const) {
+      const values = steps.map(step => step[key])
+      expect([...values].sort((a, b) => a - b)).toEqual(values)
+    }
+    expect(steps[2].pan).toBeGreaterThan(10)
+    expect(steps[2].ir).toBeGreaterThan(0.2)
+    expect(poseAt(0.5, site.stops, look)).toEqual(steps[2])
+    expect(steps.map(step => reach(step, visitor, phone))).toEqual([0, ...steps.slice(1, 4).map(step => reach(step, visitor, phone)), 1])
+    expect(reach(steps[2], visitor, phone)).toBeGreaterThan(reach(steps[1], visitor, phone))
+  })
+})
+
+describe('multi-view split', () => {
+  it('chooses the grid by the number of channels and leaves at most two spare cells', () => {
+    expect(split(2)).toEqual({ cols: 2, rows: 1 })
+    expect(split(4)).toEqual({ cols: 2, rows: 2 })
+    expect(split(5)).toEqual({ cols: 3, rows: 2 })
+    expect(split(8)).toEqual({ cols: 3, rows: 3 })
+    for (const group of site.groups) {
+      const { cols, rows } = split(group.features.length)
+      expect(cols * rows - Math.min(9, group.features.length)).toBeLessThanOrEqual(2)
+      expect(cols * rows).toBeGreaterThanOrEqual(Math.min(9, group.features.length))
+    }
   })
 })

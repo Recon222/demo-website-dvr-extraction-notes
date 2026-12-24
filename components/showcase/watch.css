@@ -14,11 +14,11 @@
   --unit: min(1vw, 1.6svh, 19px);
   --pad: max(4.65vw, 50vw - 880px);
   /* Type scale, in units so the stage keeps its proportions on any wide screen. */
-  --t-kicker: clamp(11px, calc(.9 * var(--unit)), 15px);
+  --t-kicker: clamp(12px, calc(.94 * var(--unit)), 16px);
   --t-small: clamp(12px, calc(.98 * var(--unit)), 16px);
-  --t-body: clamp(15px, calc(1.32 * var(--unit)), 23px);
-  --t-title: clamp(34px, calc(4.3 * var(--unit)), 78px);
-  --t-display: clamp(36px, calc(4.55 * var(--unit)), 84px);
+  --t-body: clamp(17px, calc(1.4 * var(--unit)), 24px);
+  --t-title: clamp(40px, calc(5.7 * var(--unit)), 100px);
+  --t-display: clamp(40px, calc(5.2 * var(--unit)), 94px);
   --t-numeral: calc(12.5 * var(--unit));
   /* Spacing scale. */
   --s1: calc(.5 * var(--unit));
@@ -26,11 +26,11 @@
   --s3: calc(1.6 * var(--unit));
   --s4: calc(2.6 * var(--unit));
   --s5: calc(4.2 * var(--unit));
-  --copy: min(36vw, 600px);
-  --handset: min(20.5vw, 31svh, 340px);
+  --copy: min(38vw, 640px);
+  --handset: min(22.5vw, 34.6svh, 400px);
   --device-x: calc(100% - var(--pad) - var(--handset) * .5 - 2.2vw);
-  --device-y: calc(var(--ceil) + (var(--view) - var(--ceil)) * .485);
-  --rig: min(66svh, 45vw);
+  --device-y: calc(var(--ceil) + (var(--view) - var(--ceil)) * .492);
+  --rig: min(64svh, 43vw);
   /* The camera hangs in the middle of the gap between the copy and the handset. */
   --rig-x: calc((var(--pad) + var(--copy) + 100% - var(--pad) - var(--handset) - 2.2vw) * .5);
   position: relative;
@@ -132,21 +132,14 @@
 .w-rig canvas { opacity: 0; transition: opacity .6s }
 .w-rig[data-live=true] canvas { opacity: 1 }
 .w-rig[data-live=true] img { opacity: 0; transition-delay: .5s }
-/* A pool of light under the camera once the IR ring is on. */
-.w-rig::after {
-  content: ''; position: absolute; inset: 8% -10% -6%; z-index: -1;
-  background: radial-gradient(closest-side, #ff812f1a, #ff812f07 55%, transparent 100%);
-  opacity: var(--lit);
-}
-
 /* Stops. */
 .w-stop { --x: 0; position: relative }
 .cal[data-moving=true] .w-stop { position: absolute; inset: 0; visibility: hidden; pointer-events: none }
 .cal[data-moving=true] .w-stop[data-near] { visibility: visible }
 .cal[data-moving=true] .w-stop:not([inert]) :is(a, button, [role=tablist]) { pointer-events: auto }
 .w-stop {
-  --enter: clamp(0, (var(--x) + .56) / .36, 1);
-  --leave: clamp(0, (var(--x) - .14) / .32, 1);
+  --enter: clamp(0, (var(--x) + .52) / .46, 1);
+  --leave: clamp(0, (var(--x) - .04) / .44, 1);
 }
 .w-copy {
   position: absolute; z-index: 4;
@@ -248,12 +241,13 @@
 /* Group openers: a numeral, a title and the group's line-up. */
 .w-group .w-copy { width: min(31vw, 520px) }
 .w-numeral {
-  font: 400 var(--t-numeral)/.82 M, monospace; letter-spacing: -.07em;
-  color: transparent; -webkit-text-stroke: 1px #5d5d63;
-  margin: var(--s2) 0 var(--s2) -.04em;
+  font: 700 var(--t-numeral)/.8 D, system-ui, sans-serif; letter-spacing: -.06em;
+  color: transparent; -webkit-text-stroke: 1px #66666d;
+  margin: var(--s2) 0 var(--s3) -.05em;
 }
 .w-group h2 { margin-top: 0 }
-.w-lineup { margin-top: var(--s4); border-top: 1px solid var(--line); font-size: var(--t-small) }
+.w-group p { margin-bottom: var(--s4) }
+.w-lineup { border-top: 1px solid var(--line); font-size: var(--t-small) }
 .w-lineup a {
   display: flex; align-items: baseline; gap: 1.4em; padding: .62em 0; border-bottom: 1px solid var(--line);
   color: #e8e8ea; transition: color .16s, padding .2s;
@@ -262,13 +256,25 @@
 .w-lineup a:is(:hover, :focus-visible) { color: var(--accent); padding-left: .5em }
 .w-lineup a:is(:hover, :focus-visible) b { color: var(--accent) }
 
-/* The handset, relit from the camera's side once it is being watched. */
-.cal-phone::before {
-  content: ''; position: absolute; inset: -12% -40%; z-index: -1; pointer-events: none;
-  background: radial-gradient(closest-side at 40% 40%, #ff812f20, #ff812f08 55%, transparent 100%);
+/* The light the IR ring throws. It leaves the camera as the ball turns,
+   crosses the gap and lands on the handset, where it stays for the tour. */
+.w-pool {
+  --ax: var(--rig-x); --ay: calc(var(--ceil) + var(--rig) * .5);
+  position: absolute; z-index: 1; pointer-events: none;
+  width: calc(var(--handset) * 3.1); aspect-ratio: 1 / 1.25;
+  left: calc(var(--ax) + (var(--device-x) - var(--ax)) * var(--throw, 0));
+  top: calc(var(--ay) + (var(--device-y) - var(--ay)) * var(--throw, 0));
+  translate: -50% -50%;
+  background: radial-gradient(closest-side, #ff812f33, #ff812f14 45%, #ff812f05 72%, transparent);
   opacity: var(--lit);
 }
-.cal[data-moving=true] .cal-phone[data-open=false] .cal-bezel { box-shadow: inset 0 0 0 .65px #fff6, 0 0 0 .6px #000, calc(-3px * var(--lit)) calc(-2px * var(--lit)) 9px -2px rgb(255 129 47 / calc(.55 * var(--lit))) }
+/* The handset, relit from the camera's side once it is being watched. */
+.cal-phone[data-open=false] .cal-bezel {
+  --side: calc(var(--pan, 40) * -.32px);
+  box-shadow: inset 0 0 0 .65px #fff6, 0 0 0 .6px #000,
+    calc(var(--side) * var(--lit) * var(--throw, 0)) calc(-5px * var(--lit) * var(--throw, 0)) 22px -4px rgb(255 129 47 / calc(.7 * var(--lit) * var(--throw, 0))),
+    0 0 0 1.5px rgb(255 150 80 / calc(.5 * var(--lit) * var(--throw, 0)));
+}
 .cal[data-moving=true][data-kind=wall] .cal-phone, .cal[data-moving=true][data-kind=group] .cal-phone { pointer-events: none }
 .w-plate {
   position: absolute; left: 0; right: 0; bottom: calc(100% + 1.5svh);
@@ -278,21 +284,25 @@
 }
 .w-plate i { width: .5em; height: .5em; border-radius: 50%; background: var(--accent); box-shadow: 0 0 8px var(--accent) }
 .cal-display img { position: absolute; inset: 0 }
-.cal[data-moving=true] .cal-display .w-screen { animation: w-fade .4s ease-out }
+.cal .cal-display .w-screen { animation: w-fade .4s ease-out }
 @keyframes w-fade { from { opacity: 0 } }
-/* The multi-view: the group's channels on one screen. The first tile grows
-   to fill the handset as its feature arrives. */
+/* The multi-view: the group's channels on one screen, split the way a
+   recorder would for that many. Tiles keep the screen's shape, so the first
+   one can grow to fill the handset as its feature arrives. */
 .w-multi {
-  --cols: 2;
-  position: absolute; inset: 0; z-index: 5;
-  display: grid; grid-template-columns: repeat(var(--cols), 1fr); grid-auto-rows: calc(100% / var(--cols));
+  position: absolute; inset: 0; z-index: 5; overflow: hidden;
   background: #050608;
   opacity: var(--grid);
-  transform-origin: 0 0;
-  transform: scale(calc(1 + (var(--cols) - 1) * var(--pick)));
   pointer-events: none;
 }
-.w-multi[data-count="9"] { --cols: 3 }
+.w-multi > div {
+  position: absolute; left: 0; right: 0;
+  top: calc(50% * (1 - var(--rows) / var(--cols)));
+  height: calc(100% * var(--rows) / var(--cols));
+  display: grid; grid-template-columns: repeat(var(--cols), 1fr); grid-auto-rows: calc(100% / var(--rows));
+  transform-origin: 0 0;
+  transform: translateY(calc(-50% * (var(--cols) / var(--rows) - 1) * var(--pick))) scale(calc(1 + (var(--cols) - 1) * var(--pick)));
+}
 .w-multi span { position: relative; overflow: hidden; box-shadow: inset 0 0 0 1px #050608 }
 .w-multi img { width: 100%; height: 100%; object-fit: cover }
 .w-multi b {
@@ -302,28 +312,32 @@
 }
 .w-multi .w-idle { background: repeating-linear-gradient(135deg, #0b0c0f 0 6px, #101216 6px 12px) }
 .w-multi .w-off b { left: 50%; top: 50%; translate: -50% -50%; color: #6d6d73; background: none; white-space: nowrap }
-.w-multi em { position: absolute; left: 6%; right: 6%; top: 44%; font: 700 calc(var(--handset) * .042)/1.1 D, sans-serif; letter-spacing: -.02em; color: #d6d6d9; opacity: calc(1 - var(--pick) * 2) }
+.w-multi em { position: absolute; left: 6%; right: 6%; top: 44%; font: 700 calc(var(--handset) * .042)/1.1 D, sans-serif; font-style: normal; letter-spacing: -.02em; color: #d6d6d9; opacity: calc(1 - var(--pick) * 2) }
+.w-multi .w-card { background: #0c0d10 }
+.w-multi .w-card b { color: var(--accent); background: none; padding: 0; top: 30% }
 .w-multi span:first-child::after {
   content: ''; position: absolute; inset: 0; border: 2px solid var(--accent);
   opacity: calc(var(--pick) * 6 * (1 - var(--pick)));
 }
 
-/* Progress: the wall in miniature. One cell per channel, a gap between groups. */
+/* Progress: the wall in miniature. One cell per channel, a gap between
+   groups. One tab stop: arrow keys move inside it. */
 .w-matrix {
-  position: absolute; z-index: 5; left: var(--pad); bottom: 3.4svh;
+  position: absolute; z-index: 5; left: var(--pad); bottom: 3.2svh;
   display: flex; align-items: center; gap: clamp(14px, 1.7vw, 34px);
   font: 400 var(--t-small)/1 M, monospace; letter-spacing: .1em;
   transition: opacity .3s, visibility .3s;
 }
 .w-matrix[data-shown=false] { opacity: 0; visibility: hidden }
-.w-cells { display: flex; gap: 9px }
-.w-cells > div { display: flex; gap: 2px; padding-bottom: 5px; border-bottom: 1px solid #3a3a3f; transition: border-color .25s }
+.w-cells { display: flex; gap: 10px }
+.w-cells > div { display: flex; padding-bottom: 5px; border-bottom: 1px solid #3a3a3f; transition: border-color .25s }
 .w-cells > div[data-on=true] { border-bottom-color: var(--accent) }
-.w-cells a { position: relative; width: clamp(9px, .92vw, 15px); height: 44px; display: grid; place-items: center }
-.w-cells a::before { content: ''; width: 100%; height: 15px; border-radius: 1.5px; background: #3b3b40; transition: background .18s, transform .2s }
+.w-cells a { position: relative; width: 24px; height: 44px; display: grid; place-items: center }
+.w-cells a::before { content: ''; width: 20px; height: 15px; border-radius: 1.5px; background: #3b3b40; transition: background .18s, transform .2s }
 .w-cells a[data-past=true]::before { background: #cfcfd2 }
 .w-cells a[aria-current]::before { background: var(--accent); transform: scaleY(1.5); box-shadow: 0 0 12px #ff812f66 }
 .w-cells a:is(:hover, :focus-visible)::before { background: var(--accent) }
+.cal .w-cells a:focus-visible { outline-offset: 1px }
 .w-cells a span {
   position: absolute; left: 0; bottom: 100%; padding: .5em .7em; border-radius: 4px;
   color: #ececee; background: #1a1a1d; border: 1px solid #38383d;
@@ -336,14 +350,20 @@
 .w-reel i { display: block; height: 1em; font-style: normal }
 .cal-skip { display: flex; gap: 14px }
 .cal-skip a { padding: 0; height: 33px; width: 37px; border-radius: 7px; font-size: 16px }
-
-/* The wall. */
-.w-channels .w-copy {
-  top: auto; bottom: 4.4svh; transform: translateY(calc(var(--x) * -1.6 * var(--unit)));
-  width: calc(100% - var(--pad) * 2 - var(--handset) - 6vw);
+@media (max-width: 1250px) and (min-width: 761px) {
+  .w-cells { gap: 6px }
+  .w-cells a { width: 24px }
+  .w-cells a::before { width: 18px }
+  .w-readout { display: none }
 }
-.w-channels h2 { position: absolute; left: 0; bottom: calc(100% + 3svh); margin: 0; width: var(--copy) }
-.w-channels .cal-kicker { position: absolute; left: 0; bottom: calc(100% + 3svh + var(--t-title) * 1.25) }
+
+/* The wall: every channel on one screen. */
+.w-channels .w-copy {
+  top: auto; bottom: 3.6svh; transform: translateY(calc(var(--x) * -1.6 * var(--unit)));
+  width: calc(100% - var(--pad) * 2 - var(--handset) - 5vw);
+}
+.w-channels h2 { position: absolute; left: 0; bottom: calc(100% + 2.4svh); margin: 0; width: var(--copy); font-size: calc(var(--t-title) * .8) }
+.w-channels .cal-kicker { position: absolute; left: 0; bottom: calc(100% + 2.4svh + var(--t-title) * 1.02) }
 .w-pages { display: flex; gap: .5em; flex-wrap: wrap; font-size: var(--t-small) }
 .w-pages button {
   display: flex; align-items: center; gap: .7em; min-height: 40px; padding: 0 1em;
@@ -352,32 +372,33 @@
 }
 .w-pages button span, .w-pages button small { font: 400 .82em/1 M, monospace; letter-spacing: .08em; color: var(--dim) }
 .w-pages button:hover { color: #fff; border-color: #55555b }
-.w-pages button[aria-selected=true] { color: var(--accent); border-color: #7a431f; background: #150e09; box-shadow: inset 0 2px 6px #000 }
-.w-pages button[aria-selected=true] span { color: var(--accent) }
-.w-tiles { --tile: min(34svh, 15.5vw * 2.17); display: flex; align-items: flex-start; gap: clamp(6px, .8vw, 16px); margin-top: var(--s3); height: var(--tile) }
-/* Tiles share the row: a page of eight gets narrower tiles, never a second row. */
+.w-pages button[aria-pressed=true] { color: var(--accent); border-color: #7a431f; background: #150e09; box-shadow: inset 0 2px 6px #000 }
+.w-pages button[aria-pressed=true] span { color: var(--accent) }
+.w-tiles {
+  --cols: 8; --rows: var(--r8); --room: 46svh;
+  display: grid; grid-template-columns: repeat(var(--cols), 1fr); gap: clamp(5px, .55vw, 10px); margin-top: var(--s3);
+}
 .w-tile {
-  position: relative; flex: 0 1 calc(var(--tile) * .46); min-width: 0; aspect-ratio: 603 / 1311; overflow: hidden;
-  border-radius: 9px; background: #050608; box-shadow: 0 0 0 1px #2c2c31;
-  transition: box-shadow .16s, translate .2s;
-  animation: w-tile .4s cubic-bezier(.2,.75,.3,1) backwards;
+  position: relative; min-width: 0; overflow: hidden;
+  height: min(calc(var(--room) / var(--rows) - 8px), 15vw);
+  border-radius: 6px; background: #050608; box-shadow: 0 0 0 1px #2c2c31;
+  transition: box-shadow .16s, translate .2s, opacity .25s;
 }
-.w-tile:nth-child(2) { animation-delay: .04s } .w-tile:nth-child(3) { animation-delay: .08s }
-.w-tile:nth-child(4) { animation-delay: .12s } .w-tile:nth-child(5) { animation-delay: .16s } .w-tile:nth-child(6) { animation-delay: .2s }
-@keyframes w-tile { from { opacity: 0; translate: 0 10px } }
 .w-feed, .w-feed img { display: block; width: 100%; height: 100% }
-.w-feed img { object-fit: cover; opacity: .78; transition: opacity .2s }
+.w-feed img { object-fit: cover; object-position: 50% 12%; opacity: .8; transition: opacity .2s }
 .w-osd {
-  position: absolute; inset: auto 0 0; padding: 2.2em .7em .65em;
-  font: 400 clamp(10px, calc(.78 * var(--unit)), 13px)/1.25 M, monospace; letter-spacing: .06em; text-transform: uppercase;
-  color: #f2f2f3; background: linear-gradient(transparent, #050608f2 55%);
+  position: absolute; inset: auto 0 0; padding: 1.8em .6em .5em; display: grid; grid-template-columns: 1fr auto; column-gap: .5em;
+  font: 400 clamp(9px, calc(.72 * var(--unit)), 12px)/1.2 M, monospace; letter-spacing: .05em; text-transform: uppercase;
+  color: #f2f2f3; background: linear-gradient(transparent, #050608f2 60%);
 }
-.w-osd b { display: block; font-weight: 400; color: var(--accent); margin-bottom: .3em }
-.w-tile:is(:hover, :focus-visible) { box-shadow: 0 0 0 2px var(--accent), 0 10px 30px #000a; translate: 0 -4px }
+.w-osd b { font-weight: 400; color: var(--accent) }
+.w-osd i { font-style: normal; color: var(--dim) }
+.w-osd em { grid-column: 1 / -1; font-style: normal; margin-top: .25em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.w-tile:is(:hover, :focus-visible) { box-shadow: 0 0 0 2px var(--accent), 0 10px 30px #000a; translate: 0 -3px; z-index: 1 }
 .w-tile:is(:hover, :focus-visible) img, .w-tile[aria-current] img { opacity: 1 }
 .w-tile[aria-current] { box-shadow: 0 0 0 1px var(--accent) }
-.cal .w-wall-count { margin-top: var(--s2); font: 400 var(--t-kicker)/1 M, monospace; letter-spacing: .1em; text-transform: uppercase; color: var(--dim) }
-.w-wall-count span { margin: 0 .6em }
+.w-tile[data-dim=true] { opacity: .28 }
+.cal .w-tile:focus-visible { outline-offset: 2px }
 
 /* The same wall as a dialog, from the header. */
 .cal .w-index {
@@ -392,9 +413,10 @@
   box-shadow: 0 1px 0 #fff2 inset, 0 0 0 3px #060607, 0 4px 0 1px #5a5a5d, 0 24px 60px #000c;
 }
 .w-index-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px }
-.w-close { width: 44px; height: 44px; display: grid; place-items: center; color: var(--accent); border-radius: 10px }
-.w-close:hover { background: #ffffff10 }
-.w-index .w-tiles { --tile: min(46svh, 16vw * 2.17, 420px) }
+.w-x { width: 44px; height: 44px; display: grid; place-items: center; color: var(--accent); border-radius: 10px }
+.w-x:hover { background: #ffffff10 }
+.w-index .w-tiles { --cols: 6; --rows: var(--r6); --room: 60svh }
+.w-index .w-tile { height: min(calc(var(--room) / var(--rows) - 8px), 13vw) }
 .w-index-foot { display: flex; align-items: center; gap: 2em; margin-top: 22px; padding-top: 16px; border-top: 1px solid #ffffff20; font-size: 15px; color: #d8d8db }
 .w-index-foot a { display: inline-flex; align-items: center; gap: .5em; min-height: 44px }
 .w-index-foot a:hover { color: var(--accent) }
@@ -404,7 +426,6 @@
 @media (prefers-reduced-motion: reduce) { .w-static { display: none } }
 
 /* Close. */
-.w-close-stop { }
 .cal footer {
   position: absolute; z-index: 4; bottom: 4svh; left: var(--pad);
   display: flex; align-items: center; gap: 2em; color: #ceced0; font-size: var(--t-small);
@@ -412,20 +433,26 @@
 .cal footer span { color: #a7a7a9 }
 .cal footer a { display: inline-flex; align-items: center; gap: .4em; min-height: 44px }
 
-/* Reading mode: nothing is pinned and every stop is an in-flow section. It
-   is also what a visitor with reduced motion gets. */
-.cal[data-moving=false] .w-stop { min-height: 100svh; padding: calc(var(--ceil) + 6svh) var(--pad) 8svh; display: flex; flex-direction: column; justify-content: center; border-bottom: 1px solid #1b1b1e }
+/* Reading mode: nothing scrubs and nothing plays by itself. Each stop is a
+   short in-flow section, and the handset stays pinned beside them and changes
+   its still as they pass. It is also what reduced motion gets. */
+.cal[data-moving=false] .cal-stage { --lit: 1; --throw: 1; --pan: 40 }
+.cal[data-moving=false][data-kind=start] .cal-stage, .cal[data-moving=false][data-kind=close] .cal-stage { --lit: 0 }
+.cal[data-moving=false][data-kind=group] .cal-stage { --grid: 1 }
+.cal[data-moving=false] .w-stop { padding: 7svh var(--pad); min-height: 44svh; display: flex; flex-direction: column; justify-content: center; border-bottom: 1px solid #1b1b1e }
+.cal[data-moving=false] :is(.w-home, .w-close) { min-height: 100svh; padding-top: calc(var(--ceil) + 6svh) }
 .cal[data-moving=false] .w-copy { position: relative; left: auto; top: auto; bottom: auto; transform: none }
 .cal[data-moving=false] :is(.w-in, .w-line > span, .w-rule) { opacity: 1; transform: none }
-.cal[data-moving=false] .w-rig { position: absolute; left: var(--rig-x) }
-.cal[data-moving=false] .w-feature { display: grid; grid-template-columns: var(--copy) 1fr; align-items: center }
-.cal[data-moving=false] .w-feature .cal-phone { position: relative; left: auto; top: auto; justify-self: center }
-.cal[data-moving=false] .w-home .cal-phone { top: calc(var(--ceil) + 9svh) }
-.cal[data-moving=false] .w-channels .w-copy { width: 100% }
+.cal[data-moving=false] .w-rig { position: absolute }
+.cal[data-moving=false] .w-pool { display: none }
+.cal[data-moving=false] .cal-phone { position: fixed }
+.cal[data-moving=false] .w-channels .w-copy { width: calc(100% - var(--handset) - 6vw) }
 .cal[data-moving=false] .w-channels :is(h2, .cal-kicker) { position: static; width: auto }
 .cal[data-moving=false] .w-channels h2 { margin: var(--s3) 0 }
+.cal[data-moving=false] .w-tiles { --room: 60svh }
 .cal[data-moving=false] :is(.cal-explore, footer) { position: static; margin-top: var(--s5) }
 .cal[data-moving=false] *, .cal[data-moving=false] *::before { transition: none; animation: none }
+.cal[data-moving=false] .cal-display img { transition: none }
 
 /* Short, wide screens. */
 @media (min-aspect-ratio: 2/1) {
@@ -447,25 +474,26 @@
     --t-kicker: clamp(10px, 2.75vw, 14px);
     --t-small: clamp(11px, 3vw, 15px);
     --t-body: clamp(14px, min(3.9vw, 1.95svh), 20px);
-    --t-title: min(8.3vw, 4.5svh);
+    --t-title: min(8.6vw, 4.6svh);
     --t-display: min(7.9vw, 4.3svh);
-    --t-numeral: min(22vw, 11svh);
+    --t-numeral: min(15vw, 7.4svh);
     --copy: calc(100% - var(--pad) * 2);
-    --handset: min(47vw, 20.4svh);
+    --handset: min(56vw, (100svh - 318px) / 2.086);
     --device-x: 50%;
-    --device-y: calc(var(--ceil) + (var(--view) - var(--ceil)) * .5);
+    --device-y: calc(var(--ceil) + 13.2svh + var(--handset) * 1.043 + 26px);
     --rig: min(50vw, 26svh);
     --rig-x: calc(100% - var(--rig) * .44);
   }
   .cal-header { gap: 14px }
   .cal-header > a:not(.cal-logo) { display: none }
   .cal-header .w-open { margin-left: auto }
+  .cal.w .cal-audio { right: calc(var(--pad) + 112px); width: 96px }
   .cal .cal-logo { font-size: clamp(19px, 5.6vw, 28px); margin-right: 0 }
   .cal[data-moving=true] .w-copy {
-    top: calc(var(--ceil) + 2.2svh); bottom: 9svh; width: var(--copy);
+    top: calc(var(--ceil) + 2svh); bottom: 8.6svh; width: var(--copy);
     transform: none; display: flex; flex-direction: column;
   }
-  .cal[data-moving=true] .w-copy > :is(h1, h2) { margin: 1.1svh 0 auto; max-width: 62vw }
+  .cal[data-moving=true] .w-copy > :is(h1, h2) { margin: 1svh 0 auto; max-width: 64vw }
   .cal[data-moving=true] .w-copy > .cal-kicker { max-width: 60vw }
   .w-rule { display: none }
   .cal p { max-width: none }
@@ -473,55 +501,66 @@
   .w-body span:first-child { display: none }
   .w-body span:last-child { display: inline }
   .cal[data-moving=true] .cal-rocker { display: none }
-  .cal .cal-actions { margin-top: 1.8svh; gap: 4.5vw }
+  .cal[data-moving=true] .cal-enlarge { display: none }
+  .cal .cal-actions { margin-top: 1.6svh; gap: 4.5vw }
   .cal .cal-key { font-size: clamp(13px, 3.7vw, 17px); padding: .74em 1.1em; gap: .7em; flex: 1 }
   .cal .cal-explore { display: none }
-  .w-plate { bottom: calc(100% + .9svh) }
-  .w-numeral { margin: .6svh 0 -.6svh }
+  .w-plate { bottom: calc(100% + .7svh) }
+  /* The opener's title already names the group. */
+  .cal[data-kind=group] .w-plate { display: none }
+  .w-pool { width: calc(var(--handset) * 2.2) }
+  .w-numeral { margin: .4svh 0 .4svh }
   .w-group .w-copy { width: var(--copy) }
-  .w-group h2 { margin-bottom: .8svh }
   .cal[data-moving=true] .w-group h2 { margin-bottom: auto }
   .cal[data-moving=true] .w-group p { display: none }
-  .cal[data-moving=true] .cal-enlarge { display: none }
-  .cal[data-moving=true] .w-lineup { display: grid; grid-template-columns: 1fr 1fr; column-gap: 5vw; margin-top: 0; border-top: 0 }
-  .w-lineup a { padding: .5em 0; gap: .7em }
-  .w-lineup b { min-width: 0 }
-  .w-matrix { left: var(--pad); right: var(--pad); bottom: 1.4svh; justify-content: space-between; gap: 3vw }
-  .w-cells { flex: 1; gap: 5px; min-width: 0 }
-  .w-cells > div { flex: 1 1 0; min-width: 0; padding-bottom: 4px }
-  .w-cells > div[data-on=true] { flex-grow: 5 }
-  .w-cells a { flex: 1; width: auto; min-width: 2px; height: 40px }
-  .w-cells > div:not([data-on=true]) a { pointer-events: none }
-  .w-cells a::before { height: 10px }
-  .w-cells a span { display: none }
+  .cal[data-moving=true] .w-lineup { display: none }
+  /* Groups, not cells: the active group's channels are full targets, the rest are marks. */
+  .w-matrix { left: var(--pad); right: var(--pad); bottom: 1.2svh; justify-content: space-between; gap: 3vw }
+  .w-cells { gap: 7px; min-width: 0 }
+  .w-cells > div { padding-bottom: 4px }
+  .w-cells > div:not([data-on=true]) { width: 10px; overflow: hidden; pointer-events: none }
+  .w-cells > div:not([data-on=true]) a { visibility: hidden }
+  .w-cells > div:not([data-on=true])::before { content: ''; width: 10px; height: 10px; margin: 17px 0; border-radius: 1.5px; background: #3b3b40; flex: none }
+  .w-cells a { width: 24px; height: 44px }
+  .w-cells a::before { width: 20px; height: 10px }
+  .w-cells a span, .w-readout { display: none }
   .cal-skip { gap: 10px }
-  .cal-skip a { width: 34px; height: 32px }
+  .cal-skip a { width: 36px; height: 34px }
   /* On the wall the tiles need the room: the handset steps back. */
   .cal[data-moving=true][data-kind=wall] .cal-phone[data-open=false] { opacity: 0; visibility: hidden }
   .cal[data-moving=true] .cal-phone { transition: opacity .3s, visibility .3s }
-  .cal[data-moving=true] .w-channels .w-copy { top: calc(var(--ceil) + 2.2svh); bottom: 3svh; width: var(--copy) }
+  .cal[data-moving=true] .w-channels .w-copy { top: calc(var(--ceil) + 2svh); bottom: 2.4svh; width: var(--copy) }
   .w-channels :is(h2, .cal-kicker) { position: static; width: auto }
-  .cal[data-moving=true] .w-channels h2 { margin: 1.1svh 0 0; flex: none }
-  .cal[data-moving=true] .w-channels .w-copy > div:last-child { margin-top: auto }
-  .w-pages { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 calc(-1 * var(--pad)); padding: 2px var(--pad) }
-  .w-pages button { min-height: 44px }
-  .w-tiles { --tile: min(27svh, 21vw * 2.17); height: auto; flex-wrap: wrap; gap: 2vw }
-  .w-tile { flex: 0 0 calc(var(--tile) * .46) }
-  .w-index .w-tiles { --tile: min(30svh, 26vw * 2.17) }
-  .w-index-foot { flex-wrap: wrap; gap: 1em 1.6em }
-  .cal footer { left: var(--pad); right: var(--pad); bottom: 1.6svh; justify-content: space-between; gap: 6px }
+  .cal[data-moving=true] .w-channels h2 { margin: 1svh 0 2svh; flex: none; font-size: var(--t-title) }
+  .w-pages { gap: 6px }
+  .w-pages button { min-height: 44px; padding: 0 .8em }
+  .w-pages button span { display: none }
+  .w-tiles { --cols: 4; --rows: var(--r4); --room: 50svh; gap: 5px; margin-top: 1.6svh }
+  .w-tile { height: min(calc(var(--room) / var(--rows) - 5px), 21vw) }
+  .w-osd { padding: 1.4em .45em .4em; font-size: 9px }
+  .w-osd i { display: none }
+  .cal .w-index { width: 100vw; max-height: 100svh }
+  .w-index-panel { padding: 16px; border-radius: 12px }
+  .w-index .w-tiles { --cols: 4; --rows: var(--r4); --room: 56svh }
+  .w-index .w-tile { height: min(calc(var(--room) / var(--rows) - 5px), 21vw) }
+  .w-index-foot { flex-wrap: wrap; gap: .4em 1.6em }
+  .cal footer { left: var(--pad); right: var(--pad); bottom: 1.4svh; justify-content: space-between; gap: 6px }
   .cal[data-moving=true] .w-close .w-copy { bottom: 8svh }
-  .cal[data-moving=false] .w-feature { display: block }
-  .cal[data-moving=false] .w-feature .cal-phone { margin: 6svh auto 0; --handset: 62vw }
-  .cal[data-moving=false] .w-home .cal-phone { position: relative; left: auto; top: auto; margin: 6svh auto 0; --handset: 62vw }
-  .cal[data-moving=false] .w-stop { padding-top: calc(var(--ceil) + 4svh) }
-  .cal[data-moving=false] .w-home, .cal[data-moving=false] .w-close { padding-top: calc(var(--ceil) + var(--rig) * .8) }
+  /* Reading mode on a phone: copy on the left, the pinned handset small on the right. */
+  .cal[data-moving=false] { --handset: 34vw; --device-x: calc(100% - var(--pad) - 17vw); --device-y: 58svh }
+  .cal[data-moving=false] .w-copy { width: 52vw }
+  .cal[data-moving=false] :is(.w-channels, .w-home, .w-close) .w-copy { width: 100% }
+  .cal[data-moving=false] .cal-rocker { width: 100% }
+  .cal[data-moving=false] .w-stop { padding-block: 5svh }
+  .cal[data-moving=false] :is(.w-home, .w-close) { justify-content: flex-start; padding-top: calc(var(--ceil) + var(--rig) * .78) }
+  .cal[data-moving=false][data-kind=start] .cal-phone, .cal[data-moving=false][data-kind=wall] .cal-phone, .cal[data-moving=false][data-kind=close] .cal-phone { opacity: 0; visibility: hidden }
+  .cal[data-moving=false] .cal-enlarge { display: none }
 }
 @media (max-height: 330px) {
   .cal { --view: 430px; --handset: min(32vw, 162px); --unit: min(1vw, 7px) }
 }
 .cal .cal-audio[hidden] { display: none }
-.cal .cal-audio { top: calc((var(--ceil) - 42px) / 2); z-index: 21 }
+.cal.w .cal-audio { top: calc((var(--ceil) - 42px) / 2); z-index: 21 }
 
 /* A feature with no capture yet: a slate, the way a recorder shows a channel with no feed. */
 .w-slate {
@@ -536,3 +575,6 @@
 .w-slate i { font: 400 calc(var(--handset) * .036)/1 M, monospace; font-style: normal; letter-spacing: .12em; text-transform: uppercase; color: var(--accent) }
 .w-tile[data-empty=true] .w-feed { background: repeating-linear-gradient(135deg, #14161b 0 7px, #0c0d11 7px 14px) }
 .w-lineup[data-long=true] { display: grid; grid-template-columns: 1fr 1fr; column-gap: 2em }
+
+/* The page under the stage is the same ground, so overscroll never shows another colour. */
+html:has(.cal), html:has(.cal) body { background: #09090b; color-scheme: dark }

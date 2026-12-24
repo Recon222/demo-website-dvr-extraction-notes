@@ -12,7 +12,7 @@ const size = 594
 const poses = {
   visitor: 'pan=0&tilt=63&ir=0&zoom=1.2',
   phone: 'pan=42&tilt=60&ir=1&zoom=1',
-  night: 'pan=0&tilt=63&ir=1&zoom=1.4',
+  opener: 'pan=42&tilt=60&ir=1&zoom=1.32',
 }
 async function main() {
   const scratch = mkdtempSync(join(tmpdir(), 'posters-'))

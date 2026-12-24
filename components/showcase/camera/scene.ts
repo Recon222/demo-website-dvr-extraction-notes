@@ -1,5 +1,5 @@
 import {
-  ACESFilmicToneMapping, AdditiveBlending, CanvasTexture, Color, EquirectangularReflectionMapping, Group,
+  ACESFilmicToneMapping, AdditiveBlending, CanvasTexture, Color, DoubleSide, EquirectangularReflectionMapping, Group,
   LinearFilter, MathUtils, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, NoColorSpace, Object3D,
   PerspectiveCamera, RepeatWrapping, Scene, Sprite, SpriteMaterial, SRGBColorSpace, TextureLoader,
   Vector3, WebGLRenderer, type Material, type Texture,
@@ -34,7 +34,7 @@ export const ASSETS = {
 export const MAX_TILT = 63
 
 // Model measurements, from tools/camera/build_camera.py (one unit is 10 cm).
-const BALL_Y = -0.8
+const BALL_Y = -0.66
 const LED_COUNT = 12
 const LED_RADIUS = 0.245
 const LED_DEPTH = 0.30
@@ -103,9 +103,9 @@ function halo() {
   canvas.width = canvas.height = size
   const context = canvas.getContext('2d')!
   const fill = context.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2)
-  fill.addColorStop(0, 'rgba(255,236,224,1)')
-  fill.addColorStop(0.1, 'rgba(255,150,96,.85)')
-  fill.addColorStop(0.32, 'rgba(255,84,40,.28)')
+  fill.addColorStop(0, 'rgba(255,214,190,1)')
+  fill.addColorStop(0.14, 'rgba(255,120,70,.7)')
+  fill.addColorStop(0.4, 'rgba(255,70,30,.18)')
   fill.addColorStop(1, 'rgba(255,60,20,0)')
   context.fillStyle = fill
   context.fillRect(0, 0, size, size)
@@ -128,7 +128,7 @@ export async function createCameraScene(canvas: HTMLCanvasElement, onLost: () =>
   // point sits at the top edge of the box and the box is 2.4 units tall there.
   const elevation = MathUtils.degToRad(21)
   const distance = 5.6
-  const eye = new Vector3(0, -1.16, 0)
+  const eye = new Vector3(0, -1.08, 0)
   camera.position.set(0, eye.y - Math.sin(elevation) * distance, Math.cos(elevation) * distance)
   camera.lookAt(eye)
 
@@ -159,7 +159,7 @@ export async function createCameraScene(canvas: HTMLCanvasElement, onLost: () =>
   })
   body.normalScale.set(0.22, 0.22)
   const dome = new MeshPhysicalMaterial({
-    color: '#4a332c', roughness: 0.08, transparent: true, opacity: 0.9, emissive: new Color('#ff4a1c'), emissiveIntensity: 0,
+    color: '#4a332c', roughness: 0.08, transparent: true, opacity: 0.9, emissive: new Color('#d8300c'), emissiveIntensity: 0,
   })
   const die = new MeshBasicMaterial({ color: '#7a5a34' })
   const coated = (thickness: [number, number], reflect: number, roughness = 0.02) => new MeshPhysicalMaterial({
@@ -176,19 +176,20 @@ export async function createCameraScene(canvas: HTMLCanvasElement, onLost: () =>
     steel: new MeshPhysicalMaterial({ color: '#9b9ea4', metalness: 1, roughness: 0.3 }),
     pcb: new MeshPhysicalMaterial({ ...baked, aoMapIntensity: 0.6, color: '#1d2024', roughness: 0.42, clearcoat: 0.6, clearcoatRoughness: 0.25 }),
     // A little self-colour keeps the gasket orange in the shade of the recess.
-    gasket: new MeshPhysicalMaterial({ ...baked, aoMapIntensity: 0.5, color: '#e8641a', roughness: 0.7, sheen: 0.4, sheenRoughness: 0.5, emissive: ACCENT, emissiveIntensity: 0.06 }),
+    gasket: new MeshPhysicalMaterial({ ...baked, aoMapIntensity: 0.5, color: '#c4551a', roughness: 0.78, sheen: 0.4, sheenRoughness: 0.5, emissive: ACCENT, emissiveIntensity: 0.03 }),
     // Baffles are matte on purpose: a glossy cone smears the studio into a fan of streaks.
     lens_black: new MeshPhysicalMaterial({ color: '#070708', roughness: 0.92, metalness: 0, envMapIntensity: 0.5 }),
     bezel: new MeshPhysicalMaterial({ color: '#0d0d0f', roughness: 0.34, metalness: 0.75 }),
-    engraving: new MeshPhysicalMaterial({ color: '#d9dadc', roughness: 0.7, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
+    engraving: new MeshPhysicalMaterial({ color: '#b8babd', roughness: 0.7, side: DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
+    groove: new MeshPhysicalMaterial({ color: '#08080a', roughness: 0.6, side: DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
     sensor: new MeshPhysicalMaterial({ color: '#150b2a', metalness: 1, roughness: 0.18, iridescence: 1, iridescenceIOR: 2 }),
     photocell: new MeshPhysicalMaterial({ ...baked, color: '#8a5312', roughness: 0.2, clearcoat: 1 }),
     smd: new MeshPhysicalMaterial({ ...baked, color: '#2d2c2b', roughness: 0.5 }),
     led_dome: dome,
     led_die: die,
     lens_glass: coated([260, 420], 1.6),
-    glass_clear: new MeshPhysicalMaterial({ ...glass, color: '#000', blending: AdditiveBlending, envMapIntensity: 1.5, ior: 1.52 }),
-    glass_smoked: new MeshPhysicalMaterial({ ...glass, color: '#050505', opacity: 0.36, envMapIntensity: 2.6, ior: 1.52 }),
+    glass_clear: new MeshPhysicalMaterial({ ...glass, color: '#000', blending: AdditiveBlending, envMapIntensity: 0.55, ior: 1.52 }),
+    glass_smoked: new MeshPhysicalMaterial({ ...glass, color: '#050505', opacity: 0.36, envMapIntensity: 1.3, ior: 1.52 }),
   }
   // Coatings differ from element to element: magenta in front, green behind.
   const elements = [coated([250, 330], 1.4), coated([380, 470], 1.6, 0.3), coated([300, 380], 1.6, 0.36), coated([420, 520], 1.4, 0.42)]
@@ -230,7 +231,7 @@ export async function createCameraScene(canvas: HTMLCanvasElement, onLost: () =>
   const facing = new Vector3()
   const toEye = new Vector3()
   const centre = new Vector3()
-  const hot = new Color('#ffd2b8')
+  const hot = new Color('#ff9a6a')
   const cold = new Color('#7a5a34')
   let frame = 0
   let last = 0
@@ -248,10 +249,10 @@ export async function createCameraScene(canvas: HTMLCanvasElement, onLost: () =>
     sprites.forEach((sprite, k) => {
       // The ring lights clockwise from twelve o'clock as the switch travels.
       const lit = MathUtils.smoothstep(now.ir * (LED_COUNT + 5) - k, 0, 5)
-      sprite.material.opacity = lit * (0.36 + 0.4 * toward ** 3)
-      sprite.scale.setScalar(0.15 + 0.07 * toward * lit)
+      sprite.material.opacity = lit * (0.2 + 0.32 * toward ** 3)
+      sprite.scale.setScalar(0.085 + 0.04 * toward * lit)
     })
-    dome.emissiveIntensity = now.ir * 1.6
+    dome.emissiveIntensity = now.ir * 0.9
     die.color.lerpColors(cold, hot, now.ir)
     renderer.render(scene, camera)
   }

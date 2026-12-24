@@ -33,7 +33,7 @@ os.makedirs(OUT, exist_ok=True)
 
 SEG = 96           # segments around the axis for large parts
 BALL_R = 0.47      # 94 mm eyeball
-BALL_Z = -0.80     # centre of the ball below the ceiling
+BALL_Z = -0.66     # centre of the ball below the ceiling
 FACE_A = 0.34      # distance of the flat face from the centre of the ball
 FACE_R = math.sqrt(BALL_R ** 2 - FACE_A ** 2)
 
@@ -169,9 +169,9 @@ lathe(bm, [
     [(PLATE_R, -PLATE_H + 0.008), (PLATE_R - 0.008, -PLATE_H)],
     [(PLATE_R - 0.008, -PLATE_H), (BASE_R + 0.010, -PLATE_H)],
     arc(BASE_R + 0.010, -PLATE_H - 0.010, 0.010, 90, 180, 3),           # fillet into the wall
-    [(BASE_R, -PLATE_H - 0.010), (BASE_R, -0.150)],
-    [(BASE_R, -0.150), (BASE_R - 0.007, -0.157), (BASE_R - 0.007, -0.165), (BASE_R, -0.172)],  # parting line
-    [(BASE_R, -0.172), (BASE_R, RING_TOP + 0.05)],
+    [(BASE_R, -PLATE_H - 0.010), (BASE_R, -0.090)],
+    [(BASE_R, -0.090), (BASE_R - 0.006, -0.095), (BASE_R - 0.006, -0.101), (BASE_R, -0.106)],  # parting line
+    [(BASE_R, -0.106), (BASE_R, RING_TOP + 0.05)],
     arc(BASE_R - 0.05, RING_TOP + 0.05, 0.05, 0, -90, 8),               # shoulder
     [(BASE_R - 0.05, RING_TOP), (0.50, RING_TOP)],                      # seat for the locking ring
 ], u_rep=8, v_scale=4)
@@ -195,6 +195,80 @@ for k in range(3):
     bm.from_mesh(tmp)
     bpy.data.meshes.remove(tmp)
 finish("steel", bm, mount, smooth=False)
+
+# Small true things on the base wall, facing the visitor.
+def on_wall(angle, z, lift=0.0012):
+    """A point on the base wall. Angle 0 faces the visitor, positive to their right."""
+    phi = math.radians(angle)
+    return Vector(((BASE_R + lift) * math.sin(phi), -(BASE_R + lift) * math.cos(phi), z))
+
+
+def wall_strip(bm, points, width):
+    """A flat ribbon of the given height along (angle, z) points on the base wall."""
+    for (a0, z0), (a1, z1) in zip(points, points[1:]):
+        across = Vector((z1 - z0, -(a1 - a0) * math.radians(1) * BASE_R)).normalized() * width / 2
+        da, dz = math.degrees(across.y / BASE_R), across.x
+        quad = [on_wall(a0 - da, z0 - dz), on_wall(a1 - da, z1 - dz), on_wall(a1 + da, z1 + dz), on_wall(a0 + da, z0 + dz)]
+        bm.faces.new([bm.verts.new(v) for v in quad])
+
+
+WALL_MID = (-0.106 + RING_TOP + 0.05) / 2
+
+# 1. The rating label, laser-marked.
+bm = bmesh.new()
+curve = bpy.data.curves.new("label", "FONT")
+curve.body = "DVREN T28    PoE 802.3af    IP67    12V DC 6.5W"
+curve.font = font
+curve.size = 0.030
+curve.align_x = "CENTER"
+curve.resolution_u = 3
+temp = bpy.data.objects.new("label", curve)
+scene.collection.objects.link(temp)
+bpy.context.view_layer.update()
+mesh = bpy.data.meshes.new_from_object(temp.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+bpy.data.objects.remove(temp)
+bm.from_mesh(mesh)
+bpy.data.meshes.remove(mesh)
+for v in bm.verts:
+    v.co = on_wall(math.degrees(v.co.x / BASE_R) - 14, WALL_MID - 0.008 + v.co.y)
+# 2. A pan scale just above the locking ring: a long mark every thirty degrees.
+for k in range(72):
+    tall = 0.030 if k % 6 == 0 else 0.016
+    wall_strip(bm, [(k * 5, RING_TOP + 0.062), (k * 5, RING_TOP + 0.062 + tall)], 0.004)
+finish("engraving.base", bm, mount, smooth=False)
+
+# 3. The reset and card hatch: a gasketed door with two screws.
+HATCH_AT, HATCH_W, HATCH_H = 52, 17.0, 0.062
+bm = bmesh.new()
+corners = []
+for cx, cz, start in ((HATCH_W / 2 - 1.6, HATCH_H / 2 - 0.016, 0), (-HATCH_W / 2 + 1.6, HATCH_H / 2 - 0.016, 90),
+                      (-HATCH_W / 2 + 1.6, -HATCH_H / 2 + 0.016, 180), (HATCH_W / 2 - 1.6, -HATCH_H / 2 + 0.016, 270)):
+    for step in range(5):
+        ang = math.radians(start + 22.5 * step)
+        corners.append((HATCH_AT + cx + 1.6 * math.cos(ang), WALL_MID + cz + 0.016 * math.sin(ang)))
+wall_strip(bm, corners + corners[:1], 0.0035)
+finish("groove", bm, mount, smooth=False)
+
+bm = bmesh.new()
+for side in (-1, 1):
+    part = bmesh.new()
+    lathe(part, [
+        [(0.0, 0.004), (0.004, 0.004)],
+        [(0.004, 0.004), (0.004, 0.0075)],
+        [(0.004, 0.0075), (0.011, 0.0075)],
+        arc(0.011, 0.0045, 0.003, 90, 0, 3),
+        [(0.014, 0.0045), (0.014, 0.0)],
+    ], seg=16)
+    phi = math.radians(HATCH_AT + side * (HATCH_W / 2 - 2.6))
+    outward = Vector((math.sin(phi), -math.cos(phi), 0))
+    place = Matrix.Translation(on_wall(math.degrees(phi), WALL_MID, 0.0)) @ outward.to_track_quat("Z", "Y").to_matrix().to_4x4()
+    bmesh.ops.transform(part, matrix=place, verts=part.verts)
+    tmp = bpy.data.meshes.new("t")
+    part.to_mesh(tmp)
+    part.free()
+    bm.from_mesh(tmp)
+    bpy.data.meshes.remove(tmp)
+finish("steel.hatch", bm, mount)
 
 # Locking ring: straight-knurled grip between two polished chamfers.
 RING_R = 0.565
@@ -371,7 +445,7 @@ finish("lens_black.mic", bm, ball, **front)
 
 # ------------------------------------------------- ambient occlusion -------
 meshes = [o for o in scene.objects if o.type == "MESH"]
-NO_AO = ("glass_clear", "glass_smoked", "lens_glass", "engraving", "led_die")
+NO_AO = ("glass_clear", "glass_smoked", "lens_glass", "engraving", "led_die", "groove")
 baked = [o for o in meshes if not o.name.startswith(NO_AO)]
 for obj in meshes:
     obj.data.uv_layers[0].name = "detail"

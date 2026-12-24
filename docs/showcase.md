@@ -1,6 +1,6 @@
 # DVREN · The Watch
 
-This branch replaces the homepage and keeps `/prototype`. Both render `components/showcase/Showcase.tsx`: `/` with the current catalog, `/prototype` padded to 24 channels in five groups with marked placeholders. The live demo, beta, roadmap and privacy pages have their own routes. The concept, its numbers and its decisions are in `docs/concepts/housing/CONCEPT.md`.
+This branch replaces the homepage and keeps `/prototype`. Both render `components/showcase/Showcase.tsx`: `/` with the current catalog. The live demo, beta, roadmap and privacy pages have their own routes. The concept, its numbers and its decisions are in `docs/concepts/housing/CONCEPT.md`.
 
 ## Preview
 
