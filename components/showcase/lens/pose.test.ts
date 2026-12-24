@@ -5,7 +5,7 @@ import { dealParts, partPoses, rigAt, DESKTOP, type Part } from './pose'
 
 const parts = manifest.parts as Part[]
 const at = (built: number, extra: Partial<LensState> = {}): LensState =>
-  ({ built, dock: 1, dial: 0, whole: 0, from: 'chapter', to: 'chapter', mix: 0, ...extra })
+  ({ built, dock: 1, dial: 0, whole: 0, swing: 0, from: 'chapter', to: 'chapter', mix: 0, ...extra })
 
 describe('dealing the parts to the acts', () => {
   it('gives every part to exactly one act, whatever the number of acts', () => {
@@ -68,6 +68,11 @@ describe('holding the camera in the frame', () => {
     const closing = rigAt(DESKTOP, at(5, { from: 'close', to: 'close' }))
     expect(landing.fall).toBe(closing.fall)
     expect(closing.spread).toBe(0)
+  })
+
+  it('tips off the phone axis in the middle of a transit between chapters, and not at rest', () => {
+    expect(rigAt(DESKTOP, at(1, { swing: 1 })).lean).toBeLessThan(90)
+    expect(rigAt(DESKTOP, at(1, { swing: 0 })).lean).toBe(90)
   })
 
   it('moves evenly between two kinds of stop', () => {

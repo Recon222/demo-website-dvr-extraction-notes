@@ -96,6 +96,9 @@ function Model({ onFirstFrame, onCallout, onAxis, shell }: { onFirstFrame: () =>
   const point = useMemo(() => new THREE.Vector3(), [])
   const sight = useMemo(() => new THREE.Vector3(), [])
   const mid = useMemo(() => new THREE.Vector3(), [])
+  const up = useMemo(() => new THREE.Vector3(), [])
+  const level = useMemo(() => new THREE.Vector3(), [])
+  const side = useMemo(() => new THREE.Vector3(), [])
   const aim = useMemo(() => new THREE.Quaternion(), [])
 
   useFrame((_, delta) => {
@@ -140,7 +143,12 @@ function Model({ onFirstFrame, onCallout, onAxis, shell }: { onFirstFrame: () =>
     sight.set(-group.position.x, -group.position.y, DISTANCE).normalize()
     direction.applyQuaternion(aim.setFromUnitVectors(FORWARD, sight))
     turn.setFromUnitVectors(AXIS, direction)
-    roll.setFromAxisAngle(AXIS, -THREE.MathUtils.degToRad(current.roll))
+    // Keep the camera the right way up: sunshield on top, bracket underneath.
+    // Find where the model's up has gone on screen and roll it back.
+    up.set(0, 1, 0).applyQuaternion(turn)
+    level.set(0, 1, 0).addScaledVector(direction, -direction.y).normalize()
+    const lean2 = Math.atan2(side.crossVectors(up, level).dot(direction), up.dot(level))
+    roll.setFromAxisAngle(AXIS, -lean2 - THREE.MathUtils.degToRad(current.roll))
     group.quaternion.copy(turn).multiply(roll)
     group.scale.setScalar((current.size * phone.width * unit) / (2 * radius))
     if (shell.current) shell.current.style.opacity = String(Math.max(0, Math.min(1, current.light)))

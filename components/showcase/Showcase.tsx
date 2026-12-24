@@ -63,6 +63,8 @@ export default function Showcase({ clips = {}, walkthrough, poster, only = 'all'
   /** 'static' until the browser is known to want motion: the server render is the reduced-motion page. */
   const [mode, setMode] = useState<'static' | 'motion'>('static')
   const [ready, setReady] = useState(false)
+  /** False for the first frames in motion mode, so copy already painted by the server does not replay its entrance. */
+  const [settled, setSettled] = useState(false)
   const [lensMode, setLensMode] = useState<'poster' | 'live' | 'drawn'>('poster')
   const [index, setIndex] = useState(false)
   const go = useRef<(stop: number, instant?: boolean) => void>(() => {})
@@ -135,7 +137,7 @@ export default function Showcase({ clips = {}, walkthrough, poster, only = 'all'
       unit = stage.offsetHeight
       const box = phone.getBoundingClientRect(), frame = stage.getBoundingClientRect()
       lens.phone = { x: box.left - frame.left, y: box.top - frame.top, width: box.width, height: box.height }
-      lens.narrow = matchMedia('(max-width: 899px)').matches
+      lens.narrow = matchMedia('(max-width: 1023px)').matches
       lens.acts = timeline.acts
     }
 
@@ -149,6 +151,10 @@ export default function Showcase({ clips = {}, walkthrough, poster, only = 'all'
       const state = lensAt(timeline, position)
       const css = stage.style
       css.setProperty('--head', railAt(timeline, offset).toFixed(5))
+      // How far through the current stop the scroll is, hold and transit together:
+      // the copy drifts and its rule fills by it, so the page answers every pixel.
+      const here = stops[position.index], next = stops[Math.min(end, position.index + 1)]
+      css.setProperty('--local', next === here ? '0' : ((offset - here.from) / (next.from - here.from)).toFixed(4))
       css.setProperty('--dock', state.dock.toFixed(4))
       css.setProperty('--whole', state.whole.toFixed(4))
       // The filter carrier slides across the screen as the lens comes onto the phone's axis.
@@ -188,7 +194,7 @@ export default function Showcase({ clips = {}, walkthrough, poster, only = 'all'
       const whole = studio === 'whole'
       lens.intro = 1
       drawLens({
-        built: whole ? timeline.acts : (Number(studio) * timeline.acts) / STILLS, dock: 0, dial: 0, whole: whole ? 1 : 0,
+        built: whole ? timeline.acts : (Number(studio) * timeline.acts) / STILLS, dock: 0, dial: 0, swing: 0, whole: whole ? 1 : 0,
         from: whole ? 'close' : 'hero', to: whole ? 'close' : 'hero', mix: 0,
       })
     }
@@ -230,14 +236,13 @@ export default function Showcase({ clips = {}, walkthrough, poster, only = 'all'
     }
     addEventListener('pointermove', tilt, { passive: true })
 
-    // The opening beat: the lens arrives assembled and takes itself apart.
-    const intro = gsap.to(lens, { intro: 1, overwrite: false, duration: 1.7, delay: 0.25, ease: 'power3.out', onUpdate: () => lens.invalidate() })
+    const calm = requestAnimationFrame(() => requestAnimationFrame(() => setSettled(true)))
     const fonts = document.fonts?.ready.then(() => ScrollTrigger.refresh())
     void fonts
     return () => {
       clearTimeout(hash)
       removeEventListener('pointermove', tilt)
-      intro.kill()
+      cancelAnimationFrame(calm)
       trigger.kill()
       gsap.killTweensOf(window)
       go.current = () => {}
@@ -277,6 +282,11 @@ export default function Showcase({ clips = {}, walkthrough, poster, only = 'all'
     event.preventDefault()
     go.current(stopIndex)
   }, [])
+  // The opening beat starts when the canvas has drawn: the camera is whole for a moment, then takes itself apart.
+  const opening = useCallback(() => {
+    setLensMode('drawn')
+    if (lens.intro < 1) gsap.to(lens, { intro: 1, duration: 1.8, delay: 0.35, ease: 'power3.out', onUpdate: () => lens.invalidate() })
+  }, [])
   const stopOf = (id: string) => stops.findIndex(s => s.id === id)
   const moving = mode === 'motion'
   const here = (i: number) => (moving
@@ -301,7 +311,7 @@ export default function Showcase({ clips = {}, walkthrough, poster, only = 'all'
 
   let count = 0
   return <main ref={root} className="pb" data-mode={mode} data-ready={ready} data-kind={stop.kind}
-    data-lens={lensMode} data-count={chapters.length}>
+    data-lens={lensMode} data-settled={settled} data-count={chapters.length}>
     <header className="pb-header">
       <a className="pb-logo" href="#start" onClick={jump(0)} aria-label="DVREN, back to the start">
         <img src="/showcase/icon.webp" width={40} height={40} alt="" />DVREN
@@ -324,22 +334,11 @@ export default function Showcase({ clips = {}, walkthrough, poster, only = 'all'
         <div className="pb-lens" aria-hidden="true">
           {/* Only the still for the current stage is requested, and none once the canvas has drawn. */}
           {lensMode !== 'drawn' && (stop.kind === 'close' && moving
-            ? <img className="pb-poster pb-poster-whole" data-on="true" src="/showcase/lens/still-whole.webp" alt="" width={990} height={750} />
-            : <img key={still} className="pb-poster" data-on="true" src={`/showcase/lens/still-${moving ? still : 0}.webp`} alt="" width={1536} height={700} />)}
-          {!moving && <img className="pb-poster pb-poster-whole" src="/showcase/lens/still-whole.webp" alt="" width={990} height={750} loading="lazy" />}
-          {lensMode !== 'poster' && <LensCanvas onFirstFrame={() => setLensMode('drawn')} onLost={() => setLensMode('poster')} onCallout={onCallout} onAxis={onAxis} />}
+            ? <img className="pb-poster" data-on="true" src="/showcase/lens/still-whole.webp" alt="" width={1368} height={684} />
+            : <img key={still} className="pb-poster" data-on="true" src={`/showcase/lens/still-${moving ? still : 0}.webp`} alt="" width={1368} height={684} />)}
+          {!moving && <img className="pb-poster pb-poster-whole" src="/showcase/lens/still-whole.webp" alt="" width={1368} height={684} loading="lazy" />}
+          {lensMode !== 'poster' && <LensCanvas onFirstFrame={opening} onLost={() => setLensMode('poster')} onCallout={onCallout} onAxis={onAxis} />}
         </div>
-
-        {moving && <div className="pb-axis-layer">
-          <i className="pb-axis" ref={axis} aria-hidden="true" />
-          <ol className="pb-callouts" aria-label="The camera, part by part, is the tour, act by act">
-            {acts.map((act, a) => <li key={act.slug} ref={el => { labels.current[a] = el }}>
-              <a href={'#' + act.slug} onClick={jump(stopOf(act.slug))} tabIndex={where.reading === 0 ? 0 : -1}>
-                <i>{pad(a + 1)}</i><span>{act.word}</span>
-              </a>
-            </li>)}
-          </ol>
-        </div>}
 
         <section className="pb-item pb-hero" data-stop="" {...here(0)} aria-labelledby="pb-title">
           <div className="pb-copy">
@@ -353,14 +352,26 @@ export default function Showcase({ clips = {}, walkthrough, poster, only = 'all'
               </div>
             </div>
           </div>
-          <p className="pb-plane" aria-hidden="true">Image plane</p>
         </section>
+
+        {moving && <div className="pb-axis-layer">
+          <i className="pb-axis" ref={axis} aria-hidden="true" />
+          <ol className="pb-callouts" aria-label="The camera, part by part, is the tour, act by act">
+            {acts.map((act, a) => <li key={act.slug} ref={el => { labels.current[a] = el }}>
+              <a href={'#' + act.slug} onClick={jump(stopOf(act.slug))} tabIndex={where.reading === 0 ? 0 : -1}>
+                <i>{pad(a + 1)}</i><span>{act.word}</span>
+              </a>
+            </li>)}
+          </ol>
+        </div>}
 
         {acts.map((act: Act, a) => {
           const opener = stopOf(act.slug)
           return <div className="pb-act-group" key={act.slug}>
             <section className="pb-item pb-act" data-stop="" {...here(opener)} aria-labelledby={'title-' + act.slug}>
               {!moving && a === 0 && <span id="features" />}
+              {!moving && <img className="pb-act-still" src={`/showcase/lens/still-${Math.round(((a + 1) * STILLS) / timeline.acts)}.webp`}
+                alt="" width={1368} height={684} loading="lazy" />}
               <div className="pb-copy">
                 <p className="pb-kicker">Act {pad(a + 1)} <span>/</span> {pad(timeline.acts)}</p>
                 <h2 id={'title-' + act.slug}><Lines text={act.word} /></h2>

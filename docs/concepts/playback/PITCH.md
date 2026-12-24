@@ -1,32 +1,39 @@
-# Pitch · "The Teardown" (lane: concept/playback) · revision 2
+# Pitch · "The Teardown" (lane: concept/playback) · revision 3
 
-Revised after checker round 0. What changed is listed at the end.
+Revised after checker round 0 (revision 2) and after the owner's correction that a bare lens
+"just looks like another camera lens" (revision 3: the object is a whole bullet camera). What
+changed is listed at the end.
 
 ## Thesis
 
-A CCTV varifocal lens lies taken apart on its optical axis, and the axis ends in the phone: the
-phone is the image plane. The visitor's scroll puts the lens back together around the phone, one
-part per chapter, while a playback rail along the bottom shows where they are in the recording of
-the job. The parts are the acts. When the last chapter is read the lens is whole.
+A CCTV bullet camera lies taken apart on its optical axis, and the phone stands in the stack
+where the image plane is. The visitor's scroll puts the camera back together around the phone,
+about one part per chapter, while a playback rail along the bottom shows where they are in the
+recording of the job. The parts are the acts. When the last chapter is read the camera is whole,
+on its bracket.
 
-## The object: one real camera
+## The object: one bullet camera, sixteen parts
 
-A 2.8-12 mm varifocal CS-mount lens with DC auto-iris, and the board it sits on. Nine parts on
-one axis, from the scene to the image:
+The parts that say CCTV in half a second are in it and prominent, and it is the only concept
+that shows the insides. From the scene to the far rear:
 
-1. Front retaining ring, engraved `2.8-12mm 1:1.4 1/2.7" CS`
-2. Front group (glass in its cell)
-3. Zoom ring: knurled, `W ◂ ▸ T`, chrome lock lever
-4. Iris unit: blades, the grey DC-iris motor box, pigtail and four-pin plug
-5. Focus ring: knurled, `N ◂ ▸ ∞`, second lock lever
-6. Rear group in the bare CS thread
-7. C/CS adapter ring
-8. IR-cut filter switcher (sliding carrier, cyan and clear windows, solenoid)
-9. Sensor board
+1. Sunshield
+2. Front bezel and its window with the black mask
+3. IR LED board: the ring of LEDs around the lens opening, and the light sensor
+4. Housing tube
+5. to 11. The lens: retaining ring, front group, zoom ring with lock lever, DC-iris unit, focus
+   ring with lock lever, rear group in its mount, back-focus ring
+12. IR-cut filter switcher
+13. Sensor board
+— the image plane: the phone —
+14. Main board
+15. Rear cap with cable gland and pigtail
+16. Wall bracket
 
-No IR LED ring and no sunshield: those belong to a bullet housing. Modelled in Blender from a
-committed script, knurls in geometry, engraving as baked detail large enough to read end-on,
-ambient occlusion baked per part.
+Modelled in Blender from a committed script, parts as separate nodes, knurls in geometry,
+engraving and board detail as baked maps, ambient occlusion baked per part. The LED board is
+never used as a step meter and the camera never pans to look at things: those belong to the
+housing lane.
 
 ## Landing: how the lens shares the frame with the phone
 
@@ -78,8 +85,8 @@ Scrubbed by the scroll, in both directions:
   Calibrator's rocker is the previous and next key. Index opens every act and chapter on a sheet.
 - Narration: steps back in this concept. Audio exists for eleven of the old slugs only, so the
   Listen control would be silent on most of a 24-chapter tour. The files stay in the repository.
-- Closing: the phone stays and the whole lens rests beside it in the three-quarter product view,
-  assembled. No macro glass shot.
+- Closing: the phone stays and the finished bullet camera rests on the landing's diagonal, whole,
+  on its bracket. In the tour's end-on view the ring of IR LEDs sits around the phone.
 
 ## Mobile
 
@@ -91,6 +98,12 @@ move between landing and tour. The rail becomes a transport bar: play, rocker, t
 
 Reduced motion is a plain document: stops in flow, a sticky phone that swaps posters, stills of
 the lens. Without WebGL, or after a lost context, stills stand in the same boxes.
+
+## What changed in revision 3
+
+- The object is a whole bullet camera, with the lens as the middle of the stack. Parts continue
+  behind the phone (main board, rear cap, bracket): the phone is in the stack, not at its end.
+- Tour data is the shared catalog: 23 features in 5 uneven acts (4, 8, 5, 3, 3).
 
 ## What changed from revision 1
 

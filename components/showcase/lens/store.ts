@@ -6,7 +6,7 @@ import type { LensState } from '../timeline'
  * it when it draws. Nothing here is React state, so scrolling never re-renders.
  */
 export const lens = {
-  state: { built: 0, dock: 0, dial: 0, whole: 0, from: 'hero', to: 'hero', mix: 0 } as LensState,
+  state: { built: 0, dock: 0, dial: 0, whole: 0, swing: 0, from: 'hero', to: 'hero', mix: 0 } as LensState,
   acts: 1,
   /** The phone's box in stage pixels: the image plane is anchored to it. */
   phone: { x: 0, y: 0, width: 1, height: 1 },

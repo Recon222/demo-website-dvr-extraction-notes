@@ -137,6 +137,8 @@ export type LensState = {
   dock: number
   dial: number
   whole: number
+  /** 0 at rest, rising to 1 in the middle of a transit: the camera tips off the phone's axis so the moving part is seen to seat. */
+  swing: number
   from: StopKind
   to: StopKind
   mix: number
@@ -164,6 +166,7 @@ export function lensAt(timeline: Timeline, position: Position): LensState {
     built: a + (b - a) * travel,
     dock: stop.kind === 'hero' ? ease(span(t, 0.1, 0.8)) : 1,
     dial: position.index + travel,
+    swing: t === 0 ? 0 : Math.sin(Math.PI * travel),
     whole: next.kind === 'close' ? (stop.kind === 'close' ? 1 : ease(span(t, 0.1, 0.85))) : 0,
     from: stop.kind,
     to: t === 0 ? stop.kind : next.kind,

@@ -21,7 +21,7 @@ type PhoneProps = {
 }
 
 /** A silent clip over its poster. If the clip cannot play, the poster stays. */
-function Clip({ src, poster, alt, active }: { src?: string; poster: string; alt: string; active: boolean }) {
+function Clip({ src, poster, alt, active, manual }: { src?: string; poster: string; alt: string; active: boolean; manual?: boolean }) {
   const video = useRef<HTMLVideoElement>(null)
   const [failed, setFailed] = useState(false)
   const [started, setStarted] = useState(false)
@@ -40,8 +40,8 @@ function Clip({ src, poster, alt, active }: { src?: string; poster: string; alt:
   return <>
     <img src={poster} alt={alt} width={804} height={1748} draggable={false}
       onError={event => { event.currentTarget.style.visibility = 'hidden' }} />
-    {src && !failed && <video ref={video} src={src} muted loop playsInline preload={active ? 'auto' : 'metadata'}
-      aria-hidden="true" tabIndex={-1} data-started={started}
+    {src && !failed && <video ref={video} src={src} muted loop playsInline preload={manual ? 'none' : active ? 'auto' : 'metadata'}
+      {...(manual ? { controls: true, poster, 'aria-label': alt, 'data-manual': '' } : { 'aria-hidden': true, tabIndex: -1 })} data-started={started}
       onPlaying={() => setStarted(true)} onError={() => setFailed(true)} />}
   </>
 }
@@ -82,7 +82,7 @@ export function Phone({ chapter, walking, upcoming, clips, walkthrough, poster, 
           onAnimationEnd={() => setLayers(current => current.length > 1 && current[current.length - 1] === layer ? [layer] : current)}>
           {layer.captured || clips[layer.slug]
             ? <Clip src={clips[layer.slug]} poster={screenPath(layer)} alt={layer === top ? layer.alt : ''}
-              active={playing && layer === top && !walking} />
+              active={playing && layer === top && !walking} manual={!playing} />
             : <Pending chapter={layer} />}
         </div>)}
         {upcoming && clips[upcoming.slug] && upcoming.slug !== top?.slug &&
@@ -91,7 +91,7 @@ export function Phone({ chapter, walking, upcoming, clips, walkthrough, poster, 
         <div className="pb-layer pb-walk" data-top="true" inert={!walking}>
           <Clip src={walkthrough} poster={poster ?? '/showcase/screens/cases-locations.webp'}
             alt="A walkthrough of DVREN: opening a case, taking notes on site, checking the DVR clock and exporting the report."
-            active={playing && walking} />
+            active={playing && walking} manual={!playing} />
         </div>
         <i className="pb-filter" aria-hidden="true" />
       </div>

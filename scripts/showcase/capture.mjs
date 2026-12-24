@@ -34,26 +34,24 @@ try {
 }
 
 /**
- * The stills are cut from the same box the stylesheet places them in: framed on
- * the phone, 4.5 phone-widths wide (2.9 for the finished lens).
+ * The stills are cut from the same box the stylesheet places them in, framed on
+ * the phone: from 3.2 phone-widths left of the screen's centre to 0.6 right of
+ * it, and from 0.6 above to 1.3 below. At 1440x900, the viewport they are
+ * captured at, a still and the canvas coincide.
  */
 async function stills() {
   const out = resolve('public/showcase/lens')
-  // A viewport wide and tall enough that the whole box is on stage.
-  const page = await browser.newPage({ viewport: { width: 2000, height: 1100 }, deviceScaleFactor: 1.5 })
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1.5 })
   for (const name of ['0', '1', '2', '3', '4', '5', 'whole']) {
-    await page.goto(`${site}/?lens-still=${name}`, { waitUntil: 'networkidle' })
+    await page.goto(`${site}/?lens-still=${name}`, { waitUntil: 'load' })
     await page.waitForSelector('.pb[data-lens=drawn]')
-    await settle(page, 2500)
+    await settle(page, 4000)
     const phone = await page.locator('[data-phone]').boundingBox()
     const w = phone.width, cx = phone.x + w / 2, cy = phone.y + phone.height / 2
-    const box = name === 'whole'
-      ? { x: cx - 3.2 * w, y: cy - 1.1 * w, width: 2.9 * w, height: 2.2 * w }
-      : { x: cx - 3.9 * w, y: cy - 0.6 * w, width: 4.5 * w, height: 2.05 * w }
-    const clip = box
+    const clip = { x: cx - 3.2 * w, y: cy - 0.6 * w, width: 3.8 * w, height: 1.9 * w }
     const png = join(out, `still-${name}.png`)
     await page.screenshot({ path: png, clip, omitBackground: true })
-    ffmpeg('-i', png, '-c:v', 'libwebp', '-q:v', '82', '-vf', 'scale=iw*0.6:-2', join(out, `still-${name}.webp`))
+    ffmpeg('-i', png, '-c:v', 'libwebp', '-q:v', '80', '-vf', 'scale=1368:-2', join(out, `still-${name}.webp`))
     rmSync(png)
     console.log('still', name, JSON.stringify(clip))
   }
@@ -64,14 +62,14 @@ async function preview() {
   mkdirSync(out, { recursive: true })
   for (const [tag, width, height] of [['1440x900', 1440, 900], ['390x844', 390, 844]]) {
     const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 2 })
-    await page.goto(site, { waitUntil: 'networkidle' })
+    await page.goto(site, { waitUntil: 'load' })
     await page.waitForSelector('.pb[data-lens=drawn]')
     await settle(page, 3000)
     const stops = await stopsOf(page)
     const at = id => stops.find(stop => stop.id === id).at
     const frames = [
       ['01-landing', 0], ['02-handoff', 0.55], ['03-handoff-filter', 0.86], ['04-act-opener', at(stops[1].id) + 0.05],
-      ['05-chapter', at('import') + 0.05], ['06-act-three', at('act-clock') + 0.05], ['07-mid-tour', at('reports') + 0.05],
+      ['05-chapter', at('import') + 0.05], ['06-act-three', at('act-report-export') + 0.05], ['07-mid-tour', at('reports') + 0.05],
       ['08-last-chapter', at(stops[stops.length - 2].id) + 0.05], ['09-closing', at('try-dvren') + 0.05],
     ]
     for (const [name, screens] of frames) {
@@ -80,7 +78,7 @@ async function preview() {
       await page.screenshot({ path: join(out, `${tag}-${name}.jpg`), quality: 86 })
     }
     if (width > 900) {
-      await page.click('.pb-index-key')
+      await page.click('.pb-header button')
       await settle(page, 700)
       await page.screenshot({ path: join(out, `${tag}-10-index.jpg`), quality: 86 })
     }
@@ -90,7 +88,7 @@ async function preview() {
   // Reduced motion, as a still of the top of the document.
   const still = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2, reducedMotion: 'reduce' })
   const calm = await still.newPage()
-  await calm.goto(site, { waitUntil: 'networkidle' })
+  await calm.goto(site, { waitUntil: 'load' })
   await calm.screenshot({ path: join(out, '1440x900-11-reduced-motion.jpg'), quality: 86 })
   await calm.evaluate(() => document.querySelector('#import').scrollIntoView())
   await calm.screenshot({ path: join(out, '1440x900-12-reduced-motion-chapter.jpg'), quality: 86 })
@@ -102,15 +100,15 @@ async function preview() {
   rmSync(dir, { recursive: true, force: true })
   mkdirSync(dir)
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 })
-  await page.goto(site, { waitUntil: 'networkidle' })
+  await page.goto(site, { waitUntil: 'load' })
   await page.waitForSelector('.pb[data-lens=drawn]')
   await settle(page, 3000)
   const total = await page.evaluate(() => (document.documentElement.scrollHeight - innerHeight) / innerHeight)
-  const fps = 24, perScreen = 2.6
+  const fps = 12, perScreen = 2.4
   const count = Math.round(total * perScreen * fps)
   for (let i = 0; i <= count; i++) {
     await scrollTo(page, (i / count) * total)
-    await page.waitForTimeout(55)
+    await page.waitForTimeout(140)
     await page.screenshot({ path: join(dir, String(i).padStart(5, '0') + '.jpg'), quality: 80 })
   }
   ffmpeg('-framerate', String(fps), '-i', join(dir, '%05d.jpg'), '-c:v', 'libx264', '-crf', '27', '-preset', 'slow',
@@ -137,7 +135,7 @@ async function stats() {
     new PerformanceObserver(list => list.getEntries().forEach(entry => window.__long.push(Math.round(entry.duration))))
       .observe({ type: 'longtask', buffered: true })
   })
-  await page.goto(site, { waitUntil: 'networkidle' })
+  await page.goto(site, { waitUntil: 'load' })
   await page.waitForSelector('.pb[data-lens=drawn]')
   await settle(page, 3000)
   const total = await page.evaluate(() => (document.documentElement.scrollHeight - innerHeight) / innerHeight)

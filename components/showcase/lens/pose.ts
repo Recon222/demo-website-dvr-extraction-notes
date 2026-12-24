@@ -31,7 +31,7 @@ const THREADED = new Set(['front_ring', 'front_group', 'zoom_barrel', 'iris_unit
 const DIALS: Record<string, number> = { zoom_barrel: 1, focus_barrel: -1 }
 const DETENT = (Math.PI * 2) / 24
 /** Scales the manifest's suggested gaps to the page. */
-const REACH = 0.8
+const REACH = 0.92
 
 const clamp = (value: number) => Math.max(0, Math.min(1, value))
 const smooth = (value: number) => {
@@ -135,23 +135,31 @@ export type RigPose = {
 export type RigSet = Record<StopKind, RigPose>
 
 export const DESKTOP: RigSet = {
-  hero: { x: 0, y: 0.03, fall: 21, lean: 34, size: 0.96, roll: -24, spread: 1, light: 1 },
-  act: { x: 0.1, y: 0, fall: 23, lean: 86, size: 1.62, roll: -70, spread: 0.3, light: 1 },
-  chapter: { x: 0, y: 0, fall: 23, lean: 90, size: 2.2, roll: -90, spread: 0.14, light: 0.9 },
-  // The bookend: the landing's own diagonal, aimed into the phone, with the lens whole.
-  close: { x: 0, y: 0.03, fall: 21, lean: 34, size: 1.1, roll: -24, spread: 0, light: 1 },
+  hero: { x: 0, y: 0.05, fall: 21, lean: 32, size: 0.56, roll: 0, spread: 1, light: 1 },
+  act: { x: 0, y: 0, fall: 22, lean: 87, size: 1.72, roll: 0, spread: 0.16, light: 1 },
+  chapter: { x: 0, y: 0, fall: 22, lean: 90, size: 1.84, roll: 0, spread: 0.06, light: 0.92 },
+  // The bookend: the landing's own diagonal, aimed into the phone, with the camera whole and clear of the handset.
+  close: { x: -1.55, y: 0.36, fall: 21, lean: 32, size: 0.8, roll: 0, spread: 0, light: 1 },
 }
 
+// On a narrow screen the stack is seen more nearly end-on, so the camera's face
+// and the run of parts behind it fit in the column beside the phone.
 export const MOBILE: RigSet = {
-  hero: { x: 0, y: 0.04, fall: 30, lean: 34, size: 0.84, roll: -24, spread: 0.7, light: 1 },
-  act: { x: 0, y: 0, fall: 30, lean: 84, size: 1.7, roll: -70, spread: 0.24, light: 1 },
-  chapter: { x: 0, y: 0, fall: 30, lean: 90, size: 2.1, roll: -90, spread: 0.12, light: 0.9 },
-  close: { x: 0, y: 0.04, fall: 30, lean: 32, size: 1.0, roll: -24, spread: 0, light: 1 },
+  hero: { x: -0.1, y: 0.02, fall: 42, lean: 56, size: 0.66, roll: 0, spread: 0.62, light: 1 },
+  act: { x: 0, y: 0, fall: 42, lean: 87, size: 1.6, roll: 0, spread: 0.12, light: 1 },
+  chapter: { x: 0, y: 0, fall: 42, lean: 90, size: 1.76, roll: 0, spread: 0.05, light: 0.92 },
+  close: { x: -0.86, y: 0.26, fall: 42, lean: 50, size: 0.74, roll: 0, spread: 0, light: 1 },
 }
 
 export function rigAt(set: RigSet, state: LensState): RigPose {
   const a = set[state.from], b = set[state.to], m = state.mix
   const mixed = {} as RigPose
   for (const key of Object.keys(a) as (keyof RigPose)[]) mixed[key] = a[key] + (b[key] - a[key]) * m
+  // Between two stops of the tour the camera tips a little off the phone's axis
+  // and opens up, so the part that is moving can be seen going home.
+  if (state.from !== 'hero' && state.to !== 'close' && state.from !== 'close') {
+    mixed.lean -= state.swing * 6
+    mixed.spread += state.swing * 0.08
+  }
   return mixed
 }
