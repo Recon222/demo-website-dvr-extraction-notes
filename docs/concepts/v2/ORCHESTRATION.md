@@ -4,6 +4,37 @@ Started 2026-12-23 (UTC). Kept current by the orchestrator session
 ([open](https://claude.ai/code/session_01AVtA1hhCsrGKRn5JpBy5Jd)). The full brief every concept
 session received is [`BRIEF.md`](./BRIEF.md) in this folder.
 
+## Owner verdict, 02:45 UTC 2026-12-24: read this first
+
+The owner viewed all three live previews on a real device and rejected them. The checker scores
+below were given on still frames and a software-rendered desktop browser. They do not measure how
+the pages feel in the hand and should not be read as quality. The owner's words, condensed:
+
+- "Everything that's been uploaded to Vercel is janky garbage." None of the three is smooth.
+- Glass: "That dome camera looks like shit. It spins randomly."
+- Playback: the bullet camera "assembles behind the phone and then the IR lens just rotates
+  weirdly as you scroll and it's behind the phone", pulling attention away from the phone.
+- The phone: "most of the phones are just flat". The owner liked the phone in the original
+  Calibrator, which had movement. The brief did not protect that and should have.
+- The walkthrough footage misrepresents the product: it shows notes being typed by hand. In the
+  app the bullet notes are generated as the officer fills out the wizard; typing is only for
+  editing them.
+- "I don't get what this whole thing was."
+
+The owner's instruction: let the sessions finish, spend nothing more on redirecting them, and hand
+the branches to another reviewer ("Astra") afterwards. The orchestrator sent no further direction
+after this point.
+
+What went wrong in the setup, for whoever picks this up:
+- The lanes put a large 3D camera in the hero and the tour, where it competes with the phone the
+  page exists to show.
+- Nobody tested motion on a real phone. The brief told sessions that frame rates in the container
+  "mean nothing" and offered no substitute, so smoothness was never a gate.
+- "Keep the phone on the right" was carried over, but the Calibrator phone's own movement was not
+  named as something to keep.
+- The capture brief listed screens to visit and never stated how notes are produced, so the
+  script typed them.
+
 ## What is running
 
 | Worker | Branch | Session | State |
