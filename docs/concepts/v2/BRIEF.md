@@ -72,10 +72,12 @@ silently.
 
 ## 4. The lens
 
-- It has to read as CCTV at a glance, to someone who installs cameras for a living. Study real
-  hardware before modelling: board and varifocal lenses, IR LED rings, smoked domes, turret and
-  bullet housings, sunshields, gimbals, IR-cut filters, coating colours, engraved focal and
-  aperture markings.
+- It has to read as CCTV in half a second, to someone who has never installed a camera. A bare
+  interchangeable lens does not: the owner saw one and said "that just looks like another camera
+  lens". The cues everyone knows must be in frame: the IR LED ring around the lens, a dome bubble
+  or a front window, a turret, dome or bullet housing, a sunshield, a mount. Study real hardware
+  before modelling, and get the detail right for the people who do install cameras: gimbals,
+  IR-cut filters, light sensors, coating colours, engraved markings.
 - Author it in Blender, headless, from a Python script that is committed, so the model can be
   regenerated and changed. Verified in this environment:
   `python3 -m venv .venv-bpy && .venv-bpy/bin/pip install bpy` (Blender 5.3.1 as a module, about
@@ -141,10 +143,13 @@ is yours: research it, name it, push it. Stay out of the other two lanes' signat
 
 | | `concept/glass` | `concept/housing` | `concept/playback` |
 |---|---|---|---|
-| The object | The optic itself: a varifocal CCTV lens in macro. Stacked glass, coating colours, iris blades, engraved focus and zoom rings | The whole camera as a character: turret, dome or bullet body, IR LED ring, smoked dome or front glass, mount | The lens taken apart: an exploded stack on its axis, element by element, ending at the sensor |
-| The handoff | Optical: focus pull, iris, dolly through glass. The phone is what the lens resolves | Behavioural: the camera pans and tilts to find and watch the phone. IR switches on. The phone is what it is pointed at | Mechanical: the stack assembles as you scroll, and the image plane becomes the phone screen |
+| The object | A dome camera in macro: the bubble, the trim ring, and inside it the lens module on its gimbal ringed by the IR LED board | A ceiling turret camera as a character: eyeball, IR LED ring, lock ring, mount | A whole bullet camera taken apart on its axis: sunshield, front window, IR LED board, lens, IR-cut switcher, sensor board, housing tube, bracket |
+| The handoff | Optical: through the bubble, between the LEDs and into the lens. The phone is what the lens resolves | Behavioural: the camera pans and tilts to find and watch the phone. IR switches on. The phone is what it is pointed at | Mechanical: the stack assembles as you scroll, and the image plane becomes the phone screen |
 | Tour motion | Depth: focus and defocus, focal distance as progress | Tracking: framing marks lock onto what you read, channels, a multi-view overview of all features | Sequence: a playback rail with a playhead, acts and chapters, scrub and jump |
 | Mobbin starting point | Premium hardware and product storytelling pages, editorial dark landing pages | Technical and developer-tool dark pages, bento and grid overviews, security and hardware brands | Scroll-told product tours, timelines, steppers, long indexed lists |
+
+The object row was changed on 2026-12-24 after the owner rejected a bare varifocal lens as not
+CCTV enough. Glass and Playback were redirected by message.
 
 The lane is a starting constraint, not a script. If your research finds a stronger idea inside
 your lane, take it. If it pulls you into another lane's column, do not follow it.
