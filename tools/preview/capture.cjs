@@ -60,14 +60,15 @@ async function main() {
   for (let stop = 1; stop < tops.length; stop++) {
     // Travel to the stop in a second with an eased wheel, then rest on it.
     const from = tops[stop - 1]
-    const steps = 34
+    // The handoff and the first pick are the moments to watch: they get three seconds each.
+    const steps = stop <= 2 ? 90 : 34
     for (let i = 1; i <= steps; i++) {
       const t = i / steps
       const eased = t * t * (3 - 2 * t)
       await page.evaluate(y => window.scrollTo(0, y), from + (tops[stop] - from) * eased)
       await shoot()
     }
-    for (let i = 0; i < 26; i++) await shoot()
+    for (let i = 0; i < (stop <= 2 ? 34 : 24); i++) await shoot()
   }
   await browser.close()
   execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-framerate', '30', '-i', join(frames, '%05d.jpg'),

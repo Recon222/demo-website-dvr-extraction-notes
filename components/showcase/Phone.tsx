@@ -3,7 +3,7 @@ import { capture, type Chapter } from './chapters'
 import { FeatureRecording, usePosters } from './FeatureRecording'
 
 /** One tile of the multi-view a group opener shows on the handset. */
-export type Tile = { src?: string; tag: string; label: string }
+export type Tile = { src?: string; tag: string; label: string; seen?: boolean; picked?: boolean }
 
 type PhoneProps = {
   /** The feature on screen. Without one the handset plays the app walkthrough. */
@@ -58,6 +58,7 @@ export function Phone({ chapter, second, live, slot, expanded, onExpand, plate, 
   }, [src])
   const staticView = still ?? slot === undefined
   const grid = split(tiles?.length ?? 0)
+  const at = Math.max(0, tiles?.findIndex(tile => tile.picked) ?? 0)
   const [detail, setDetail] = useState(false)
   const [closing, setClosing] = useState(false)
   const outer = useRef<HTMLDivElement>(null)
@@ -185,12 +186,13 @@ export function Phone({ chapter, second, live, slot, expanded, onExpand, plate, 
                     </div>}
                   {recording && <FeatureRecording slug={slug} expanded={expanded} staticView={staticView} loop={!chapter} />}
                   {tiles && !expanded && <div className="w-multi" aria-hidden="true"
-                    style={{ '--cols': grid.cols, '--rows': grid.rows } as CSSProperties}>
+                    style={{ '--cols': grid.cols, '--rows': grid.rows, '--cells': grid.cols * grid.rows, '--c': at % grid.cols, '--r': Math.floor(at / grid.cols) } as CSSProperties}>
                     <div>
-                      {tiles.slice(0, 9).map(tile => <span key={tile.tag} className={tile.src ? undefined : 'w-idle'}>
+                      {tiles.slice(0, 9).map((tile, n) => <span key={tile.tag} style={{ '--i': n } as CSSProperties}
+                        className={[tile.src ? '' : 'w-idle', tile.seen ? 'w-seen' : '', tile.picked ? 'w-picked' : ''].join(' ')}>
                         {tile.src && <img src={tile.src} alt="" loading="lazy" draggable={false} />}<b>{tile.tag}</b>{!tile.src && <em>{tile.label}</em>}</span>)}
                       {Array.from({ length: Math.max(0, grid.cols * grid.rows - tiles.length) }, (_, n) =>
-                        <span key={n} className={n ? 'w-idle w-off' : 'w-idle w-card'}>{n ? <b>No signal</b> : <><b>{tiles.length} channels</b><em>{group}</em></>}</span>)}
+                        <span key={n} style={{ '--i': tiles.length + n } as CSSProperties} className={n ? 'w-idle w-off' : 'w-idle w-card'}>{n ? <b>No signal</b> : <><b>{tiles.length} channels</b><em>{group}</em></>}</span>)}
                     </div>
                   </div>}
                 </div>

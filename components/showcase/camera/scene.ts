@@ -101,7 +101,8 @@ function halo() {
   return texture
 }
 
-export async function createCameraScene(canvas: HTMLCanvasElement, onLost: () => void): Promise<CameraScene> {
+/** `onPose` hears every pose that is actually drawn, eased ones included. */
+export async function createCameraScene(canvas: HTMLCanvasElement, onLost: () => void, onPose?: (pose: Pose) => void): Promise<CameraScene> {
   const renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'high-performance' })
   renderer.setClearColor(0x000000, 0)
   renderer.outputColorSpace = SRGBColorSpace
@@ -249,6 +250,7 @@ export async function createCameraScene(canvas: HTMLCanvasElement, onLost: () =>
     mask.opacity = 0.95 - now.ir * 0.22
     die.color.lerpColors(cold, hot, now.ir)
     renderer.render(scene, camera)
+    onPose?.(now)
   }
 
   const step = (time: number) => {

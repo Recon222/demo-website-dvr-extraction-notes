@@ -145,7 +145,8 @@ export function CameraRig({ stops, active, subscribe, attention }: Props) {
       stage.style.setProperty('--pan', pose.pan.toFixed(2))
       // The light the ring throws: it leaves the camera as the ball turns and lands on the handset.
       stage.style.setProperty('--throw', reach(pose, visitor, look('phone')).toFixed(3))
-      write(pose)
+      // With no scene to report what it drew, the readout shows the pose asked for.
+      if (!scene.current) write(pose)
       scene.current?.aim(pose)
     }
     const stop = subscribe(frame => {
@@ -176,7 +177,7 @@ export function CameraRig({ stops, active, subscribe, attention }: Props) {
       if (cancelled || new URLSearchParams(location.search).has('nowebgl')) return
       const probe = document.createElement('canvas')
       if (!(probe.getContext('webgl2') ?? probe.getContext('webgl'))) return
-      import('./scene').then(({ createCameraScene }) => createCameraScene(canvas.current!, lose)).then(made => {
+      import('./scene').then(({ createCameraScene }) => createCameraScene(canvas.current!, lose, write)).then(made => {
         if (cancelled) return made.dispose()
         scene.current = made
         made.aim(poseAt(position.current, stops, () => ({ pan: 0, tilt: MAX_TILT })), true)

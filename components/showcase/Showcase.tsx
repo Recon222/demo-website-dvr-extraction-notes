@@ -76,9 +76,11 @@ export default function Showcase() {
     return poster(name) && (full ? poster(name) : '/showcase/screens/thumbs/' + name + '.webp')
   }
   const near = opener(stops, active)
-  const nearGroup = near >= 0 ? (stops[near] as Extract<Stop, { kind: 'group' }>).group : undefined
-  const tiles: Tile[] | undefined = nearGroup?.features.map(feature => ({
-    src: thumb(feature, features.indexOf(feature) === 0 || feature === nearGroup.features[0]), tag: 'CH ' + number(features.indexOf(feature) + 1), label: feature.label,
+  const nearStop = near >= 0 ? stops[near] as Extract<Stop, { kind: 'group' }> : undefined
+  const nearGroup = nearStop?.group
+  const tiles: Tile[] | undefined = nearStop?.group.features.map((feature, n) => ({
+    src: thumb(feature, n === nearStop.from), tag: 'CH ' + number(features.indexOf(feature) + 1), label: feature.label,
+    seen: n < nearStop.from, picked: n === nearStop.from,
   }))
 
   // Under an opener's multi-view the handset keeps what it was showing: the
@@ -90,7 +92,13 @@ export default function Showcase() {
     : stop.kind === 'group' ? before
     : stop.kind === 'wall' ? bySlug[preview ?? ''] ?? recent
     : undefined
-  const live = stop.kind === 'feature' || stop.kind === 'start' || stop.kind === 'close' || (stop.kind === 'wall' && !!preview) || (stop.kind === 'group' && !before)
+  // The walkthrough holds on its poster until the camera has finished its power-on sweep.
+  const [rolling, setRolling] = useState(false)
+  useEffect(() => {
+    const timer = setTimeout(() => setRolling(true), 4200)
+    return () => clearTimeout(timer)
+  }, [])
+  const live = stop.kind === 'feature' || (!onScreen && rolling && stop.kind !== 'wall') || (stop.kind === 'wall' && !!preview)
   const plate = stop.kind === 'feature' ? 'CH ' + number(stop.channel) + ' · ' + stop.chapter.label
     : stop.kind === 'group' ? 'Multi-view · ' + stop.group.title
     : stop.kind === 'wall' && onScreen ? 'CH ' + number(features.indexOf(onScreen) + 1) + ' · ' + onScreen.label
@@ -106,14 +114,14 @@ export default function Showcase() {
       const k = opener(stops, Math.round(position))
       const x = k < 0 ? -1 : position - k
       // It comes up late in the approach, as the camera's light reaches the glass.
-      const grid = k < 0 ? 0 : clamp((x + 0.3) / 0.22) * (1 - clamp((x - 0.86) / 0.12))
-      stage.style.setProperty('--grid', grid.toFixed(3))
+      stage.style.setProperty('--grid', (k < 0 ? 0 : clamp((x + 0.34) / 0.3)).toFixed(3))
+      stage.style.setProperty('--hold', (k < 0 ? 0 : 1 - clamp((x - 0.86) / 0.12)).toFixed(3))
       stage.style.setProperty('--pick', (k < 0 ? 0 : clamp((x - 0.12) / 0.7)).toFixed(3))
       // The channel counter rolls with the scroll.
       const i = Math.floor(position)
       const count = (n: number) => {
         const s = stops[Math.min(end, n)]
-        return s.kind === 'feature' ? s.channel : s.kind === 'group' ? features.indexOf(s.group.features[0]) + 1 : s.kind === 'start' ? 1 : features.length
+        return s.kind === 'feature' ? s.channel : s.kind === 'group' ? features.indexOf(s.group.features[s.from]) + 1 : s.kind === 'start' ? 1 : features.length
       }
       stage.style.setProperty('--ch', (count(i) + (count(i + 1) - count(i)) * (position - i)).toFixed(3))
     })
@@ -236,21 +244,26 @@ export default function Showcase() {
           </div>
         </section>
 
-        if (item.kind === 'group') return <section key={item.id} className="w-stop w-group" {...anchor(i)}
-          aria-labelledby={'title-' + item.id} inert={hidden(i)}>
-          {!motion && item.index === 0 && <span id="features" className="cal-alias" />}
-          <div className="w-copy">
-            <div className="cal-kicker w-in" style={order(0)}>Group {number(item.index + 1)} <span>/</span> {number(groups.length)}</div>
-            <div className="w-numeral" aria-hidden="true"><Lines text={number(item.index + 1)} from={0} /></div>
-            <h2 id={'title-' + item.id}><Lines text={item.group.title} /></h2>
-            <p className="w-in" style={order(3)}>{item.group.line}</p>
-            <ol className="w-lineup w-in" style={order(4)} data-long={item.group.features.length > 4}>
-              {item.group.features.map(feature =>
-                <li key={feature.slug}><a href={'#' + feature.slug} onClick={jump(catalog.at[feature.slug])}>
-                  <b>CH {number(features.indexOf(feature) + 1)}</b>{feature.label}</a></li>)}
-            </ol>
-          </div>
-        </section>
+        if (item.kind === 'group') {
+          const rest = item.group.features.slice(item.from)
+          return <section key={item.id} className="w-stop w-group" {...anchor(i)}
+            aria-labelledby={'title-' + item.id} inert={hidden(i)}>
+            {!motion && i === 1 && <span id="features" className="cal-alias" />}
+            <div className="w-copy">
+              <div className="cal-kicker w-in" style={order(0)}>Group {number(item.index + 1)} <span>/</span> {item.from ? 'continued' : number(groups.length)}</div>
+              <div className="w-numeral" aria-hidden="true"><Lines text={number(item.index + 1)} from={0} /></div>
+              <h2 id={'title-' + item.id}><Lines text={item.group.title} /></h2>
+              <p className="w-in" style={order(3)}>{item.from
+                ? item.from + ' of ' + item.group.features.length + ' watched. ' + rest.length + ' to go.'
+                : item.group.line}</p>
+              <ol className="w-lineup w-in" style={order(4)} data-long={rest.length > 4}>
+                {rest.map(feature =>
+                  <li key={feature.slug}><a href={'#' + feature.slug} onClick={jump(catalog.at[feature.slug])}>
+                    <b>CH {number(features.indexOf(feature) + 1)}</b>{feature.label}</a></li>)}
+              </ol>
+            </div>
+          </section>
+        }
 
         if (item.kind === 'feature') {
           const { chapter } = item

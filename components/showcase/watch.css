@@ -42,7 +42,8 @@
   -webkit-tap-highlight-color: transparent;
 }
 .cal *, .cal *::before, .cal *::after { box-sizing: border-box }
-.cal :is(h1, h2, p, ol, li, nav, button, a, img, div, footer, dialog) { margin: 0; padding: 0 }
+/* :where keeps this reset below every component rule, whatever its selector. */
+.cal :where(h1, h2, p, ol, li, nav, button, a, img, div, footer, dialog) { margin: 0; padding: 0 }
 .cal ol { list-style: none }
 .cal a { color: inherit; text-decoration: none }
 .cal button { color: inherit; border: 0; font: inherit; letter-spacing: inherit; background: none; cursor: pointer }
@@ -294,17 +295,21 @@
    one can grow to fill the handset as its feature arrives. */
 .w-multi {
   position: absolute; inset: 0; z-index: 5; overflow: hidden;
-  background: #050608;
-  opacity: var(--grid);
+  opacity: var(--hold, 1);
   pointer-events: none;
 }
+/* Channels switch on one after another as the camera settles on the glass. */
+.w-multi span { opacity: clamp(0, (var(--grid) * (var(--cells) + 1.5) - var(--i)) * 3, 1); background: #050608 }
 .w-multi > div {
   position: absolute; left: 0; right: 0;
   top: calc(50% * (1 - var(--rows) / var(--cols)));
   height: calc(100% * var(--rows) / var(--cols));
   display: grid; grid-template-columns: repeat(var(--cols), 1fr); grid-auto-rows: calc(100% / var(--rows));
   transform-origin: 0 0;
-  transform: translateY(calc(-50% * (var(--cols) / var(--rows) - 1) * var(--pick))) scale(calc(1 + (var(--cols) - 1) * var(--pick)));
+  /* The picked tile, at column --c and row --r, grows until it is the screen. */
+  transform:
+    translate(calc(-100% * var(--c, 0) * var(--pick)), calc((-50% * (var(--cols) / var(--rows) - 1) - 100% * var(--cols) * var(--r, 0) / var(--rows)) * var(--pick)))
+    scale(calc(1 + (var(--cols) - 1) * var(--pick)));
 }
 .w-multi span { position: relative; overflow: hidden; box-shadow: inset 0 0 0 1px #050608 }
 .w-multi img { width: 100%; height: 100%; object-fit: cover }
@@ -318,7 +323,9 @@
 .w-multi em { position: absolute; left: 6%; right: 6%; top: 44%; font: 700 calc(var(--handset) * .042)/1.1 D, sans-serif; font-style: normal; letter-spacing: -.02em; color: #d6d6d9; opacity: calc(1 - var(--pick) * 2) }
 .w-multi .w-card { background: #0c0d10 }
 .w-multi .w-card b { color: var(--accent); background: none; padding: 0; top: 30% }
-.w-multi span:first-child::after {
+.w-multi .w-seen img { opacity: .34 }
+.w-multi .w-seen b::after { content: ' \2713'; color: var(--accent) }
+.w-multi .w-picked::after {
   content: ''; position: absolute; inset: 0; border: 2px solid var(--accent);
   opacity: calc(var(--pick) * 6 * (1 - var(--pick)));
 }
@@ -367,9 +374,9 @@
 }
 .w-channels h2 { position: absolute; left: 0; bottom: calc(100% + 2.4svh); margin: 0; width: var(--copy); font-size: calc(var(--t-title) * .8) }
 .w-channels .cal-kicker { position: absolute; left: 0; bottom: calc(100% + 2.4svh + var(--t-title) * 1.02) }
-.w-pages { display: flex; gap: .5em; flex-wrap: wrap; font-size: var(--t-small); margin-bottom: var(--s3) }
+.w-pages { display: flex; gap: .4em; flex-wrap: wrap; font-size: calc(var(--t-small) * .94); margin-bottom: var(--s3) }
 .w-pages button {
-  display: flex; align-items: center; gap: .7em; min-height: 40px; padding: 0 1em;
+  display: flex; align-items: center; gap: .6em; min-height: 40px; padding: 0 .8em;
   border: 1px solid #2f2f34; border-radius: 8px; color: #cfcfd2; background: #111113; white-space: nowrap;
   transition: color .16s, border-color .16s, background .16s;
 }
@@ -442,6 +449,7 @@
 .cal[data-moving=false] .cal-stage { --lit: 1; --throw: 1; --pan: 40 }
 .cal[data-moving=false][data-kind=start] .cal-stage, .cal[data-moving=false][data-kind=close] .cal-stage { --lit: 0 }
 .cal[data-moving=false][data-kind=group] .cal-stage { --grid: 1 }
+.cal[data-moving=false]:not([data-kind=group]) .w-multi { display: none }
 .cal[data-moving=false] .w-stop { scroll-margin-top: var(--ceil); padding: 7svh var(--pad); min-height: 44svh; display: flex; flex-direction: column; justify-content: center; border-bottom: 1px solid #1b1b1e }
 .cal[data-moving=false] :is(.w-home, .w-close) { min-height: 100svh; padding-top: calc(var(--ceil) + 6svh) }
 .cal[data-moving=false] .w-copy { position: relative; left: auto; top: auto; bottom: auto; transform: none }

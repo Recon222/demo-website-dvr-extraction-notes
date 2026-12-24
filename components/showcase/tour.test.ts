@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { build, site } from './catalog'
+import { build, LONG, site } from './catalog'
 import { capture, featureGroups } from './chapters'
 import { findPosters } from './recordings'
 import { aimAt, poseAt, reach, rest } from './camera/CameraRig'
@@ -14,7 +14,7 @@ describe('catalog', () => {
     expect(kinds.slice(-2)).toEqual(['wall', 'close'])
     site.stops.forEach((stop, i) => {
       if (stop.kind === 'feature' && stop.first) expect(site.stops[i - 1]).toMatchObject({ kind: 'group', group: stop.group })
-      if (stop.kind === 'group') expect(site.stops[i + 1]).toMatchObject({ kind: 'feature', first: true })
+      if (stop.kind === 'group') expect(site.stops[i + 1]).toMatchObject({ kind: 'feature', group: stop.group, first: stop.from === 0 })
     })
   })
 
@@ -23,6 +23,20 @@ describe('catalog', () => {
     expect(channels).toEqual(site.features.map((_, i) => i + 1))
     expect(new Set(Object.keys(site.at)).size).toBe(site.stops.length)
     expect(site.at['time-calibration']).toBeGreaterThan(0)
+  })
+
+  it('breaks a long group with a second multi-view at its midpoint, and leaves short groups alone', () => {
+    for (const group of site.groups) {
+      const looks = site.stops.filter(stop => stop.kind === 'group' && stop.group === group)
+      expect(looks).toHaveLength(group.features.length > LONG ? 2 : 1)
+    }
+    const nine = build([{ slug: 'a', label: 'A', blurb: '', features: site.features.slice(0, 9) }])
+    const second = nine.stops.findIndex(stop => stop.kind === 'group' && stop.from > 0)
+    expect(nine.stops[second]).toMatchObject({ id: 'group-a-2', from: 5 })
+    expect(nine.stops[second - 1]).toMatchObject({ kind: 'feature', channel: 5 })
+    expect(nine.stops[second + 1]).toMatchObject({ kind: 'feature', channel: 6, first: false })
+    const runs = nine.stops.map(stop => stop.kind).join(' ').split('group').map(run => run.trim().split(' ').filter(kind => kind === 'feature').length)
+    expect(Math.max(...runs)).toBeLessThanOrEqual(LONG)
   })
 
   it('carries the shared catalog: every group and feature, in order, with two-line titles', () => {
@@ -44,7 +58,7 @@ describe('catalog', () => {
       { slug: 'b', label: 'B', blurb: '', features: site.features.slice(9, 10) },
     ])
     expect(uneven.stops.filter(stop => stop.kind === 'feature')).toHaveLength(10)
-    expect(uneven.at['group-b']).toBe(11)
+    expect(uneven.at['group-b']).toBe(12)
   })
 
   it('names a poster for every view and tells a missing capture from a present one', () => {

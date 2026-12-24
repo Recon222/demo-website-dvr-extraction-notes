@@ -5,7 +5,8 @@ export type Group = { id: string; title: string; line: string; features: Chapter
 
 export type Stop =
   | { kind: 'start'; id: string }
-  | { kind: 'group'; id: string; group: Group; index: number }
+  /** `from` is the channel of the group the multi-view picks next: 0 at its opener, later at a second look. */
+  | { kind: 'group'; id: string; group: Group; index: number; from: number }
   | { kind: 'feature'; id: string; chapter: Chapter; group: Group; channel: number; first: boolean }
   | { kind: 'wall'; id: string }
   | { kind: 'close'; id: string }
@@ -18,14 +19,21 @@ export type Catalog = {
   at: Record<string, number>
 }
 
+/** Groups with more channels than this are broken by a second multi-view. */
+export const LONG = 6
+
 /** Nothing here depends on how many groups there are or how large each is. */
 export function build(source: readonly FeatureGroup[]): Catalog {
   const groups: Group[] = source.map(group => ({ id: group.slug, title: group.label, line: group.blurb, features: group.features }))
   const stops: Stop[] = [{ kind: 'start', id: 'start' }]
   const features: Chapter[] = []
   groups.forEach((group, index) => {
-    stops.push({ kind: 'group', id: 'group-' + group.id, group, index })
+    stops.push({ kind: 'group', id: 'group-' + group.id, group, index, from: 0 })
+    // A long group gets a second look at its multi-view half way, so it is never
+    // more than a handful of channels between changes of frame.
+    const half = group.features.length > LONG ? Math.ceil(group.features.length / 2) : -1
     group.features.forEach((chapter, n) => {
+      if (n === half) stops.push({ kind: 'group', id: 'group-' + group.id + '-2', group, index, from: n })
       features.push(chapter)
       stops.push({ kind: 'feature', id: chapter.slug, chapter, group, channel: features.length, first: n === 0 })
     })

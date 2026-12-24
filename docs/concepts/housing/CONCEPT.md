@@ -134,14 +134,15 @@ left third) is gone. The landing is set like the title sheet of a drawing:
 One scrubbed move from the hero to the first opener:
 
 1. Position 0. Once the canvas has taken over from the poster the camera runs a short power-on
-   sweep, then faces you. IR off, the face black glass. The phone plays the walkthrough. No plate.
+   sweep, then faces you, and the readout beside the mount follows it. IR off, the face black
+   glass. The handset holds the walkthrough's poster until the sweep is done, then plays. The phone plays the walkthrough. No plate.
 2. 0.1. The ball starts to turn toward the handset. The hero copy leaves by line.
 3. 0.3. The emitters come up as dull red points, clockwise from twelve. A pool of light leaves
    the camera and starts across the gap (`--throw`).
 4. 0.6. The pool is most of the way to the handset. The opener's numeral and title rise.
-5. 0.9. The pool lands. The handset takes an orange edge on the camera's side, the plate prints
-   `MULTI-VIEW · THE REQUEST`, and because the camera is now on it the screen splits into the
-   group's channels.
+5. 0.9. The pool lands. The handset takes an orange edge on the camera's side and, because the
+   camera is now on it, its channels switch on one after another over the walkthrough while the
+   plate prints `MULTI-VIEW · THE REQUEST`.
 6. 1 to 2. The first tile takes an orange frame and grows to fill the screen, the plate becomes
    `CH 01 · DASHBOARD`, the camera eases back from opener scale. The lit state holds until the
    close, where the IR goes off and the camera returns to you.
@@ -154,6 +155,9 @@ readouts anywhere.
 
 - Two tiers. Opener: camera at its largest, numeral, title, the group's line-up, the handset in
   multi-view. Feature: copy, clip, matrix cell.
+- A group of more than six channels gets a second look at its multi-view half way (`4 of 8
+  watched. 4 to go.`), with the watched tiles dimmed and ticked and the next one picked. No run
+  of features is longer than six.
 - The multi-view is split the way a recorder would for the count: 2x1, 2x2, 3x2 or 3x3, with
   tiles that keep the screen's shape. A spare cell is a group card, a second one `No signal`.
 - Copy: kicker (`CH 07 / Time offset`), a rule that draws, the headline rising by line out of a
@@ -234,7 +238,9 @@ handset frame, and the drawing grid.
 - The walkthrough and the eleven feature clips are the capture session's files from
   `assets/app-walkthrough`, force-added under `public/showcase/screens/`. The walkthrough was
   re-encoded from 1080 to 720 px wide (7.6 MB to 3.8 MB) with
-  `scripts/showcase/web-walkthrough.sh`: the handset is about 310 px wide. Its edit is untouched.
+  `scripts/showcase/web-walkthrough.sh`, and the eleven clips the same way (13.2 MB to 4.4 MB
+  together) with `scripts/showcase/web-clips.sh`: the handset is about 310 px wide. The edits
+  are untouched.
   The checker asked for it to open on a populated screen. It already opens on one second of its
   closing case list, which is also the poster, and then starts the story at the lock screen. I
   left that order alone because it is the capture session's edit and it makes the loop seamless. Wall and multi-view
@@ -254,8 +260,11 @@ handset frame, and the drawing grid.
   catalog copy.
 - On phones the rocker's second view is only in the reading mode, and openers drop their
   line-up list (the multi-view on the handset carries it).
-- Long tasks: none while scrolling with WebGL off. With it on, this container renders in
-  software, so its frame times say nothing about a real GPU.
+- No number from real hardware. This container has no GPU: WebGL runs in software here, so its
+  frame times and long tasks say nothing about a real device. What can be stated: no long tasks
+  while scrolling with WebGL off, 33 draw calls, 28k triangles, 7 textures, no render targets,
+  and a loop that stops when the pose has settled. A trace on a real laptop and phone is still
+  owed before shipping.
 
 ## How to run it
 
