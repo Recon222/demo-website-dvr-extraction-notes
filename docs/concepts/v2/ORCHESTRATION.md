@@ -39,10 +39,10 @@ What went wrong in the setup, for whoever picks this up:
 
 | Worker | Branch | Session | State |
 |---|---|---|---|
-| Concept **Glass** | `concept/glass` | [open](https://claude.ai/code/session_01AVtA1h7iFDm3AcRAokMuRe) | **"The Varifocal"**, now a white vandal dome seen through its bubble. Round 2: REVISE (7 6 7 7 6 6 6 6). Round 3 build pushed (`079806e`) |
-| Concept **Housing** | `concept/housing` | [open](https://claude.ai/code/session_01AVtA1j24yp2NFucmAbuvMH) | **"The Watch"**, white ceiling turret (black behind `?finish=black`). Round 4: REVISE, no blocker (9 8 9 8 8 8 8 9). Working on round 5 |
-| Concept **Playback** | `concept/playback` | [open](https://claude.ai/code/session_01AVtA1ibSPh5MNbQPwnL1KB) | **"The Teardown"**, a bullet camera in 16 parts. Round 2: REVISE (7 7 7 8 7 6 7 8). Working on round 3 |
-| App walkthrough capture | `assets/app-walkthrough` | [open](https://claude.ai/code/session_01AVtA1mAVJPNK8dHY92fGzd) | `/demo` footage pushed (`9e263d9`: walkthrough + 11 clips). Real app renders headlessly; re-recording everything from it at 720 px wide with 1080 masters |
+| Concept **Glass** | `concept/glass` | [open](https://claude.ai/code/session_01AVtA1h7iFDm3AcRAokMuRe) | **stopped and archived** at `adcb5e6`. Last completed round: 5, REVISE (9 9 8 9 9 7 9 8). Never approved |
+| Concept **Housing** | `concept/housing` | [open](https://claude.ai/code/session_01AVtA1j24yp2NFucmAbuvMH) | **stopped and archived** at `66f1e54`. Last completed round: 6, REVISE (9 9 9 8 9 7 9 9). Never approved; the round 6 layout fixes in the final commit were not judged |
+| Concept **Playback** | `concept/playback` | [open](https://claude.ai/code/session_01AVtA1ibSPh5MNbQPwnL1KB) | **stopped and archived** at `110092c`. Last completed round: 3, REVISE (8 7 7 8 7 7 8 7). Never approved; committed previews show the earlier build `1e4e927` |
+| App walkthrough capture | `assets/app-walkthrough` | [open](https://claude.ai/code/session_01AVtA1mAVJPNK8dHY92fGzd) | done and idle, not archived. Real-app footage at `cf0b5c5` (720 px defaults, 1080 masters under `hd/`). The owner will send screens and notes for a corrected walkthrough |
 | Feature catalog from the app repo | this branch, `docs/concepts/v2/feature-catalog.*` | ran inside the orchestrator | done: 23 features in 5 groups |
 
 `concept/calibrator` is the base for all of them and is not touched. This branch
@@ -159,3 +159,8 @@ which source.
   deployed to a stable public URL (table above). The owner has links to delete the four claimed
   temporary projects (`racing-gorge-862ck84`, `rapid-orion-temjpid`, `quick-jade-7ch2h6o`,
   `prompt-drizzle-tuev6fx`).
+- 03:23 UTC: on the owner's instruction the three concept sessions were stopped and archived.
+  None reached checker approval. Final commits: Glass `adcb5e6`, Housing `66f1e54`, Playback
+  `110092c`. The Vercel projects still serve earlier builds (Glass `079806e`, Housing `50a9cfd`,
+  Playback `1e4e927`) and were not redeployed. The walkthrough is to be re-recorded later from the
+  owner's own screens and notes: every wizard step in order, notes generated and never typed.
