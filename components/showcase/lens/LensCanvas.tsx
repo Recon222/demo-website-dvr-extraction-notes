@@ -1,0 +1,217 @@
+'use client'
+
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
+import { Canvas, useFrame, useThree } from '@react-three/fiber'
+import { Environment, Lightformer, useGLTF } from '@react-three/drei'
+import * as THREE from 'three'
+import manifest from '@/public/showcase/lens/parts.json'
+import { dealParts, DESKTOP, MOBILE, partPoses, rigAt, type Part, type RigPose } from './pose'
+import { makeMaterials } from './materials'
+import { lens } from './store'
+
+// React Three Fiber 9.8 still constructs a THREE.Clock, which three r183+ reports
+// as deprecated on every page load. Nothing here can avoid that call, so that
+// one notice is dropped; every other message from three is passed through.
+THREE.setConsoleFunction((type, message, ...rest) => {
+  if (typeof message === 'string' && message.includes('Clock: This module has been deprecated')) return
+  const print = type === 'error' ? console.error : type === 'warn' ? console.warn : console.log
+  print(message, ...rest)
+})
+
+const MODEL = '/showcase/lens/lens.glb'
+const parts = manifest.parts as Part[]
+// A long lens on the scene: the front of the barrel is a fifth of the way to the
+// camera when the lens is end-on, and a short one would balloon it.
+const FOV = 11.5
+const DISTANCE = 70
+const AXIS = new THREE.Vector3(0, 0, -1)
+const FORWARD = new THREE.Vector3(0, 0, 1)
+const RIG_KEYS: (keyof RigPose)[] = ['x', 'y', 'fall', 'lean', 'size', 'roll', 'spread', 'light']
+
+/** Reports where an act's group of parts is on screen, so its label can follow it. */
+type CalloutSink = (act: number, x: number, y: number, show: number, over: boolean) => void
+
+function Model({ onFirstFrame, onCallout, shell }: { onFirstFrame: () => void; onCallout: CalloutSink; shell: React.RefObject<HTMLDivElement | null> }) {
+  const { scene } = useGLTF(MODEL)
+  const { size, invalidate, camera, gl } = useThree()
+  const rig = useRef<THREE.Group>(null)
+  const drawn = useRef(false)
+  const eased = useRef<{ rig?: RigPose; parts: Record<string, { offset: number; turn: number }> }>({ parts: {} })
+
+  const { nodes, extent, radius } = useMemo(() => {
+    const materials = makeMaterials()
+    scene.traverse(object => {
+      const mesh = object as THREE.Mesh
+      if (!mesh.isMesh) return
+      const name = (mesh.material as THREE.Material).name
+      const replacement = materials[name]
+      if (replacement) {
+        // Keep the baked maps the model shipped with: they carry the knurling,
+        // the engraving and the ambient occlusion.
+        const source = mesh.material as THREE.MeshStandardMaterial
+        const target = replacement.clone() as THREE.MeshPhysicalMaterial
+        target.name = name
+        for (const map of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap'] as const) {
+          if (source[map]) target[map] = source[map]
+        }
+        if (source.normalMap) target.normalScale.copy(source.normalScale)
+        if (source.map) target.color.set('#ffffff')
+        // COLOR_0 is the ambient occlusion baked per part (and, on the board's components, their colour).
+        if (mesh.geometry.attributes.color) {
+          target.vertexColors = true
+          if (name === 'pcb_parts') target.color.set('#ffffff')
+        }
+        mesh.material = target
+      }
+    })
+    const found: Record<string, { node: THREE.Object3D; z: number; turn: number }> = {}
+    for (const part of parts) {
+      const node = scene.getObjectByName(part.name)
+      if (node) found[part.name] = { node, z: node.position.z, turn: node.rotation.z }
+    }
+    const box = new THREE.Box3().setFromObject(scene)
+    const barrel = parts.find(part => part.name === 'zoom_barrel') ?? parts[0]
+    return { nodes: found, extent: box, radius: barrel.radius }
+  }, [scene])
+
+  useLayoutEffect(() => {
+    // Read by `scripts/showcase/capture.mjs stats`: what the last frame cost.
+    lens.info = () => ({
+      drawCalls: gl.info.render.calls, triangles: gl.info.render.triangles,
+      textures: gl.info.memory.textures, geometries: gl.info.memory.geometries, programs: gl.info.programs?.length ?? 0,
+      pixelRatio: gl.getPixelRatio(),
+    })
+    lens.invalidate = invalidate
+    invalidate()
+    return () => { lens.invalidate = () => {} }
+  }, [invalidate])
+  useEffect(() => { invalidate() }, [size, invalidate])
+
+  const direction = useMemo(() => new THREE.Vector3(), [])
+  const turn = useMemo(() => new THREE.Quaternion(), [])
+  const roll = useMemo(() => new THREE.Quaternion(), [])
+  const point = useMemo(() => new THREE.Vector3(), [])
+  const sight = useMemo(() => new THREE.Vector3(), [])
+  const aim = useMemo(() => new THREE.Quaternion(), [])
+
+  useFrame((_, delta) => {
+    const group = rig.current
+    if (!group) return
+    const target = rigAt(lens.narrow ? MOBILE : DESKTOP, lens.state)
+    // Ease toward the target so a coarse wheel step still reads as one motion,
+    // and keep asking for frames only until the lens has arrived.
+    const k = drawn.current ? 1 - Math.exp(-Math.min(delta, 0.05) * 14) : 1
+    let moving = false
+    const current = (eased.current.rig ??= { ...target })
+    for (const key of RIG_KEYS) {
+      const gap = target[key] - current[key]
+      current[key] += gap * k
+      if (Math.abs(gap) > 0.002) moving = true
+    }
+    const poses = partPoses(parts, lens.acts, lens.state, current.spread, lens.intro)
+    for (const pose of poses) {
+      const entry = nodes[pose.name]
+      if (!entry) continue
+      const state = (eased.current.parts[pose.name] ??= { offset: pose.offset, turn: pose.turn })
+      const dz = pose.offset - state.offset, dr = pose.turn - state.turn
+      state.offset += dz * k
+      state.turn += dr * k
+      if (Math.abs(dz) > 0.0005 * radius || Math.abs(dr) > 0.002) moving = true
+      entry.node.position.z = entry.z - state.offset
+      entry.node.rotation.z = entry.turn + state.turn
+    }
+
+    const unit = (2 * DISTANCE * Math.tan(THREE.MathUtils.degToRad(FOV / 2))) / size.height
+    const phone = lens.phone
+    const px = phone.x + phone.width / 2 + current.x * phone.width
+    const py = phone.y + phone.height / 2 + current.y * phone.height
+    group.position.set((px - size.width / 2) * unit, -(py - size.height / 2) * unit, 0)
+    const fall = THREE.MathUtils.degToRad(current.fall), lean = THREE.MathUtils.degToRad(current.lean)
+    direction.set(-Math.cos(fall) * Math.cos(lean), -Math.sin(fall) * Math.cos(lean), Math.sin(lean))
+    // Lean is measured from the line of sight through the phone, not from the
+    // screen's normal: the phone sits off-centre, and only an axis aimed at the
+    // eye puts the rings exactly around it when the lens is end-on.
+    sight.set(-group.position.x, -group.position.y, DISTANCE).normalize()
+    direction.applyQuaternion(aim.setFromUnitVectors(FORWARD, sight))
+    turn.setFromUnitVectors(AXIS, direction)
+    roll.setFromAxisAngle(AXIS, -THREE.MathUtils.degToRad(current.roll))
+    group.quaternion.copy(turn).multiply(roll)
+    group.scale.setScalar((current.size * phone.width * unit) / (2 * radius))
+    if (shell.current) shell.current.style.opacity = String(Math.max(0, Math.min(1, current.light)))
+
+    // On the landing stop each act's group of parts carries its act's name.
+    const landing = (lens.state.from === 'hero' ? 1 - Math.min(1, lens.state.mix * 3) : 0) * lens.intro
+    group.updateWorldMatrix(true, true)
+    dealParts(parts, lens.acts).forEach((members, act) => {
+      // The group's front-most part: the one furthest from the phone, so the label clears the handset.
+      const part = members[members.length - 1]
+      const entry = nodes[part.name]
+      if (!entry) return
+      // Hang the label under the part, unless that would run off the stage: then stand it on top.
+      const reach = Math.min(part.radius, radius) * group.scale.x * 1.02
+      entry.node.getWorldPosition(point)
+      point.y -= reach
+      point.project(camera)
+      const over = ((1 - point.y) / 2) * size.height > size.height - 72
+      if (over) {
+        entry.node.getWorldPosition(point)
+        point.y += reach
+        point.project(camera)
+      }
+      onCallout(act, ((point.x + 1) / 2) * size.width, ((1 - point.y) / 2) * size.height, landing, over)
+    })
+
+    if (moving) invalidate()
+    if (!drawn.current) {
+      drawn.current = true
+      onFirstFrame()
+    }
+  })
+
+  return <group ref={rig}>
+    <primitive object={scene} position={[0, 0, -extent.max.z]} />
+  </group>
+}
+
+export type LensCanvasProps = {
+  onFirstFrame: () => void
+  onLost: () => void
+  onCallout: CalloutSink
+}
+
+/** The WebGL half of the lens. Loaded lazily, drawn only when something moves. */
+export default function LensCanvas({ onFirstFrame, onLost, onCallout }: LensCanvasProps) {
+  const shell = useRef<HTMLDivElement>(null)
+  const sink = useRef(onCallout)
+  sink.current = onCallout
+  return <div className="pb-lens-canvas" ref={shell} aria-hidden="true">
+    <Canvas frameloop="demand" dpr={[1, 1.75]} flat={false}
+      camera={{ fov: FOV, position: [0, 0, DISTANCE], near: 1, far: 300 }}
+      gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
+      style={{ pointerEvents: 'none' }}
+      onCreated={({ gl }) => {
+        gl.toneMapping = THREE.ACESFilmicToneMapping
+        gl.toneMappingExposure = 1.25
+        gl.domElement.addEventListener('webglcontextlost', event => {
+          event.preventDefault()
+          onLost()
+        })
+      }}>
+      <Environment resolution={512} frames={1}>
+        <color attach="background" args={['#050506']} />
+        {/* Key: a long softbox overhead. Rims: two strips either side, so black barrels keep an edge on a black page. */}
+        <Lightformer form="rect" intensity={6} position={[0, 10, 3]} rotation-x={Math.PI / 2} scale={[18, 6, 1]} />
+        <Lightformer form="rect" intensity={5} position={[-11, 1, 3]} rotation-y={Math.PI / 2} scale={[12, 2.4, 1]} />
+        <Lightformer form="rect" intensity={3.2} position={[11, 3, -2]} rotation-y={-Math.PI / 2} scale={[12, 2, 1]} />
+        <Lightformer form="rect" intensity={2.2} color="#ff8a3c" position={[9, -5, 4]} rotation-y={-Math.PI / 2} scale={[8, 1.2, 1]} />
+        <Lightformer form="ring" intensity={4} position={[-2, 2, 13]} rotation-y={Math.PI} scale={3.6} />
+        <Lightformer form="rect" intensity={1.2} position={[0, -10, 2]} rotation-x={-Math.PI / 2} scale={[20, 8, 1]} />
+      </Environment>
+      <directionalLight position={[-8, 10, 14]} intensity={2.2} />
+      <directionalLight position={[10, -4, 8]} intensity={0.7} color="#ffb27a" />
+      <Model shell={shell} onFirstFrame={onFirstFrame} onCallout={(...args) => sink.current(...args)} />
+    </Canvas>
+  </div>
+}
+
+useGLTF.preload(MODEL)

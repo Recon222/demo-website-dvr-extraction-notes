@@ -1,15 +1,23 @@
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { getAllFeatures } from '@/lib/content/features'
+import { allChapters } from './catalog'
 
-/** Resolve at page generation. No failed HTTP probes or speculative decoders. */
-export function findRecordings(hasFile = (path: string) => existsSync(join(process.cwd(), 'public', path))) {
+const onDisk = (path: string) => existsSync(join(process.cwd(), 'public', path))
+
+/**
+ * Resolved once at page generation, so the page only ever asks for clips that
+ * exist: no failed requests and no speculative decoders. A dedicated capture in
+ * `showcase/screens` wins over the bundled sample of the same name.
+ */
+export function findRecordings(hasFile: (path: string) => boolean = onDisk) {
+  const pick = (name: string) => [`showcase/screens/${name}.mp4`, `showcase/samples/${name}.mp4`].find(hasFile)
   const clips: Record<string, string> = {}
-  for (const feature of getAllFeatures()) {
-    const candidates = [`showcase/screens/${feature.slug}.mp4`, ...feature.rows.map(row => row.media), `showcase/samples/${feature.slug}.mp4`]
-    const match = candidates.find((file): file is string => Boolean(file && hasFile(file)))
-    if (match) clips[feature.slug] = '/' + match
+  for (const chapter of allChapters()) {
+    const match = pick(chapter.slug)
+    if (match) clips[chapter.slug] = '/' + match
   }
-  return clips
+  const walkthrough = pick('walkthrough')
+  const poster = ['showcase/screens/walkthrough.webp', 'showcase/samples/walkthrough.webp'].find(hasFile)
+  return { clips, walkthrough: walkthrough && '/' + walkthrough, poster: poster && '/' + poster }
 }

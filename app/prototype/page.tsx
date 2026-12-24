@@ -2,6 +2,6 @@
 export { default } from '../page'
 
 export const metadata = {
-  title: 'DVR Extraction Notes | The Calibrator',
+  title: 'DVR Extraction Notes | From request to report',
   robots: { index: false, follow: false },
 }

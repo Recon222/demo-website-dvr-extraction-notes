@@ -1,199 +1,420 @@
 'use client'
 
-import { useEffect, useRef, useState, type MouseEvent } from 'react'
-import { catalog, chapters, number, stops } from './chapters'
+import dynamic from 'next/dynamic'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
+import gsap from 'gsap'
+import { ScrollTrigger } from 'gsap/ScrollTrigger'
+import { ScrollToPlugin } from 'gsap/ScrollToPlugin'
+import { allChapters, getActs, pad, screenPath, type Act } from './catalog'
+import { buildTimeline, lensAt, locate, railAt, settle, span, type Timeline } from './timeline'
 import { Phone } from './Phone'
-import { Narration } from './Narration'
-import { useTrack } from './useTrack'
-import './calibrator.css'
+import { Rail } from './Rail'
+import { IndexSheet } from './IndexSheet'
+import { drawLens, lens } from './lens/store'
+import './playback.css'
 
-function Arrow({ direction = 'out' }: { direction?: 'down' | 'up' | 'out' | 'left' | 'right' }) {
-  return <svg aria-hidden="true" className={'cal-arrow cal-' + direction} width="18" height="18" viewBox="0 0 20 20" fill="none">
-    <path d="M3 10h14m-6-6 6 6-6 6" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" />
+const LensCanvas = dynamic(() => import('./lens/LensCanvas'), { ssr: false })
+
+type Clips = Record<string, string>
+export type ShowcaseProps = { clips?: Clips; walkthrough?: string; poster?: string; only?: 'all' | 'final' }
+
+function Arrow() {
+  return <svg aria-hidden="true" className="pb-arrow" width="16" height="16" viewBox="0 0 20 20" fill="none">
+    <path d="M5 15 15 5M7 5h8v8" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
   </svg>
 }
 
-function Actions({ beta = false }: { beta?: boolean }) {
-  return <div className="cal-actions">
-    <a className="cal-key" data-hot={!beta} href="/demo">Try the demo <Arrow /></a>
-    <a className="cal-key" data-hot={beta} href="/beta">Join the beta</a>
-  </div>
+function Lines({ text }: { text: string }) {
+  return <>{text.split('\n').map((line, i) =>
+    <span className="pb-line" key={i} style={{ '--i': i } as React.CSSProperties}><span>{line}</span></span>)}</>
 }
 
-function Instrument() {
-  return <>
-    <div className="cal-art" aria-hidden="true">
-      <div className="cal-plate">
-        <div className="cal-outer" />
-        <div className="cal-inner" />
-        <div className="cal-shine" />
-      </div>
-    </div>
-    <div className="cal-face" aria-hidden="true">
-      <div className="cal-label">DVR time</div>
-      <div data-reading=""><span>16:04:43</span></div>
-      <div className="cal-rule" />
-      <div className="cal-label">Actual time</div>
-      <div data-reading=""><span>16:02:43</span></div>
-    </div>
-  </>
+function canDraw() {
+  try {
+    const canvas = document.createElement('canvas')
+    return !!(canvas.getContext('webgl2') || canvas.getContext('webgl'))
+  } catch {
+    return false
+  }
 }
 
-export default function Showcase() {
-  const { root, active, motion, ready, go, still, setStill } = useTrack()
-  const [selection, setSelection] = useState<Record<string, boolean>>({})
-  const [expandedSlug, setExpandedSlug] = useState<string>()
-  const expanded = !!expandedSlug
-  const menu = useRef<HTMLDetailsElement>(null)
+/**
+ * Rendered stills of the lens, one per stage of assembly: `still-0` lies fully
+ * apart, `still-5` has every act's parts home. They cover the moment before the
+ * 3D chunk has drawn, and stand in for it under reduced motion or without WebGL.
+ */
+const STILLS = 5
+
+/** Seconds each stop is held when the tour is left to play. */
+const DWELL = 4.6
+
+export default function Showcase({ clips = {}, walkthrough, poster, only = 'all' }: ShowcaseProps) {
+  const acts = useMemo(() => getActs(only), [only])
+  const chapters = useMemo(() => allChapters(acts), [acts])
+  const timeline = useMemo(() => buildTimeline(acts), [acts])
+  const { stops } = timeline
   const end = stops.length - 1
-  const current = catalog[Math.min(Math.max(0, active - 1), catalog.length - 1)]
-  const tour = active > 1 && active < end
 
+  const root = useRef<HTMLElement>(null)
+  const [active, setActive] = useState(0)
+  /** `reading` is the stop whose copy is up (-1 between), `passed` the last stop scrolled by. */
+  const [where, setWhere] = useState({ reading: 0, passed: 0 })
+  const [playing, setPlaying] = useState(false)
+  /** 'static' until the browser is known to want motion: the server render is the reduced-motion page. */
+  const [mode, setMode] = useState<'static' | 'motion'>('static')
+  const [ready, setReady] = useState(false)
+  const [lensMode, setLensMode] = useState<'poster' | 'live' | 'drawn'>('poster')
+  const [index, setIndex] = useState(false)
+  const go = useRef<(stop: number, instant?: boolean) => void>(() => {})
+  const scrub = useRef<(at: number, done: boolean) => void>(() => {})
+  /** The stop a jump is on its way to, so a second key press continues from there. -1 when at rest. */
+  const heading = useRef(-1)
+  const labels = useRef<Record<number, HTMLElement | null>>({})
+
+  const stop = stops[active]
+  const chapter = stop.kind === 'chapter' ? chapters[stop.chapter]
+    : stop.kind === 'act' ? acts[stop.act].chapters[0]
+    : stop.kind === 'close' ? chapters[chapters.length - 1] : chapters[0]
+  const upcoming = stops.slice(active + 1).find(s => s.kind === 'chapter')
+  const still = stop.kind === 'hero' ? 0 : Math.round(((stop.act + 1) * STILLS) / timeline.acts)
+
+  useLayoutEffect(() => {
+    const still = matchMedia('(prefers-reduced-motion: reduce)')
+    const sync = () => setMode(still.matches ? 'static' : 'motion')
+    sync()
+    setReady(true)
+    still.addEventListener('change', sync)
+    return () => still.removeEventListener('change', sync)
+  }, [])
+
+  // The 3D chunk is fetched once the page is idle, and only where it can run.
   useEffect(() => {
-    const dismiss = (event: Event) => {
-      const details = menu.current
-      if (details?.open && !details.contains(event.target as Node)) details.open = false
+    if (mode !== 'motion' || lensMode !== 'poster' || !canDraw()) return
+    const idle = window.requestIdleCallback ?? ((run: () => void) => window.setTimeout(run, 200))
+    const cancel = window.cancelIdleCallback ?? window.clearTimeout
+    const id = idle(() => setLensMode('live'))
+    return () => cancel(id as number)
+  }, [mode, lensMode])
+
+  // Reduced motion: the page is a plain document. Track what is being read.
+  useEffect(() => {
+    if (mode !== 'static') return
+    const host = root.current!
+    const items = Array.from(host.querySelectorAll<HTMLElement>('[data-stop]'))
+    const read = () => {
+      let at = 0
+      items.forEach((item, i) => { if (item.getBoundingClientRect().top < innerHeight * 0.55) at = i })
+      setActive(at)
+      setWhere({ reading: at, passed: at })
     }
-    const navigate = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || expanded || event.target instanceof HTMLInputElement ||
-          event.altKey || event.metaKey || event.ctrlKey || event.shiftKey) return
-      const details = menu.current
-      if (details?.open) {
-        if (event.key === 'Escape') {
-          details.open = false
-          details.querySelector('summary')?.focus()
-        }
-        return
+    read()
+    addEventListener('scroll', read, { passive: true })
+    addEventListener('resize', read)
+    go.current = stopIndex => items[Math.max(0, Math.min(end, stopIndex))]?.scrollIntoView()
+    return () => {
+      removeEventListener('scroll', read)
+      removeEventListener('resize', read)
+    }
+  }, [mode, end])
+
+  useLayoutEffect(() => {
+    if (mode !== 'motion') return
+    gsap.registerPlugin(ScrollTrigger, ScrollToPlugin)
+    const host = root.current!
+    const track = host.querySelector<HTMLElement>('[data-track]')!
+    const stage = host.querySelector<HTMLElement>('[data-stage]')!
+    const phone = stage.querySelector<HTMLElement>('[data-phone]')!
+    let unit = stage.offsetHeight
+    let last = -1
+    let reading = -2
+    let passed = -1
+    let hash = 0
+
+    const measure = () => {
+      unit = stage.offsetHeight
+      const box = phone.getBoundingClientRect(), frame = stage.getBoundingClientRect()
+      lens.phone = { x: box.left - frame.left, y: box.top - frame.top, width: box.width, height: box.height }
+      lens.narrow = matchMedia('(max-width: 899px)').matches
+      lens.acts = timeline.acts
+    }
+
+    // Studio: `/?lens-still=<0..n|whole>` holds the lens in one stage of assembly
+    // with the rest of the page hidden, for `scripts/showcase/capture.mjs`.
+    const studio = new URLSearchParams(location.search).get('lens-still')
+
+    const draw = (offset: number) => {
+      if (studio !== null) return
+      const position = locate(timeline, offset)
+      const state = lensAt(timeline, position)
+      const css = stage.style
+      css.setProperty('--head', railAt(timeline, offset).toFixed(5))
+      css.setProperty('--dock', state.dock.toFixed(4))
+      css.setProperty('--whole', state.whole.toFixed(4))
+      // The filter carrier slides across the screen as the lens comes onto the phone's axis.
+      css.setProperty('--wipe', position.index === 0 ? span(position.t, 0.52, 0.8).toFixed(4) : '1')
+      drawLens(state)
+      if (position.reading !== reading || position.index !== passed) {
+        reading = position.reading
+        passed = position.index
+        setWhere({ reading, passed })
       }
+      if (position.active !== last) {
+        last = position.active
+        if (last === heading.current) heading.current = -1
+        setActive(last)
+        // Keep the address in step with what is being read, without adding history entries.
+        clearTimeout(hash)
+        hash = window.setTimeout(() => history.replaceState(null, '', last ? '#' + stops[last].id : location.pathname + location.search), 400)
+      }
+    }
+
+    const trigger = ScrollTrigger.create({
+      trigger: track,
+      start: 'top top',
+      end: 'bottom bottom',
+      onUpdate: self => draw((self.scroll() - self.start) / unit),
+      onRefresh: self => {
+        measure()
+        draw((self.scroll() - self.start) / unit)
+      },
+    })
+    measure()
+    draw((trigger.scroll() - trigger.start) / unit)
+    ;(window as Window & { __lensInfo?: () => unknown }).__lensInfo = () => lens.info()
+
+    if (studio !== null) {
+      host.dataset.studio = ''
+      const whole = studio === 'whole'
+      lens.intro = 1
+      drawLens({
+        built: whole ? timeline.acts : (Number(studio) * timeline.acts) / STILLS, dock: 0, dial: 0, whole: whole ? 1 : 0,
+        from: whole ? 'close' : 'hero', to: whole ? 'close' : 'hero', mix: 0,
+      })
+    }
+
+    const top = (offset: number) => trigger.start + offset * unit
+    // The server render is the in-flow page; a deep link has to be re-seated on the stage.
+    const linked = stops.findIndex(s => s.id === location.hash.slice(1) || (location.hash === '#features' && s === stops[1]))
+    if (linked > 0) {
+      window.scrollTo(0, top(stops[linked].from + 0.02))
+      ScrollTrigger.update()
+    }
+    go.current = (stopIndex, instant) => {
+      heading.current = Math.max(0, Math.min(end, stopIndex))
+      const target = stops[heading.current]
+      const y = top(target.from + Math.min(0.04, (target.to - target.from) / 3))
+      const far = Math.abs(stopIndex - last) > 2
+      gsap.killTweensOf(window)
+      if (instant) return window.scrollTo(0, y)
+      if (!far) return void gsap.to(window, { scrollTo: { y, autoKill: false }, duration: 0.75, ease: 'power2.inOut' })
+      // A long jump would flash every chapter in between. Dip the stage instead.
+      gsap.timeline()
+        .to(stage, { '--jump': 1, duration: 0.16, ease: 'power1.in' })
+        .add(() => window.scrollTo(0, y))
+        .to(stage, { '--jump': 0, duration: 0.3, ease: 'power1.out' }, '+=0.05')
+    }
+    scrub.current = (at, done) => {
+      const [from, to] = timeline.tour
+      const offset = from + (to - from) * at
+      gsap.killTweensOf(window)
+      window.scrollTo(0, top(done ? settle(timeline, offset) : offset))
+    }
+
+    // The opening beat: the lens arrives assembled and takes itself apart.
+    const intro = gsap.to(lens, { intro: 1, overwrite: false, duration: 1.7, delay: 0.25, ease: 'power3.out', onUpdate: () => lens.invalidate() })
+    const fonts = document.fonts?.ready.then(() => ScrollTrigger.refresh())
+    void fonts
+    return () => {
+      clearTimeout(hash)
+      intro.kill()
+      trigger.kill()
+      gsap.killTweensOf(window)
+      go.current = () => {}
+      scrub.current = () => {}
+    }
+  }, [mode, timeline, stops, end])
+
+  // Play: hold each stop for a few seconds, then move on. Any scroll input from the visitor takes over.
+  useEffect(() => {
+    if (!playing) return
+    if (active >= end - 1 || active < 1) return setPlaying(false)
+    const timer = window.setTimeout(() => go.current(active + 1), DWELL * 1000)
+    const stop = () => setPlaying(false)
+    const inputs = ['wheel', 'touchstart', 'keydown'] as const
+    inputs.forEach(name => addEventListener(name, stop, { passive: true }))
+    return () => {
+      clearTimeout(timer)
+      inputs.forEach(name => removeEventListener(name, stop))
+    }
+  }, [playing, active, end])
+
+  // Left and right step through the recording from anywhere on the page.
+  useEffect(() => {
+    const step = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || index || event.altKey || event.metaKey || event.ctrlKey || event.shiftKey) return
+      if (event.target instanceof HTMLElement && event.target.closest('input, textarea, select, [role=slider]')) return
       if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
       event.preventDefault()
-      go(Math.min(end, Math.max(0, active + (event.key === 'ArrowLeft' ? -1 : 1))))
+      go.current((heading.current < 0 ? active : heading.current) + (event.key === 'ArrowLeft' ? -1 : 1))
     }
-    document.addEventListener('click', dismiss)
-    document.addEventListener('focusin', dismiss)
-    window.addEventListener('keydown', navigate)
-    return () => {
-      document.removeEventListener('click', dismiss)
-      document.removeEventListener('focusin', dismiss)
-      window.removeEventListener('keydown', navigate)
-    }
-  }, [active, go, end, expanded])
+    addEventListener('keydown', step)
+    return () => removeEventListener('keydown', step)
+  }, [active, index])
 
-  function jump(index: number) {
-    return (event: MouseEvent<HTMLAnchorElement>) => {
-      if (event.button || event.altKey || event.metaKey || event.ctrlKey || event.shiftKey) return
-      event.preventDefault()
-      const details = menu.current
-      if (details?.open) {
-        details.open = false
-        details.querySelector('summary')?.focus()
-      }
-      go(index)
-    }
-  }
+  const jump = useCallback((stopIndex: number) => (event: MouseEvent) => {
+    if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+    event.preventDefault()
+    go.current(stopIndex)
+  }, [])
+  const stopOf = (id: string) => stops.findIndex(s => s.id === id)
+  const moving = mode === 'motion'
+  const here = (i: number) => (moving
+    ? { inert: where.reading !== i, 'data-state': where.reading === i ? 'on' : i <= where.passed ? 'past' : 'ahead' }
+    : { id: stops[i].id })
+  const reel = stop.kind === 'chapter' ? stop.chapter + 1 : stops.slice(0, active).filter(s => s.kind === 'chapter').length
+  const onCallout = useCallback((name: number, x: number, y: number, show: number, over: boolean) => {
+    const el = labels.current[name]
+    if (!el) return
+    el.dataset.side = over ? 'over' : 'under'
+    el.style.transform = `translate3d(${Math.max(12, x).toFixed(1)}px, ${y.toFixed(1)}px, 0)`
+    el.style.opacity = show.toFixed(3)
+    el.style.visibility = show > 0.02 ? 'visible' : 'hidden'
+  }, [])
 
-  const anchor = (i: number) => motion ? {} : { id: stops[i], 'data-mark': '' }
-
-  return <main ref={root} className="cal" data-moving={motion} data-ready={ready} data-expanded={expandedSlug} data-active={active} data-ended={active === end}>
-    <header className="cal-header" inert={expanded}>
-      <a className="cal-logo" href="#start" onClick={jump(0)} aria-label="DVREN home">
+  let count = 0
+  return <main ref={root} className="pb" data-mode={mode} data-ready={ready} data-kind={stop.kind}
+    data-lens={lensMode} data-count={chapters.length}>
+    <header className="pb-header">
+      <a className="pb-logo" href="#start" onClick={jump(0)} aria-label="DVREN, back to the start">
         <img src="/showcase/icon.webp" width={40} height={40} alt="" />DVREN
       </a>
-      <details className="cal-menu" ref={menu}>
-        <summary>Features <span aria-hidden="true" /></summary>
-        <nav className="cal-directory" aria-label="Jump to a feature">
-          <div className="cal-kicker">Feature index</div>
-          {chapters.map((chapter, i) =>
-            <a key={chapter.slug} href={'#' + chapter.slug} onClick={jump(i + 2)} aria-current={active === i + 2 ? 'step' : undefined}>
-              <span>{number(i + 1)}</span> {chapter.label} <Arrow direction="right" />
-            </a>)}
-          <div className="cal-menu-links"><a href="/demo">Live demo <Arrow /></a><a href="/beta">Join the beta <Arrow /></a></div>
-          {ready && <button type="button" className="cal-static" onClick={() => {
-            if (menu.current) menu.current.open = false
-            history.replaceState(null, '', '#' + stops[active])
-            setStill(!still)
-          }} aria-pressed={still}>Static view <span>{still ? 'On' : 'Off'}</span></button>}
-        </nav>
-      </details>
-      <a href="/demo">Live demo</a>
-      <a href="/beta">Join the beta <Arrow /></a>
+      <nav aria-label="Site">
+        <button type="button" onClick={() => setIndex(true)} aria-haspopup="dialog">Index</button>
+        <a href="/demo">Live demo</a>
+        <a className="pb-key" data-hot="true" href="/beta">Join the beta</a>
+      </nav>
     </header>
 
-    <div className="cal-stage" data-stage="" role={expanded ? 'dialog' : undefined}
-      aria-modal={expanded || undefined}
-      aria-label={expanded ? 'Enlarged DVREN screen · ' + catalog.find(c => c.slug === expandedSlug)?.label : undefined}>
-      <Instrument />
-      <section className="cal-home" {...anchor(0)} inert={expanded || (motion && active !== 0)}>
-        <div className="cal-lead">
-          <div className="cal-kicker">DVR Extraction Notes <span>/</span> iOS</div>
-          <h1>DVR Extractions<br />From Request<br />to Report</h1>
-          <p>Document each camera, check the DVR clock and build your report on site.</p>
-          <Actions />
-        </div>
-        <a className="cal-explore" href="#calibration" onClick={jump(1)}><Arrow direction="down" /> Explore the app</a>
-      </section>
+    <div className="pb-track" data-track="" style={{ '--length': timeline.length } as React.CSSProperties}>
+      {moving && <div className="pb-markers" aria-hidden="true">
+        {stops.map(s => <div key={s.id} id={s.id} style={{ top: `calc(${s.from} * var(--view))` }}>
+          {s === stops[1] && <span id="features" />}
+        </div>)}
+      </div>}
 
-      {catalog.map((chapter, i) => {
-        const step = i + 1
-        const second = !!selection[chapter.slug]
-        const content = second ? chapter.detail : chapter
-        const visible = active === step || (active === 0 && i === 0) || (active === end && step === end - 1)
-        return <section key={chapter.slug} className="cal-feature" data-selected={visible}
-          data-preview={i === 0} {...anchor(step)}
-          aria-labelledby={'title-' + chapter.slug} inert={motion ? active !== step : expanded && expandedSlug !== chapter.slug}>
-          {!motion && i === 1 && <span id="features" className="cal-alias" />}
-          <div className="cal-kicker" inert={expanded}>{i ? number(i) : 'Preview'} <span>/</span> {chapter.label}</div>
-          <div className="cal-prose" inert={expanded}>
-            <h2 id={'title-' + chapter.slug}>{chapter.title}</h2>
-            <p key={Number(second)}><span>{content.copy}</span><span>{content.short}</span></p>
-            {step === end - 1 && <a className="cal-policy" href="/privacy">Privacy policy <Arrow /></a>}
+      <div className="pb-stage" data-stage="">
+        <div className="pb-lens" aria-hidden="true">
+          {/* Only the still for the current stage is requested, and none once the canvas has drawn. */}
+          {lensMode !== 'drawn' && (stop.kind === 'close' && moving
+            ? <img className="pb-poster pb-poster-whole" data-on="true" src="/showcase/lens/still-whole.webp" alt="" width={990} height={750} />
+            : <img key={still} className="pb-poster" data-on="true" src={`/showcase/lens/still-${moving ? still : 0}.webp`} alt="" width={1536} height={700} />)}
+          {!moving && <img className="pb-poster pb-poster-whole" src="/showcase/lens/still-whole.webp" alt="" width={990} height={750} loading="lazy" />}
+          {lensMode !== 'poster' && <LensCanvas onFirstFrame={() => setLensMode('drawn')} onLost={() => setLensMode('poster')} onCallout={onCallout} />}
+        </div>
+
+        {moving && <ol className="pb-callouts" aria-label="The lens, part by part, is the tour, act by act">
+          {acts.map((act, a) => <li key={act.slug} ref={el => { labels.current[a] = el }} data-side="under">
+            <a href={'#' + act.slug} onClick={jump(stopOf(act.slug))} tabIndex={where.reading === 0 ? 0 : -1}>
+              <i>{pad(a + 1)}</i>{act.word}
+            </a>
+          </li>)}
+        </ol>}
+
+        <section className="pb-item pb-hero" data-stop="" {...here(0)} aria-labelledby="pb-title">
+          <div className="pb-copy">
+            <p className="pb-kicker">DVR Extraction Notes <span>/</span> iOS</p>
+            <h1 id="pb-title"><Lines text={'DVR Extractions\nFrom Request\nto Report'} /></h1>
+            <p className="pb-lede">Document each camera, check the DVR clock and build your report on site.</p>
+            <div className="pb-actions">
+              <a className="pb-key" data-hot="true" href="/demo">Try the demo <Arrow /></a>
+              <a className="pb-key" href="/beta">Join the beta</a>
+            </div>
           </div>
-          <div className="cal-rocker" inert={expanded} role="group" aria-label={chapter.label + ' views'}>
-            {chapter.keys.map((text, n) =>
-              <button type="button" key={text} aria-pressed={n === Number(second)}
-                onClick={() => setSelection(s => ({ ...s, [chapter.slug]: n === 1 }))}>{text}</button>
-            )}
-          </div>
-          {!motion && <Phone chapter={chapter} second={second} live={expanded ? expandedSlug === chapter.slug : active === step}
-            expanded={expandedSlug === chapter.slug} onExpand={setExpandedSlug} />}
-          {i === 0 && <a className="cal-explore" inert={expanded} href="#cases-locations" onClick={jump(2)}><Arrow direction="down" />Start feature tour</a>}
+          <p className="pb-plane" aria-hidden="true">Image plane</p>
+          <a className="pb-cue" href={'#' + stops[1].id} onClick={jump(1)}>
+            <i aria-hidden="true" />Scroll to assemble <span>{pad(chapters.length)} chapters</span>
+          </a>
+
         </section>
-      })}
 
-      {motion && <Phone chapter={current} second={active > 0 && !!selection[current.slug]}
-        live={active !== 0 && active !== end} expanded={expanded} onExpand={setExpandedSlug}
-        slot={Math.max(0, active - 1)} />}
+        {acts.map((act: Act, a) => {
+          const opener = stopOf(act.slug)
+          return <div className="pb-act-group" key={act.slug}>
+            <section className="pb-item pb-act" data-stop="" {...here(opener)} aria-labelledby={'title-' + act.slug}>
+              {!moving && a === 0 && <span id="features" />}
+              <div className="pb-copy">
+                <p className="pb-kicker">Act {pad(a + 1)} <span>/</span> {pad(timeline.acts)}</p>
+                <h2 id={'title-' + act.slug}><Lines text={act.word} /></h2>
+                <p className="pb-lede">{act.summary}</p>
+                <ol className="pb-contents">
+                  {act.chapters.map((item, c) => <li key={item.slug} style={{ '--i': c } as React.CSSProperties}>
+                    <a href={'#' + item.slug} onClick={jump(stopOf(item.slug))}><i>{a + 1}.{c + 1}</i>{item.label}</a>
+                  </li>)}
+                </ol>
+              </div>
+            </section>
+            {act.chapters.map(item => {
+              const n = ++count
+              const at = stopOf(item.slug)
+              return <article className="pb-item pb-chapter" data-stop="" key={item.slug} {...here(at)}
+                data-first={item === act.chapters[0] ? '' : undefined} aria-labelledby={'title-' + item.slug}>
+                <div className="pb-copy">
+                  <p className="pb-kicker">
+                    <b>{pad(n)}</b>{act.label} <span>/</span> {item.label}
+                    {item.placeholder && <em>Draft copy</em>}
+                  </p>
+                  <h2 id={'title-' + item.slug}><Lines text={item.title} /></h2>
+                  <i className="pb-rule" aria-hidden="true" />
+                  <p className="pb-body"><span>{item.copy}</span><span>{item.short}</span></p>
+                  {!moving && <img className="pb-still" src={screenPath(item)} alt={item.alt} width={603} height={1311} loading="lazy" />}
+                </div>
+              </article>
+            })}
+          </div>
+        })}
 
-      <Narration slug={expandedSlug ?? stops[active]} expanded={expanded} />
+        <section className="pb-item pb-close" data-stop="" {...here(end)} aria-labelledby="pb-close-title">
+          <div className="pb-copy">
+            <p className="pb-kicker">Assembled <span>/</span> {pad(chapters.length)} of {pad(chapters.length)}</p>
+            <h2 id="pb-close-title"><Lines text={'Your next\nextraction.'} /></h2>
+            <p className="pb-lede">Try a case in the live demo or join the beta to use DVREN on your iPhone.</p>
+            <div className="pb-actions">
+              <a className="pb-key" data-hot="true" href="/beta">Join the beta</a>
+              <a className="pb-key" href="/demo">Try the demo <Arrow /></a>
+            </div>
+          </div>
+        </section>
 
-      {motion && tour && <nav className="cal-ruler" inert={expanded} aria-label="Tour progress">
-        <div className="cal-ticks">
-          {chapters.map((chapter, i) => <a key={chapter.slug} href={'#' + chapter.slug} onClick={jump(i + 2)}
-            aria-label={'Go to ' + chapter.label} aria-current={active === i + 2 ? 'step' : undefined}
-            data-past={active > i + 2}><span>{chapter.label}</span></a>)}
-        </div>
-        <span aria-live="polite">{number(active - 1)} / {number(chapters.length)}<span className="cal-reader"> {current.label}</span></span>
-        <div className="cal-skip">
-          <a href={'#' + stops[active - 1]} onClick={jump(active - 1)} aria-label="Previous chapter"><Arrow direction="left" /></a>
-          <a href={'#' + stops[active + 1]} onClick={jump(active + 1)} aria-label="Next chapter"><Arrow direction="right" /></a>
-        </div>
-      </nav>}
+        {moving && <div className="pb-counter" aria-hidden="true"
+          style={{ '--ones': reel, '--tens': Math.floor(reel / 10) } as React.CSSProperties}>
+          <span className="pb-reel pb-tens"><span>{Array.from({ length: 10 }, (_, d) => <i key={d}>{d}</i>)}</span></span>
+          <span className="pb-reel pb-ones"><span>{Array.from({ length: chapters.length + 2 }, (_, d) => <i key={d}>{d % 10}</i>)}</span></span>
+        </div>}
 
-      <section className="cal-close" {...anchor(end)} inert={expanded || (motion && active !== end)}>
-        <div className="cal-lead">
-          <div className="cal-kicker">DVR Extraction Notes <span>/</span> iOS</div>
-          <h2>Your next<br />extraction.</h2>
-          <p>Try a case in the live demo or join the beta to use DVREN on your iPhone.</p>
-          <Actions beta />
-        </div>
-        <a href="/demo" className="cal-power" aria-label="Launch live demo">
-          <span className="cal-mark" aria-hidden="true"><i /><i /><i /></span>Live demo <Arrow />
-        </a>
-        <footer><span>FVA Development</span><a href="/privacy">Privacy</a><a href="/roadmap">Roadmap</a>
-          <a href="#start" onClick={jump(0)}>Back to top <Arrow direction="up" /></a></footer>
-      </section>
+        <Phone chapter={chapter} walking={stop.kind === 'hero'} upcoming={upcoming && chapters[upcoming.chapter]} clips={clips}
+          walkthrough={walkthrough} poster={poster} playing={moving} />
+
+        {moving && <Rail acts={acts} chapters={chapters} timeline={timeline} active={active}
+          hidden={where.reading < 1 || stop.kind === 'hero' || stop.kind === 'close'} playing={playing} dwell={DWELL}
+          onPlay={() => setPlaying(value => !value)}
+          onGo={stopIndex => go.current(stopIndex)} onScrub={(at, done) => scrub.current(at, done)}
+          onIndex={() => setIndex(true)} />}
+      </div>
     </div>
 
-    {motion && <div aria-hidden="true" className="cal-markers">{stops.map(stop => <div id={stop} key={stop} data-mark="">{stop === chapters[0].slug && <span id="features" className="cal-alias" />}</div>)}</div>}
+    <footer className="pb-footer">
+      <div className="pb-footer-row">
+        <p>FVA Development</p>
+        <nav aria-label="Footer">
+          <a href="/features">Features</a><a href="/roadmap">Roadmap</a><a href="/privacy">Privacy</a>
+          <a href="/demo">Live demo</a><a href="/beta">Join the beta</a>
+          <a href="#start" onClick={jump(0)}>Back to top</a>
+        </nav>
+      </div>
+      <p className="pb-wordmark" aria-hidden="true">DVREN</p>
+    </footer>
+
+    <IndexSheet acts={acts} timeline={timeline as Timeline} active={active} open={index}
+      onClose={() => setIndex(false)} onGo={stopIndex => go.current(stopIndex, mode === 'static')} />
   </main>
 }
