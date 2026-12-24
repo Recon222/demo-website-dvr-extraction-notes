@@ -179,8 +179,6 @@ export default function Varifocal({ features }: { features?: number }) {
           <a href="/beta" className="vf-header-beta" aria-label="Join the beta"><span>Join<span> the beta</span></span><Arrow /></a>
           <Narration slug={current.kind === 'feature' ? current.feature.slug : current.id} />
         </header>
-        {motion && <Phone pinned current={on(current)!} next={upcoming} beat={active}
-          zoomed={zoomed} onZoom={setZoomed} />}
 
         <div className="vf-lens-slot" data-lens-slot="hero" aria-hidden="true">
           <img className="vf-lens-poster" src="/showcase/lens/poster-hero.webp" alt="" width={1200} height={1200} decoding="async" />
@@ -195,7 +193,7 @@ export default function Varifocal({ features }: { features?: number }) {
           <div className="vf-copy vf-cover">
             <p className="vf-kicker"><span className="vf-line" style={{ '--n': 0 } as React.CSSProperties}>DVR Extraction Notes <span>/</span> iOS</span></p>
             <h1 id="vf-title">
-              <span className="vf-line vf-lead" style={{ '--n': 1 } as React.CSSProperties}>DVR extractions,</span>
+              <span className="vf-line vf-lead" style={{ '--n': 1 } as React.CSSProperties}>CCTV recovery,</span>
               <Lines text={'from request\nto report.'} from={2} />
             </h1>
             <i className="vf-rule" />
@@ -223,9 +221,9 @@ export default function Varifocal({ features }: { features?: number }) {
                   <span className="vf-line vf-aside" style={{ '--n': 0 } as React.CSSProperties}>
                     {stop.continued ? stop.features.length + ' more' : stop.group.features.length + ' features'} <span>/</span> Zoom <b>{mm}</b> mm</span></p>
                 <i className="vf-rule" />
-                <h2 id={'title-' + stop.id}><Lines text={stop.continued ? 'Half way.\nKeep going.' : stop.group.title} from={1} /></h2>
+                <h2 id={'title-' + stop.id}><Lines text={stop.continued ? stop.group.label + ',\npart two.' : stop.group.title} from={1} /></h2>
                 <p className="vf-body" data-lines="">{stop.continued
-                  ? stop.group.label + ': ' + (stop.group.features.length - stop.features.length) + ' down, ' + stop.features.length + ' to go.'
+                  ? 'Next: ' + stop.features.map(feature => feature.label.toLowerCase()).join(', ').replace(/, ([^,]*)$/, ' and $1') + '.'
                   : stop.group.blurb}</p>
                 <ol className="vf-contents" data-long={stop.features.length > 5}>
                   {stop.features.map((feature, n) => {
@@ -265,7 +263,10 @@ export default function Varifocal({ features }: { features?: number }) {
         <section className="vf-stop vf-close" data-stop="" {...anchor(end)} {...shown(end)} aria-labelledby="vf-close-title">
           <div className="vf-copy vf-cover">
             <p className="vf-kicker"><span className="vf-line" style={{ '--n': 0 } as React.CSSProperties}>DVR Extraction Notes <span>/</span> iOS</span></p>
-            <h2 id="vf-close-title"><Lines text={'Your next\nextraction.'} from={1} /></h2>
+            <h2 id="vf-close-title">
+              <span className="vf-line vf-lead" style={{ '--n': 1 } as React.CSSProperties}>Ready for</span>
+              <Lines text={'your next\nextraction.'} from={2} />
+            </h2>
             <i className="vf-rule" />
             <div className="vf-lede">
               <p className="vf-body"><span className="vf-line" style={{ '--n': 3 } as React.CSSProperties}>Try a case in the live demo or join the beta to use DVREN on your iPhone.</span></p>
@@ -274,6 +275,9 @@ export default function Varifocal({ features }: { features?: number }) {
           </div>
         </section>
 
+        {/* After the copy in the document, so the tab order is copy, then the phone, then the ring. */}
+        {motion && <Phone pinned current={on(current)!} next={upcoming} beat={active}
+          zoomed={zoomed} onZoom={setZoomed} />}
         {motion && <FocusScale stops={stops} active={active} go={go} />}
         {motion && <p className="vf-caption" aria-hidden="true">
           {current.kind === 'hero' || current.kind === 'close' ? 'Full walkthrough'

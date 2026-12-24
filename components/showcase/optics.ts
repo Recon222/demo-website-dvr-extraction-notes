@@ -135,9 +135,10 @@ export function optics(stops: Stop[], scheme: Plan, position: number): Optics {
 
   if (from.kind === 'hero') {
     // The push eases in from far away and keeps its pace through the glass.
-    const travel = ramp(f, 0.2, 0.74)
+    const travel = ramp(f, 0.2, 0.72)
     const camera = lerp(LENS.far, LENS.dark, Math.pow(travel, 0.8))
-    const resolved = ramp(f, 0.74, 0.86)
+    // The phone starts to come up while the last of the barrel is still fading, so no frame is empty.
+    const resolved = ramp(f, 0.66, 0.84)
     return {
       // The copy has gone before the dome starts across the frame.
       axis: ramp(f, 0.08, 0.34),

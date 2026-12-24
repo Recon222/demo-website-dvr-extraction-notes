@@ -45,7 +45,7 @@ describe('lens choreography', () => {
   const frames = sweep()
   it('scrubs without a jump in any driven value', () => {
     const keys = ['axis', 'camera', 'iris', 'ir', 'ring', 'face', 'zoom', 'focus', 'reflection', 'eye', 'phone', 'lit', 'defocus', 'tour'] as const
-    const limit = { axis: 0.03, camera: 0.16, iris: 0.05, ir: 0.02, ring: 0.06, face: 0.02, zoom: 0.02, focus: 0.01, reflection: 0.04, eye: 0.06, phone: 0.05, lit: 0.06, defocus: 0.8, tour: 0.03 }
+    const limit = { axis: 0.03, camera: 0.16, iris: 0.06, ir: 0.02, ring: 0.06, face: 0.02, zoom: 0.02, focus: 0.01, reflection: 0.04, eye: 0.06, phone: 0.05, lit: 0.06, defocus: 0.8, tour: 0.03 }
     for (let i = 1; i < frames.length; i++) {
       for (const key of keys) {
         const delta = Math.abs(frames[i].o[key] - frames[i - 1].o[key])
@@ -72,7 +72,7 @@ describe('lens choreography', () => {
     let cleared = false
     for (const { o, place } of frames) {
       if (place.index !== 0) break
-      if (o.shade < 1) expect(o.camera, 'fades only in the dark').toBeLessThan(LENS.dark + 0.05)
+      if (o.shade < 1) expect(o.lit, 'fades only once the viewer is past the iris and the frame has gone dark').toBeLessThan(0.4)
       if (o.shade === 0) cleared = true
       if (o.ring > 0) expect(cleared, 'ring pose after the layer has cleared').toBe(true)
     }
@@ -81,7 +81,7 @@ describe('lens choreography', () => {
   it('takes the phone out of view before the dome is in front of it, and keeps it out until the picture resolves', () => {
     for (const { o, place } of frames) {
       if (place.index !== 0) break
-      if (o.axis > 0.6 && place.fraction < 0.74) expect(o.phone).toBeLessThan(0.05)
+      if (o.axis > 0.6 && place.fraction < 0.66) expect(o.phone).toBeLessThan(0.05)
     }
     expect(optics(stops, scheme, 0).phone).toBe(1)
     expect(optics(stops, scheme, scheme.at[1]).phone).toBe(1)

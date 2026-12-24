@@ -95,22 +95,26 @@ const fragmentShader = /* glsl */ `
     window *= 1.0 - 0.18 * smoothstep(0.035, 0.0, abs(q.x));
 
     float fresnel = pow(1.0 - ndv, 5.0);
-    float rim = pow(1.0 - ndv, 5.0);
+    // a crisp line where the wall is seen edge-on, and a broad faint veil leading up to it
+    float rim = pow(1.0 - ndv, 7.0) * 1.6 + pow(1.0 - ndv, 2.6) * 0.16;
 
     // wear: sparse dust specks and long hairline scratches, in the bubble's own frame
-    float dust = smoothstep(0.86, 0.97, noise(vLocal * 210.0)) * 0.8 + smoothstep(0.80, 0.95, noise(vLocal * 70.0)) * 0.35;
+    float dust = smoothstep(0.90, 0.98, noise(vLocal * 210.0)) * 0.8 + smoothstep(0.86, 0.96, noise(vLocal * 70.0)) * 0.25;
     vec3 s = vec3(vLocal.x * 9.0 + vLocal.y * 5.0, vLocal.y * 260.0 - vLocal.x * 120.0, vLocal.z * 9.0);
-    float scratch = smoothstep(0.93, 0.99, noise(s));
+    float scratch = smoothstep(0.945, 0.985, noise(s)) * (0.4 + 0.6 * noise(vLocal * 3.0));
     float haze = noise(vLocal * 6.0);
-    float wear = uWear * (dust * 0.5 + scratch * 0.6);
+    // Wear is only resolved up close: once a speck is smaller than a pixel it is gone,
+    // so the bubble is clean at landing distance and dusty when it fills the frame.
+    float close = smoothstep(0.55, 0.12, length(fwidth(vLocal * 210.0)));
+    float wear = uWear * close * (dust * 0.7 + scratch * 0.8);
 
     float light = window * uHighlight * (0.6 + 1.2 * fresnel) * (1.0 - uWear * 0.18 * haze - wear * 0.5);
     light += rim * uRim;
     // dust and scratches catch the light wherever there is some
-    light += wear * (0.035 + 0.55 * window * uHighlight + 0.5 * rim * uRim);
+    light += wear * (0.07 + 0.7 * window * uHighlight + 0.5 * rim * uRim);
 
     vec3 colour = vec3(0.96, 0.98, 1.0) * light;
-    float alpha = uOpacity + 0.05 * window * uHighlight + 0.2 * rim * uRim + wear * 0.03;
+    float alpha = uOpacity + 0.05 * window * uHighlight + 0.25 * rim * uRim + wear * 0.05;
     gl_FragColor = vec4(colour, clamp(alpha, 0.0, 1.0));
     #include <tonemapping_fragment>
     #include <colorspace_fragment>

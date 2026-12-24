@@ -79,14 +79,14 @@ const apex = new THREE.Vector3()
  * Point the lens along a direction with the housing as it hangs from a ceiling: the
  * bubble's apex falls toward the bottom of the frame. Only the roll about the lens axis is chosen.
  */
-function hang(direction: THREE.Vector3, into: THREE.Quaternion) {
+function hang(direction: THREE.Vector3, into: THREE.Quaternion, turn = 0) {
   face(direction, into)
   apex.copy(DOME.apex).applyQuaternion(into)
   // Angle, about the lens axis, between where the apex points on screen and straight down.
   down.set(0, -1, 0).addScaledVector(direction, direction.y).normalize()
   apex.addScaledVector(direction, -apex.dot(direction)).normalize()
   const angle = Math.atan2(direction.dot(normal.crossVectors(apex, down)), apex.dot(down))
-  return into.premultiply(roll.setFromAxisAngle(direction, angle))
+  return into.premultiply(roll.setFromAxisAngle(direction, angle + turn))
 }
 
 /** Orient +Z (the front of the lens) along a direction, keeping the thumbscrews up. */
@@ -194,8 +194,9 @@ function Rig({ frame, stops, onReady }: Pick<Props, 'frame' | 'stops' | 'onReady
       a.position.addScaledVector(normal.applyQuaternion(a.quaternion), -radius)
       a.scale = radius
       // Stepped back out, facing the dome.
-      aim.set(-0.04, -0.07, 1).normalize()
-      hang(aim, b.quaternion)
+      // The housing is below the frame and the bubble rises from the bottom edge, the lens looking out of it.
+      aim.set(-0.03, 0.3, 1).normalize()
+      hang(aim, b.quaternion, Math.PI)
       // The close is a macro: the slot is the bubble, so the lens and the picture it holds are large.
       b.scale = shot.face.width / 2 / DOME_SPEC.bubbleRadius * unit
       world(shot.face.x + shot.face.width / 2, shot.face.y + shot.face.height / 2, b.position)
@@ -247,7 +248,7 @@ function Rig({ frame, stops, onReady }: Pick<Props, 'frame' | 'stops' | 'onReady
   })
 
   return <group ref={lens}>
-    <DomeModel state={state} />
+    <DomeModel state={state} pigtail={false} />
     {/* The engraved index: a sleeve over the front of the focus ring that turns with it. */}
     <group ref={drum} position={[0, 0, SCALE.z]}>
       <mesh rotation={[Math.PI / 2, 0, 0]} renderOrder={5}>

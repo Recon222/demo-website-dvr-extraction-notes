@@ -64,7 +64,7 @@
    it, so the type has the scale of the object it sits beside. */
 .vf-cover :is(h1, h2) { font-size: var(--display); line-height: .88; letter-spacing: -.068em; margin-block: .16em .2em; text-wrap: nowrap }
 .vf-cover .vf-lead { font-size: .25em; line-height: 1.2; font-weight: 400; letter-spacing: -.03em; color: var(--muted); margin-bottom: .5em }
-.vf-cover .vf-rule { margin-top: 0; background: linear-gradient(90deg, var(--accent) 0 3.2em, var(--line) 3.2em) }
+.vf-cover .vf-rule { margin-top: 0; max-width: min(100%, 30vw); background: linear-gradient(90deg, var(--accent) 0 3.2em, var(--line) 3.2em) }
 .vf-cover .vf-lede { margin-top: clamp(18px, 3.4svh, 36px); max-width: calc(var(--body) * 24) }
 .vf-cover .vf-body { font-size: calc(var(--body) * 1.16); letter-spacing: -.024em; color: var(--chalk); max-width: 19em }
 .vf-cover .vf-actions { margin-top: clamp(18px, 3.2svh, 34px) }
@@ -107,9 +107,9 @@
   pointer-events: none;
 }
 .vf-header > * { pointer-events: auto }
-/* The masthead inverts against whatever passes under it, so it reads over the white housing too. */
-.vf-header > :is(a, .vf-menu) { mix-blend-mode: difference }
-.vf-menu[open] { mix-blend-mode: normal }
+/* While a move owns the frame the masthead keeps only the name: the links would sit on the white housing as it passes. */
+.vf-header > :is(a:not(.vf-logo), .vf-menu) { transition: opacity .25s }
+.vf[data-motion=true][data-lens=live] .vf-stage:not(:has(.vf-stop[data-state=on])) .vf-header > :is(a:not(.vf-logo), .vf-menu) { opacity: 0; pointer-events: none }
 .vf-header > a, .vf-menu summary { min-height: 44px; display: flex; align-items: center; gap: .6em; transition: color .18s; white-space: nowrap }
 /* The masthead: the name at the left, everything else small, mono and to the right. */
 .vf-header > :is(a:not(.vf-logo), .vf-menu) { font: 400 var(--mono)/1 M, monospace; letter-spacing: .11em; text-transform: uppercase }
@@ -263,9 +263,9 @@
 /* Lens. The slots are measured by the canvas: they say where the lens rests
    in each pose, so the composition is laid out here and not in the renderer. */
 .vf-lens-slot { position: absolute; z-index: 2; pointer-events: none }
-.vf-lens-slot[data-lens-slot=hero] { width: 44svh; aspect-ratio: 1; left: calc(56.5% - 22svh); top: 52svh }
-.vf-lens-slot[data-lens-slot=ring] { left: var(--pad); bottom: -8svh; height: 38svh; width: 19svh }
-.vf-lens-slot[data-lens-slot=face] { width: 46svh; aspect-ratio: 1; left: calc(48.5% - 23svh); top: 49svh }
+.vf-lens-slot[data-lens-slot=hero] { width: 52svh; aspect-ratio: 1; left: calc(52.5% - 26svh); top: 47svh }
+.vf-lens-slot[data-lens-slot=ring] { left: var(--pad); bottom: -13svh; height: 46svh; width: 23svh }
+.vf-lens-slot[data-lens-slot=face] { width: 70svh; aspect-ratio: 1; left: calc(47% - 35svh); top: 58svh }
 .vf-lens-poster { position: absolute; left: -75%; top: -75%; width: 250%; height: 250%; max-width: none; object-fit: contain; transition: opacity .5s; opacity: 0 }
 .vf-stage:has(.vf-hero[data-state=on]) .vf-lens-slot[data-lens-slot=hero] .vf-lens-poster,
 .vf-stage:has(.vf-close[data-state=on]) .vf-lens-slot[data-lens-slot=face] .vf-lens-poster { opacity: 1 }
@@ -275,8 +275,8 @@
   /* Beside the focus ring the rest of the camera falls off into the dark, like the edge of a
      macro frame: the index stays lit and the bubble and LED board fade before they reach the copy. */
   --open: calc((1 - var(--macro)) * 400vmax);
-  -webkit-mask-image: radial-gradient(ellipse calc(56svh + var(--open)) calc(41svh + var(--open)) at 0 100%, #000 58%, #0000 100%);
-  mask-image: radial-gradient(ellipse calc(56svh + var(--open)) calc(41svh + var(--open)) at 0 100%, #000 58%, #0000 100%);
+  -webkit-mask-image: radial-gradient(ellipse calc(88svh + var(--open)) calc(44svh + var(--open)) at 0 100%, #000 52%, #0000 100%);
+  mask-image: radial-gradient(ellipse calc(88svh + var(--open)) calc(44svh + var(--open)) at 0 100%, #000 52%, #0000 100%);
 }
 
 /* Phone */
@@ -379,7 +379,7 @@
 /* Focus ring index. The list sits on the 3D sleeve row for row. With the
    canvas live it is the hit area and the focus order; without it, it is the index. */
 .vf .vf-scale {
-  --row: calc(38svh * .14 * .7); --barrel: calc(38svh * 1.006);
+  --row: calc(46svh * .14 * .7); --barrel: calc(46svh * 1.006);
   position: absolute; z-index: 4; left: var(--pad); bottom: 0; height: 26svh; width: var(--col);
   font: 400 var(--mono)/1 M, monospace; letter-spacing: .1em; text-transform: uppercase;
   opacity: var(--ring);
@@ -387,14 +387,14 @@
 /* The controls arrive and leave with the ring they belong to. */
 .vf:not([data-kind=feature], [data-kind=group]) .vf-scale { pointer-events: none; visibility: hidden }
 .vf-drum {
-  position: absolute; left: 0; top: 0; bottom: 0; width: 19svh; overflow: hidden;
+  position: absolute; left: 0; top: 0; bottom: 0; width: 23svh; overflow: hidden;
   -webkit-mask-image: linear-gradient(#0000, #000 30%, #000 75%, #0000);
   mask-image: linear-gradient(#0000, #000 30%, #000 75%, #0000);
 }
 /* Rows follow the barrel: equal steps of angle, so they close up toward the horizon as the engraving does. */
 .vf-drum li {
   --turn: calc((var(--i) - var(--s)) * .14rad);
-  position: absolute; left: 0; right: 0; top: 15svh; height: var(--row); margin-top: calc(var(--row) / -2);
+  position: absolute; left: 0; right: 0; top: 16svh; height: var(--row); margin-top: calc(var(--row) / -2);
   transform: translateY(calc(var(--barrel) * (sin(.8rad) - sin(.8rad - var(--turn)))));
 }
 .vf-drum li[data-near=false] { visibility: hidden }
@@ -406,9 +406,9 @@
 .vf[data-lens=live] .vf-row { color: #0000 }
 .vf[data-lens=live] .vf-row * { color: #0000 }
 .vf[data-lens=live] .vf-row:is(:hover, :focus-visible) { background: #ff812f1f; border-radius: 3px }
-.vf-index { position: absolute; left: -10px; top: 15svh; width: calc(19svh + 22px); height: 1px; background: linear-gradient(90deg, var(--accent) 0 10px, #0000 10px calc(100% - 12px), var(--accent) calc(100% - 12px)); pointer-events: none }
+.vf-index { position: absolute; left: -10px; top: 16svh; width: calc(23svh + 22px); height: 1px; background: linear-gradient(90deg, var(--accent) 0 10px, #0000 10px calc(100% - 12px), var(--accent) calc(100% - 12px)); pointer-events: none }
 .vf[data-lens=live] .vf-index { opacity: .9 }
-.vf-readout { position: absolute; left: calc(19svh + 9svh); bottom: clamp(16px, 3.6svh, 40px); display: flex; align-items: center; gap: var(--s5); height: 44px; color: var(--dim); white-space: nowrap }
+.vf-readout { position: absolute; left: calc(23svh + 22svh); bottom: clamp(16px, 3.6svh, 40px); display: flex; align-items: center; gap: var(--s5); height: 44px; color: var(--dim); white-space: nowrap }
 .vf-readout b { font-weight: 400; color: var(--chalk) }
 .vf-step { display: flex; gap: 3px; padding: 3px; border-radius: 10px; background: linear-gradient(#09090a, #151618); box-shadow: inset 1px 3px 6px #000e, 0 1px 1px #fff1 }
 .vf-step a { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 7px; color: #ceced0; background: linear-gradient(170deg, #232426, #161719 85%); box-shadow: inset 0 1px 0 #ffffff18, 0 2px 0 #050506, 0 3px 5px #0009; transition: color .16s, transform .12s, box-shadow .12s }
@@ -439,7 +439,7 @@
 }
 
 /* Static page: reduced motion, very short windows and the first paint before scripts run. */
-.vf[data-motion=false] .vf-lens-slot[data-lens-slot=hero] { top: 54svh; left: calc(56.5% - 21svh); width: 42svh }
+.vf[data-motion=false] .vf-lens-slot[data-lens-slot=hero] { top: 47svh; left: calc(52.5% - 26svh); width: 52svh }
 .vf[data-motion=false] .vf-lens-poster { opacity: 1 }
 .vf[data-motion=false] .vf-stop { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--s8); min-height: 88svh; padding: clamp(88px, 12svh, 128px) calc(var(--pad) + 3.2vw) clamp(48px, 8svh, 96px) var(--pad); border-bottom: 1px solid #ffffff10 }
 .vf[data-motion=false] .vf-hero { min-height: 100svh }
@@ -460,7 +460,8 @@
     --mono: clamp(11px, 2.9vw, 13px);
     --ph: 46svh;
   }
-  .vf-header { gap: 14px; top: 8px }
+  .vf-header { gap: clamp(8px, 3vw, 14px); top: 8px }
+  .vf .vf-logo { font-size: clamp(19px, 5.6vw, 24px) }
   .vf-header > a:not(.vf-logo, .vf-header-beta) { display: none }
   .vf .vf-directory { right: auto; left: -20px }
   .vf-header .vf-header-beta { order: 3; white-space: nowrap; color: var(--accent) }
@@ -481,7 +482,9 @@
   .vf-device { transform: rotateY(-3deg) }
   .vf-lens-slot[data-lens-slot=hero] { width: 25svh; left: 1svh; top: 70svh }
   .vf-lens-slot[data-lens-slot=ring] { height: 40svh; width: 20svh; bottom: -11svh }
-  .vf-lens-slot[data-lens-slot=face] { width: 25svh; left: -5svh; top: 66svh }
+  .vf-lens-slot[data-lens-slot=face] { width: min(86vw, 46svh); left: calc(50% - min(43vw, 23svh)); top: 62svh }
+  /* On a narrow screen the close has room for one object: the camera, with the phone's picture in its lens. */
+  .vf[data-motion=true][data-lens=live] .vf-phone { opacity: calc(var(--phone) * (1 - var(--face))) }
   .vf .vf-explore, .vf .vf-caption, .vf-feature .vf-policy { display: none }
   .vf .vf-skip span { display: none }
   .vf .vf-canvas { -webkit-mask-image: radial-gradient(ellipse calc(44svh + var(--open)) calc(31svh + var(--open)) at 0 100%, #000 60%, #0000 100%); mask-image: radial-gradient(ellipse calc(44svh + var(--open)) calc(31svh + var(--open)) at 0 100%, #000 60%, #0000 100%) }
@@ -493,7 +496,10 @@
   .vf-index { width: calc(20svh + 22px) }
   .vf-readout { left: auto; right: 0; bottom: max(10px, env(safe-area-inset-bottom)); gap: var(--s3) }
   .vf .vf-numeral { display: none }
-  .vf .vf-contents, .vf .vf-contents[data-long=true] { display: none }
+  .vf .vf-contents, .vf .vf-contents[data-long=true] { display: flex; flex-wrap: wrap; gap: 0 16px; margin-top: 10px; border: 0; max-width: none }
+  .vf-contents li { border: 0 }
+  .vf-contents a { width: auto; min-height: 32px; gap: .6em; font-size: 14px; color: var(--muted) }
+  .vf-contents a svg { display: none }
   .vf-readout > span { display: none }
   .vf-kicker .vf-aside { display: none }
   .vf-footer nav a:last-child { margin-left: 0 }

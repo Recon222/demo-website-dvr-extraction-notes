@@ -105,9 +105,9 @@ export function createDomeMaterials(): DomeMaterials {
   const epoxy = clearShell(0.2, 0.3, 1.49, 0.4)
   epoxy.color.set(0x24272c)
   // Clear, not smoked: these IR domes are clear polycarbonate over a black liner.
-  const bubble = createBubbleMaterial({ highlight: 0.4, rim: 0.3, key: [-0.52, 0.66, 0.54], size: [0.36, 0.25], opacity: 0.03, wear: 0.55, feather: 0.05 })
+  const bubble = createBubbleMaterial({ highlight: 0.4, rim: 0.62, key: [-0.52, 0.66, 0.54], size: [0.36, 0.25], opacity: 0.03, wear: 0.55, feather: 0.05 })
   // The inner surface repeats the highlight fainter, smaller and nearer the centre.
-  const bubbleInner = createBubbleMaterial({ highlight: 0.13, rim: 0.1, key: [-0.44, 0.56, 0.7], size: [0.28, 0.19], opacity: 0.02, wear: 0.2, feather: 0.06 })
+  const bubbleInner = createBubbleMaterial({ highlight: 0.13, rim: 0.22, key: [-0.44, 0.56, 0.7], size: [0.28, 0.19], opacity: 0.02, wear: 0.2, feather: 0.06 })
   // Die-cast housing in a fine-matte warm off-white powder coat. Albedo is held near
   // 0.75 and its share of the studio environment is cut so the white keeps its form
   // under softboxes that were tuned for black anodising.

@@ -19,10 +19,12 @@ module's focus ring for the tour, back out in front of it at the close.
 
 ## How the camera shares the landing with the phone
 
-The landing is set as an editorial cover: a small lead-in line, then "from request / to report."
+The landing is set as an editorial cover: a small lead-in line ("CCTV recovery,"), then "from
+request / to report."
 very large across the page above a hairline rule, with the lede and the two keys small beneath it
 and a mono line of page facts at the foot. The dome hangs in the foreground as it would from a
-ceiling, three-quarter on, whole silhouette in frame, between the copy and the phone. The phone
+ceiling, three-quarter on, whole silhouette in frame, between the copy and the phone. (The PoE
+pigtail is modelled but not shown on the page: it ran into the keys.) The phone
 plays the full walkthrough on the right, and its screen is reflected in the dome's bubble: a
 feathered patch of the bubble's own surface, placed where a convex mirror would show the phone.
 
@@ -82,14 +84,16 @@ One optical verb per job.
 Scroll budget: 1.1 viewports for the handoff, 0.4 from an opener to its first feature, 0.6 per
 step, 1.1 for the close. With the catalog's 23 features in five groups the page is 17.8 viewports
 and the first feature is 1.5 viewports from the top. A group of more than six pauses half way: a
-second opener ("Half way. Keep going.") lists the features still to come.
+second opener ("On scene, part two.") names the features still to come.
 
 ## The close
 
-The viewer steps back out to a closer view straight down the lens, LEDs up, the phone's picture
-level in the lens glass again,
-with the same cover layout as the landing ("Your next / extraction."). The two actions swap
-emphasis. A plain footer follows with a large cropped wordmark.
+The signature frame again, at rest and large. The viewer steps back out to a macro: the housing is
+below the frame, the clear bubble rises from the bottom edge, and the lens looks out of it with the
+phone's picture level in its glass inside the ring of LEDs. The copy uses the cover layout ("Ready
+for / your next / extraction."), clear of the camera, and the two actions swap emphasis. On a
+narrow screen the phone steps away for this frame and the camera holds its picture alone. A plain
+footer follows with a large cropped wordmark.
 
 ## What changed from the Calibrator
 
