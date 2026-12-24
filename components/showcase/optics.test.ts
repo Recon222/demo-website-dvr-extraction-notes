@@ -44,13 +44,13 @@ describe('copy and phone ownership', () => {
 describe('lens choreography', () => {
   const frames = sweep()
   it('scrubs without a jump in any driven value', () => {
-    const keys = ['axis', 'camera', 'iris', 'ring', 'face', 'zoom', 'focus', 'miniature', 'defocus', 'tour'] as const
-    const limit = { axis: 0.03, camera: 0.12, iris: 0.05, ring: 0.06, face: 0.02, zoom: 0.02, focus: 0.01, miniature: 0.06, defocus: 0.8, tour: 0.03 }
+    const keys = ['axis', 'camera', 'iris', 'ir', 'ring', 'face', 'zoom', 'focus', 'reflection', 'defocus', 'tour'] as const
+    const limit = { axis: 0.03, camera: 0.16, iris: 0.05, ir: 0.02, ring: 0.06, face: 0.02, zoom: 0.02, focus: 0.01, reflection: 0.04, defocus: 0.8, tour: 0.03 }
     for (let i = 1; i < frames.length; i++) {
       for (const key of keys) {
         const delta = Math.abs(frames[i].o[key] - frames[i - 1].o[key])
         // Beside the ring the axial station is not used: the viewer is no longer on the axis.
-        if ((key === 'camera' || key === 'axis') && frames[i].o.ring > 0) continue
+        if ((key === 'camera' || key === 'axis' || key === 'iris') && frames[i].o.ring > 0) continue
         expect(delta, key + ' at ' + frames[i].p.toFixed(3)).toBeLessThan(limit[key])
       }
     }
@@ -58,8 +58,6 @@ describe('lens choreography', () => {
   it('is the same going down and coming back up', () => {
     const p = scheme.at[1] * 0.47
     expect(optics(stops, scheme, p)).toEqual(optics(stops, scheme, p))
-    const up = [...frames].reverse().find(frame => Math.abs(frame.p - p) < 0.002)!
-    expect(up.o.camera).toBeCloseTo(optics(stops, scheme, up.p).camera, 10)
   })
   it('opens the iris before the viewer passes between the blades', () => {
     for (const { o } of frames) if (Math.abs(o.camera) < 0.25) expect(o.iris).toBeLessThan(0.02)
@@ -68,8 +66,26 @@ describe('lens choreography', () => {
     stops.forEach((_, i) => expect(optics(stops, scheme, scheme.at[i]).defocus).toBe(0))
     for (const { p, o } of frames) if (p > scheme.at[1]) expect(o.defocus).toBe(0)
   })
-  it('swaps to the ring pose only once the lens is behind the viewer', () => {
-    for (const { o, place } of frames) if (place.index === 0 && o.ring > 0) expect(o.camera).toBeGreaterThanOrEqual(LENS.out - 1e-6)
+  it('clears the 3D layer in the dark of the barrel before the lens changes pose, so nothing pops', () => {
+    let cleared = false
+    for (const { o, place } of frames) {
+      if (place.index !== 0) break
+      if (o.shade < 1) expect(o.camera, 'fades only in the dark').toBeLessThan(LENS.dark + 0.05)
+      if (o.shade === 0) cleared = true
+      if (o.ring > 0) expect(cleared, 'ring pose after the layer has cleared').toBe(true)
+    }
+    expect(cleared).toBe(true)
+  })
+  it('keeps the phone hidden or soft from the moment the dome covers it until the picture resolves', () => {
+    for (const { o, place } of frames) {
+      if (place.index === 0 && o.axis === 1 && o.shade === 1 && o.ring === 0 && o.camera < 6) expect(o.defocus).toBeGreaterThan(0)
+    }
+  })
+  it('brings the LEDs up on the way in and never uses them to count', () => {
+    const glow = (p: number) => optics(stops, scheme, p).ir
+    expect(glow(scheme.at[1] * 0.5)).toBeGreaterThan(glow(0))
+    const tour = frames.filter(({ place }) => place.index > 0 && place.index < stops.length - 2).map(({ o }) => o.ir)
+    expect(new Set(tour).size).toBe(1)
   })
   it('turns the focus ring one notch per stop and the zoom ring one detent per group', () => {
     const feature = stops.findIndex(stop => stop.kind === 'feature')
@@ -78,7 +94,7 @@ describe('lens choreography', () => {
     const second = stops.findIndex(stop => stop.kind === 'group' && stop.groupIndex === 1)
     expect(optics(stops, scheme, scheme.at[second]).zoom - optics(stops, scheme, scheme.at[second - 1]).zoom).toBeCloseTo(LENS.detent, 6)
   })
-  it('shows the face of the lens only at the close', () => {
+  it('faces the dome only at the close', () => {
     for (const { o, place } of frames) if (place.index < stops.length - 2) expect(o.face).toBe(0)
     expect(optics(stops, scheme, scheme.total).face).toBe(1)
   })

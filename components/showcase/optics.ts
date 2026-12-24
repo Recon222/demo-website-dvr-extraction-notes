@@ -3,9 +3,9 @@ import type { Stop } from './catalog'
 /**
  * The 3D layer is a pure function of one number: the scroll position in
  * "stops". Everything here maps that number to where the viewer stands
- * relative to the lens, so the page reads the same forwards, backwards and
- * at any speed. The lens itself never turns: it stays aimed at the phone and
- * the viewer moves around and through it.
+ * relative to the camera, so the page reads the same forwards, backwards and
+ * at any speed. The dome is never panned and never taken apart: the viewer
+ * moves around it and through its glass.
  */
 
 const clamp = (n: number, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, n))
@@ -49,7 +49,7 @@ export function locate({ at }: Plan, position: number): Place {
 
 /** The stop that owns the phone, the narration and `aria-current`. In the handoff the clip changes while the phone is out of focus. */
 export function activeStop(stops: Stop[], { index, fraction }: Place) {
-  return fraction < (index === 0 ? 0.6 : 0.5) ? index : index + 1
+  return fraction < (index === 0 ? 0.76 : 0.5) ? index : index + 1
 }
 
 /**
@@ -58,19 +58,19 @@ export function activeStop(stops: Stop[], { index, fraction }: Place) {
  * reverse at the close, so no type sits on top of the lens in motion.
  */
 export function copyStop(stops: Stop[], { index, fraction }: Place): number | null {
-  if (index === 0) return fraction < 0.1 ? 0 : fraction > 0.82 ? 1 : null
+  if (index === 0) return fraction < 0.1 ? 0 : fraction > 0.86 ? 1 : null
   if (stops[index + 1]?.kind === 'close') return fraction < 0.2 ? index : fraction > 0.72 ? index + 1 : null
   return fraction < 0.5 ? index : index + 1
 }
 
-/** Stations along the lens axis, in lens units from the iris plane. Positive is toward the subject. */
+/** Stations along the lens axis, in lens units from the iris plane. Positive is in front of the lens. */
 export const LENS = {
-  /** Behind the mount, far enough that the whole lens is in frame. */
-  back: -7.5,
-  /** Just outside the rear element. */
-  mount: -1.4,
-  /** Past the front rim: the lens is wholly behind the viewer. */
-  out: 2.3,
+  /** In front of the dome, far enough that the whole camera is in frame. */
+  far: 13,
+  /** Where the lens axis leaves the bubble. */
+  bubble: 2.9,
+  /** Inside the barrel, behind the iris, in the dark. */
+  dark: -0.95,
   /** One feature turns the focus ring this far, in radians. */
   notch: 0.14,
   /** One group turns the zoom ring this far. */
@@ -78,21 +78,25 @@ export const LENS = {
 }
 
 export type Optics = {
-  /** 0 over the lens's shoulder, 1 on its axis behind the mount. */
+  /** 0 the landing three-quarter view, 1 on the lens axis in front of the dome. */
   axis: number
   /** Viewer position along the lens axis. */
   camera: number
   /** 0 wide open, 1 stopped down. */
   iris: number
-  /** 0 out of shot, 1 the focus ring lying along the bottom edge as the tour's index. */
+  /** Glow of the infrared LEDs, 0 to 1. */
+  ir: number
+  /** 0 out of shot, 1 beside the module's focus ring, which is the tour's index. */
   ring: number
-  /** 0 beside the ring, 1 in front of the lens looking at its face. */
+  /** 0 beside the ring, 1 in front of the dome looking into it. */
   face: number
   /** Ring rotations in radians. */
   zoom: number
   focus: number
-  /** The phone seen small and inverted in the rear element, 0 to 1. */
-  miniature: number
+  /** The phone's reflection in the bubble, 0 to 1. */
+  reflection: number
+  /** Opacity of the 3D layer. It clears once the viewer is in the dark of the barrel, and the phone is what is left. */
+  shade: number
   /** Blur on the phone, in px at a 1000 px tall viewport. */
   defocus: number
   /** 0 phone in its landing place, 1 in its tour place. */
@@ -103,11 +107,12 @@ export type Optics = {
 export const scaleIndex = ({ index, fraction }: Place) => index + ramp(fraction, 0.08, 0.92)
 
 /**
- * Three moves exist. The handoff: onto the axis, in through the rear element,
- * forward through the iris and out of the front toward the phone. The tour:
- * the viewer rests beside the focus ring, which turns one notch per feature
- * while the zoom ring turns one detent per group. The close: the viewer walks
- * round to the face of the lens.
+ * Three moves exist. The handoff: onto the lens axis, through the bubble,
+ * between the LEDs, into the front element and through the iris into the
+ * dark, where the picture resolves and it is the phone. The tour: the viewer
+ * rests inside the bubble beside the module's focus ring, which turns one
+ * notch per feature while the zoom ring turns one detent per group. The
+ * close: the viewer steps back out to face the dome.
  */
 export function optics(stops: Stop[], scheme: Plan, position: number): Optics {
   const place = locate(scheme, position)
@@ -121,22 +126,29 @@ export function optics(stops: Stop[], scheme: Plan, position: number): Optics {
   const focus = -(scaleIndex(place) - 1) * LENS.notch
 
   if (from.kind === 'hero') {
-    const camera = lerp(LENS.back, LENS.out, ramp(f, 0.24, 0.8))
-    const inside = ramp(camera, LENS.mount - 3, LENS.mount + 0.3) * (1 - ramp(camera, 0.3, LENS.out - 0.1))
+    // The push eases in from far away and keeps its pace through the glass.
+    const travel = ramp(f, 0.2, 0.74)
+    const camera = lerp(LENS.far, LENS.dark, Math.pow(travel, 0.8))
+    const resolved = ramp(f, 0.74, 0.86)
     return {
       axis: ramp(f, 0, 0.3),
       camera,
       // Stopped down ahead of the viewer, open in time to pass between the blades.
-      iris: lerp(0.3, 0.9, ramp(f, 0.05, 0.4)) * (1 - ramp(camera, -1.7, -0.28)),
-      ring: ramp(f, 0.8, 1),
+      iris: 0.88 * ramp(camera, 0.3, 2.4) * ramp(f, 0.02, 0.3) + 0.25 * (1 - ramp(f, 0.02, 0.3)),
+      ir: 0.35 + 0.65 * ramp(f, 0.1, 0.45) * (1 - ramp(f, 0.74, 0.87)),
+      ring: ramp(f, 0.88, 1),
       face: 0,
       zoom, focus: 0,
-      miniature: 1 - ramp(camera, LENS.mount - 2.2, LENS.mount - 0.2),
-      defocus: inside * 16,
+      reflection: 1 - ramp(f, 0.04, 0.26),
+      shade: f < 0.87 ? 1 - resolved : 1,
+      defocus: ramp(f, 0.3, 0.5) * (1 - ramp(f, 0.76, 0.9)) * 18,
       tour: ramp(f, 0.1, 0.55),
     }
   }
-  const rest = { axis: 1, camera: LENS.out, iris: 0, ring: 1, face: 0, zoom, focus, miniature: 0, defocus: 0, tour: 1 }
-  if (to.kind === 'close') return { ...rest, face: ramp(f, 0.1, 0.86), tour: 1 - ramp(f, 0.3, 0.8) }
+  const rest = { axis: 1, camera: LENS.dark, iris: 0, ir: 0.35, ring: 1, face: 0, zoom, focus, reflection: 0, shade: 1, defocus: 0, tour: 1 }
+  if (to.kind === 'close') {
+    const face = ramp(f, 0.1, 0.86)
+    return { ...rest, face, ir: 0.35 + 0.65 * face, iris: 0.25 * face, reflection: ramp(f, 0.7, 0.95), tour: 1 - ramp(f, 0.3, 0.8) }
+  }
   return rest
 }

@@ -59,8 +59,7 @@ function Rig({ frame, stops, onReady }: Pick<Props, 'frame' | 'stops' | 'onReady
   const lens = useRef<THREE.Group>(null)
   const drum = useRef<THREE.Group>(null)
   const sleeve = useRef<THREE.MeshStandardMaterial>(null)
-  const miniature = useRef<THREE.Mesh>(null)
-  const state = useRef<LensState>({ iris: 0.3, zoom: 0, focus: 0 })
+  const state = useRef<LensState & { ir: number }>({ iris: 0.25, zoom: 0, focus: 0, ir: 0.35 })
   const invalidate = useThree(three => three.invalidate)
   const gl = useThree(three => three.gl)
 
@@ -81,28 +80,6 @@ function Rig({ frame, stops, onReady }: Pick<Props, 'frame' | 'stops' | 'onReady
     return texture
   }, [stops, gl, invalidate])
   useEffect(() => () => scale.dispose(), [scale])
-
-  const video = useMemo(() => {
-    const element = document.querySelector<HTMLVideoElement>('[data-screen="walkthrough"] video')
-    if (!element) return null
-    const texture = new THREE.VideoTexture(element)
-    texture.colorSpace = THREE.SRGBColorSpace
-    return { element, texture }
-  }, [])
-  useEffect(() => {
-    if (!video) return
-    // The small picture in the rear element moves only when the clip delivers a frame.
-    let handle = 0
-    const tick = () => {
-      if (frame.current.optics.miniature > 0.01) invalidate()
-      handle = video.element.requestVideoFrameCallback?.(tick) ?? 0
-    }
-    handle = video.element.requestVideoFrameCallback?.(tick) ?? 0
-    return () => {
-      if (handle) video.element.cancelVideoFrameCallback?.(handle)
-      video.texture.dispose()
-    }
-  }, [video, frame, invalidate])
 
   useEffect(() => {
     const shot = frame.current
@@ -128,19 +105,18 @@ function Rig({ frame, stops, onReady }: Pick<Props, 'frame' | 'stops' | 'onReady
     world(shot.phone.x + shot.phone.width / 2, shot.phone.y + shot.phone.height / 2, target)
 
     if (o.ring <= 0) {
-      // Over the shoulder: in the foreground, front pointing into the picture at the phone.
+      // Landing: in the foreground, three-quarter on, the lens inside the bubble looking past the viewer toward the phone.
       world(shot.hero.x + shot.hero.width / 2, shot.hero.y + shot.hero.height / 2, a.position)
-      aim.copy(target).sub(a.position)
-      aim.z = -aim.length() * 0.62
+      aim.copy(target).sub(a.position).setZ(0).normalize().multiplyScalar(0.72).setZ(0.7)
       face(aim.normalize(), a.quaternion)
       a.scale = shot.hero.width / 2 * unit
-      // On the axis: the eye, the lens and the phone in one line.
+      // On the axis: the eye looks straight down the lens, and the phone is behind the camera's glass.
       aim.copy(target).sub(eye).normalize()
-      b.position.copy(eye).addScaledVector(aim, -o.camera)
-      face(aim, b.quaternion)
+      b.position.copy(eye).addScaledVector(aim, o.camera)
+      face(aim.negate(), b.quaternion)
       b.scale = 1
       mix(group, o.axis)
-      group.visible = o.camera < LENS.out - 0.02
+      group.visible = o.shade > 0
     } else {
       // Beside the barrel: the focus ring crosses the bottom of the frame under a fixed index.
       const radius = shot.ring.height * unit
@@ -152,9 +128,9 @@ function Rig({ frame, stops, onReady }: Pick<Props, 'frame' | 'stops' | 'onReady
       normal.set(Math.cos(around) * SCALE.radius, Math.sin(around) * SCALE.radius, SCALE.z)
       a.position.addScaledVector(normal.applyQuaternion(a.quaternion), -radius)
       a.scale = radius
-      // Face to face, for the first time.
+      // Stepped back out, facing the dome.
       world(shot.face.x + shot.face.width / 2, shot.face.y + shot.face.height / 2, b.position)
-      face(aim.set(-0.3, 0.1, 1).normalize(), b.quaternion)
+      face(aim.set(-0.2, 0.12, 1).normalize(), b.quaternion)
       b.scale = shot.face.width / 2 * unit
       mix(group, o.face)
       group.visible = true
@@ -163,15 +139,11 @@ function Rig({ frame, stops, onReady }: Pick<Props, 'frame' | 'stops' | 'onReady
     state.current.iris = o.iris
     state.current.zoom = o.zoom
     state.current.focus = o.focus
+    state.current.ir = o.ir
     if (drum.current && sleeve.current) {
       drum.current.rotation.z = SCALE.index + shot.scale * LENS.notch * SCALE.turn
       sleeve.current.opacity = Math.min(1, o.ring * 2) * (1 - Math.min(1, o.face * 3))
       drum.current.visible = sleeve.current.opacity > 0.01
-    }
-    if (miniature.current) {
-      const material = miniature.current.material as THREE.MeshBasicMaterial
-      material.opacity = o.miniature * o.axis
-      miniature.current.visible = material.opacity > 0.01
     }
   })
 
@@ -184,11 +156,6 @@ function Rig({ frame, stops, onReady }: Pick<Props, 'frame' | 'stops' | 'onReady
         <meshStandardMaterial ref={sleeve} map={scale} emissiveMap={scale} emissive="#ffffff" emissiveIntensity={0.55} transparent roughness={0.42} metalness={0.7} />
       </mesh>
     </group>
-    {/* What an installer sees holding a lens up to something: the subject, small and upside down. */}
-    {video && <mesh ref={miniature} position={[0, 0, SCALE.rear]} rotation={[0, Math.PI, Math.PI]} renderOrder={-1}>
-      <planeGeometry args={[SCALE.aperture * 0.62, SCALE.aperture * 0.62 * 1304 / 600]} />
-      <meshBasicMaterial map={video.texture} transparent depthWrite={false} toneMapped={false} />
-    </mesh>}
   </group>
 }
 

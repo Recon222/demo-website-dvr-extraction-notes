@@ -1,4 +1,31 @@
-# The Varifocal · pitch (round 0)
+# The Varifocal · pitch
+
+## Revision 2 (after the owner saw the first stills)
+
+The owner: "That lens just looks like another camera lens. I said it needs to be more CCTV
+focussed." A bare interchangeable varifocal reads as CCTV to an installer and as a camera lens to
+everyone else. The lane stays optical. The object changes.
+
+- **Object.** A vandal dome camera in macro, always whole: the housing base, the trim ring, the
+  clear polycarbonate bubble, and inside it the varifocal module on its gimbal, ringed by the
+  infrared LED board (LEDs, light sensor). The varifocal built for revision 1 is the module.
+- **Landing.** The dome in the foreground, three-quarter on, with the phone's walkthrough reflected
+  in the bubble. Copy top left, phone right.
+- **Handoff.** The viewer comes onto the lens axis and pushes in: through the bubble as its
+  reflections sweep outward, between the LEDs as they come up to a dim red glow, into the front
+  element, through the diamond iris and into the dark of the barrel. The picture resolves from soft
+  to sharp, and it is the phone. No pan or tilt. Nothing is taken apart.
+- **Tour.** The viewer rests inside the bubble beside the module. Its focus ring is the progress
+  control, engraved with every stop and turning one notch per feature; the zoom ring turns per
+  group. The LEDs hold a constant glow and never count anything.
+- **Close.** The viewer steps back out and faces the dome: lens in the middle, LED ring around it,
+  trim ring, base. The stills for reduced motion and no WebGL are this dome too.
+
+What follows is the round 0 pitch and is kept for the record. Its object and handoff are superseded
+by the revision above and by the checker's round 0 critique; its tour, mobile and fallback sections
+were reworked as described in `CONCEPT.md`.
+
+## Round 0 pitch
 
 Lane: `concept/glass`. Base: The Calibrator.
 
