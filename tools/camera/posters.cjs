@@ -21,6 +21,8 @@ async function main() {
   for (const [name, pose] of Object.entries(poses)) {
     await page.goto(`${base}/prototype/camera?w=${size}&h=${size}&bg=transparent&${pose}`)
     await page.waitForSelector('html[data-bench=ready]', { timeout: 60000 })
+    // A dev server draws its indicator over the page. Keep it out of the stills.
+    await page.addStyleTag({ content: 'nextjs-portal { display: none !important }' })
     await page.waitForTimeout(400)
     const png = join(scratch, name + '.png')
     await page.locator('canvas').screenshot({ path: png, omitBackground: true })
