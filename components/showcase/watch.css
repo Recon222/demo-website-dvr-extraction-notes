@@ -296,6 +296,9 @@
 .w-multi {
   position: absolute; inset: 0; z-index: 5; overflow: hidden;
   opacity: var(--hold, 1);
+  /* The ground comes up behind the last channels, so a grid that does not fill
+     the screen never leaves the previous picture showing above and below it. */
+  background: rgb(5 6 8 / clamp(0, (var(--grid) - .55) * 3, 1));
   pointer-events: none;
 }
 /* Channels switch on one after another as the camera settles on the glass. */
@@ -489,16 +492,24 @@
     --t-display: min(7.9vw, 4.3svh);
     --t-numeral: min(15vw, 7.4svh);
     --copy: calc(100% - var(--pad) * 2);
-    --handset: min(56vw, (100svh - 318px) / 2.086);
+    /* Room for the block above the handset (kicker and a two-line title) and the
+       block under it (copy, keys, matrix). The handset takes what is left, so the
+       same rules hold from a small phone to a tablet held upright. */
+    --above: calc(var(--ceil) + 4.2svh + var(--t-kicker) * 1.5 + var(--t-title) * 2.2 + 14px);
+    --below: max(190px, 21svh);
+    --handset: min(56vw, (100svh - var(--above) - var(--below)) / 2.086);
     --device-x: 50%;
-    --device-y: calc(var(--ceil) + 13.2svh + var(--handset) * 1.043 + 26px);
+    --device-y: calc(var(--above) + var(--handset) * 1.043);
     --rig: min(50vw, 26svh);
     --rig-x: calc(100% - var(--rig) * .44);
   }
   .cal-header { gap: 14px }
   .cal-header > a:not(.cal-logo) { display: none }
   .cal-header .w-open { margin-left: auto }
-  .cal.w .cal-audio { right: calc(var(--pad) + 112px); width: 96px }
+  .cal-header { font-size: 14px }
+  /* Left of the Channels key, with a clear gap. The dock's own narrow-screen rule centres it with a transform. */
+  .cal.w .cal-audio[data-expanded=false] { right: calc(var(--pad) + 100px); width: 96px; transform: none; top: calc((var(--ceil) - 42px) / 2); margin-top: 0; height: 42px }
+  .cal.w .cal-audio[data-expanded=false] #cal-audio-info { right: 0; transform: none }
   .cal .cal-logo { font-size: clamp(19px, 5.6vw, 28px); margin-right: 0 }
   .cal[data-moving=true] .w-copy {
     top: calc(var(--ceil) + 2svh); bottom: 8.6svh; width: var(--copy);
@@ -520,7 +531,8 @@
   /* The opener's title already names the group. */
   .cal[data-kind=group] .w-plate { display: none }
   .w-pool { width: calc(var(--handset) * 2.2) }
-  .w-numeral { margin: .4svh 0 .4svh }
+  /* A two-line group title needs the room the numeral took; the kicker already numbers the group. */
+  .w-numeral { display: none }
   .w-group .w-copy { width: var(--copy) }
   .cal[data-moving=true] .w-group h2 { margin-bottom: auto }
   .cal[data-moving=true] .w-group p { display: none }
@@ -570,8 +582,7 @@
 }
 @media (max-width: 760px) and (max-height: 760px) {
   .w-lede p, .w-block .w-tally { display: none }
-  .cal .w-headline { top: calc(var(--ceil) + 4.6svh); font-size: min(8.4vw, 5svh) }
-  .cal { --t-title: min(7.6vw, 4.6svh); --handset: min(56vw, (100svh - 296px) / 2.086); --device-y: calc(var(--ceil) + 16.5svh + var(--handset) * 1.043 + 24px) }
+  .cal { --t-title: min(7.6vw, 4.6svh); --below: max(150px, 21svh) }
 }
 @media (max-height: 330px) {
   .cal { --view: 430px; --handset: min(32vw, 162px); --unit: min(1vw, 7px) }
@@ -640,9 +651,8 @@ html:has(.cal), html:has(.cal) body { background: #09090b; color-scheme: dark }
   .w-grid i:nth-child(2), .w-grid i:nth-child(3) { display: none }
   .w-grid i { font-size: 0 }
   .w-block { top: calc(var(--ceil) + 2svh); width: 58vw }
-  .w-sheets, .w-tally span:nth-child(n + 2) { display: none }
-  .w-tally { margin-top: .6svh }
-  .cal .w-headline { left: var(--pad); bottom: auto; top: calc(var(--ceil) + 7.6svh); font-size: min(9.4vw, 5svh); max-width: 66vw; transform: none }
+  .w-sheets, .cal[data-moving=true] .w-tally { display: none }
+  .cal .w-headline { left: var(--pad); bottom: auto; top: calc(var(--ceil) + 4.2svh + var(--t-kicker) * 1.5 + 6px); font-size: var(--t-title); max-width: 66vw; transform: none }
   .w-pre { display: none }
   .w-lede { bottom: 2.2svh; height: auto; width: var(--copy); flex-wrap: wrap; gap: 1.4svh 4vw; border-top: 0 }
   .w-lede p { max-width: none; flex: 1 1 100% }

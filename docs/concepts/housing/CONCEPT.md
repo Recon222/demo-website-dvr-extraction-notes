@@ -74,11 +74,14 @@ Measured from the running page, not from the stylesheet.
 The camera is drawn at zoom 1.0 at rest, 1.22 in the hero and 1.34 at a group opener. The camera box is centred on the gap between the copy and the
 handset, so at any width the camera is between the thing you read and the thing you watch.
 
-Phones (under 760 px wide or taller than 5:4), 390x844: header 54 px; camera box 195 px at the
-top right; kicker and two-line title top left beside it; handset 218 x 456 (56vw) centred;
-short copy under the handset; group marks, the active group's cells and previous/next keys on
-the bottom edge. The rocker is hidden while pinned (the second view is in the reading mode). On
-the wall the handset steps back and the tiles take four columns.
+Upright screens (under 760 px wide, or taller than 5:4, so phones and tablets held upright)
+share one layout. The camera hangs at the top right. The kicker and a two-line title sit top
+left beside it. The handset is centred and takes the room left between that block and the
+block under it (copy, keys or the matrix), up to 56vw wide: 218 x 456 at 390x844, 357 px wide at
+820x1180. The rocker is hidden while pinned (the second view is in the reading mode). On the
+wall the handset steps back and the tiles take four columns. `tools/preview/overlap.cjs` checks
+thirteen sizes from 360x740 to 1440x900, seven stops each, for copy drawn over the handset or
+off screen: none in 91 states.
 
 ## The picture position (state model)
 
