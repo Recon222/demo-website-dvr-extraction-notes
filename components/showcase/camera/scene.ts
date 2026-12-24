@@ -162,22 +162,24 @@ export async function createCameraScene(canvas: HTMLCanvasElement, onLost: () =>
     color: '#4a332c', roughness: 0.08, transparent: true, opacity: 0.9, emissive: new Color('#ff4a1c'), emissiveIntensity: 0,
   })
   const die = new MeshBasicMaterial({ color: '#7a5a34' })
-  const coated = (thickness: [number, number], reflect: number) => new MeshPhysicalMaterial({
-    ...glass, color: '#000', blending: AdditiveBlending, ior: 1.9, iridescence: 1, iridescenceIOR: 1.55,
+  const coated = (thickness: [number, number], reflect: number, roughness = 0.02) => new MeshPhysicalMaterial({
+    ...glass, roughness, color: '#000', blending: AdditiveBlending, ior: 1.9, iridescence: 1, iridescenceIOR: 1.55,
     iridescenceThicknessMinimum: thickness[0], iridescenceThicknessMaximum: thickness[1], envMapIntensity: reflect,
   })
   const materials: Record<string, Material> = {
     body,
+    // Polished and anodised metal takes its shape from reflections. The baked
+    // occlusion is too coarse for mirror-like parts and shows as blocks.
     metal: new MeshPhysicalMaterial({
-      ...baked, color: '#c9ccd2', metalness: 1, roughness: 0.34, roughnessMap: brushMap, anisotropy: 0.85,
-      anisotropyRotation: 0, envMapIntensity: 1.35,
+      color: '#b9bcc3', metalness: 1, roughness: 0.3, envMapIntensity: 1.15,
     }),
-    steel: new MeshPhysicalMaterial({ ...baked, color: '#9b9ea4', metalness: 1, roughness: 0.3 }),
+    steel: new MeshPhysicalMaterial({ color: '#9b9ea4', metalness: 1, roughness: 0.3 }),
     pcb: new MeshPhysicalMaterial({ ...baked, aoMapIntensity: 0.6, color: '#1d2024', roughness: 0.42, clearcoat: 0.6, clearcoatRoughness: 0.25 }),
     // A little self-colour keeps the gasket orange in the shade of the recess.
-    gasket: new MeshPhysicalMaterial({ ...baked, aoMapIntensity: 0.5, color: ACCENT, roughness: 0.62, sheen: 0.4, sheenRoughness: 0.5, emissive: ACCENT, emissiveIntensity: 0.22 }),
-    lens_black: new MeshPhysicalMaterial({ ...baked, color: '#060607', roughness: 0.38, metalness: 0.55 }),
-    bezel: new MeshPhysicalMaterial({ ...baked, color: '#0d0d0f', roughness: 0.3, metalness: 0.75, roughnessMap: brushMap, anisotropy: 0.6 }),
+    gasket: new MeshPhysicalMaterial({ ...baked, aoMapIntensity: 0.5, color: '#e8641a', roughness: 0.7, sheen: 0.4, sheenRoughness: 0.5, emissive: ACCENT, emissiveIntensity: 0.06 }),
+    // Baffles are matte on purpose: a glossy cone smears the studio into a fan of streaks.
+    lens_black: new MeshPhysicalMaterial({ color: '#070708', roughness: 0.92, metalness: 0, envMapIntensity: 0.5 }),
+    bezel: new MeshPhysicalMaterial({ color: '#0d0d0f', roughness: 0.34, metalness: 0.75 }),
     engraving: new MeshPhysicalMaterial({ color: '#d9dadc', roughness: 0.7, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
     sensor: new MeshPhysicalMaterial({ color: '#150b2a', metalness: 1, roughness: 0.18, iridescence: 1, iridescenceIOR: 2 }),
     photocell: new MeshPhysicalMaterial({ ...baked, color: '#8a5312', roughness: 0.2, clearcoat: 1 }),
@@ -189,19 +191,21 @@ export async function createCameraScene(canvas: HTMLCanvasElement, onLost: () =>
     glass_smoked: new MeshPhysicalMaterial({ ...glass, color: '#050505', opacity: 0.36, envMapIntensity: 2.6, ior: 1.52 }),
   }
   // Coatings differ from element to element: magenta in front, green behind.
-  const elements = [coated([250, 330], 1.5), coated([380, 470], 1.3), coated([300, 380], 1.2), coated([420, 520], 1.1)]
+  const elements = [coated([250, 330], 1.4), coated([380, 470], 1.6, 0.3), coated([300, 380], 1.6, 0.36), coated([420, 520], 1.4, 0.42)]
   // Back to front along the lens axis, so blending never depends on a sort.
-  const order = ['sensor', 'lens_glass.4', 'lens_glass.3', 'lens_glass.2', 'lens_glass', 'led_dome', 'glass_clear', 'glass_smoked']
+  const order = ['sensor', 'lens_glass', 'lens_glass', 'lens_glass', 'lens_glass', 'led_dome', 'glass_clear', 'glass_smoked']
+  const slots = Object.keys(materials).sort((x, y) => y.length - x.length)
 
   const root = gltf.scene
   let ball: Object3D = root
   root.traverse(node => {
     if (node.name === 'Ball') ball = node
     if (!(node instanceof Mesh)) return
-    const [slot, variant] = node.name.split('.')
-    node.material = slot === 'lens_glass' ? elements[variant ? Number(variant) - 1 : 0] : materials[slot] ?? body
-    const layer = order.indexOf(node.name)
-    if (layer >= 0) node.renderOrder = layer + 1
+    // The loader strips the dot from `lens_glass.2`, so match on the slot name the mesh starts with.
+    const slot = slots.find(name => node.name.startsWith(name)) ?? 'body'
+    const element = slot === 'lens_glass' ? Number(node.name.replace(/\D/g, '') || 1) : 0
+    node.material = element ? elements[element - 1] : materials[slot]
+    node.renderOrder = element ? 6 - element : order.indexOf(slot) + 1
     if (!node.geometry.attributes.uv1) (node.material as MeshPhysicalMaterial).aoMap = null
   })
   ball.rotation.order = 'YXZ'
@@ -244,8 +248,8 @@ export async function createCameraScene(canvas: HTMLCanvasElement, onLost: () =>
     sprites.forEach((sprite, k) => {
       // The ring lights clockwise from twelve o'clock as the switch travels.
       const lit = MathUtils.smoothstep(now.ir * (LED_COUNT + 5) - k, 0, 5)
-      sprite.material.opacity = lit * (0.4 + 0.6 * toward ** 3)
-      sprite.scale.setScalar(0.15 + 0.12 * toward * lit)
+      sprite.material.opacity = lit * (0.36 + 0.4 * toward ** 3)
+      sprite.scale.setScalar(0.15 + 0.07 * toward * lit)
     })
     dome.emissiveIntensity = now.ir * 1.6
     die.color.lerpColors(cold, hot, now.ir)

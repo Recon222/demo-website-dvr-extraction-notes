@@ -107,6 +107,11 @@ def lathe(bm, strips, seg=SEG, u_rep=1.0, v_scale=1.0, flute=None):
     bmesh.ops.remove_doubles(bm, verts=[v for v in bm.verts if abs(v.co.x) < 1e-7 and abs(v.co.y) < 1e-7], dist=1e-7)
 
 
+def flipped(strips):
+    """The same profile walked the other way, so its faces look the other way."""
+    return [list(reversed(strip)) for strip in strips]
+
+
 def arc(cx, cz, radius, start, end, steps):
     """Points on a circle in the (r, z) profile plane, angles in degrees from +r."""
     return [(cx + radius * math.cos(math.radians(start + (end - start) * i / steps)),
@@ -243,13 +248,13 @@ finish("pcb", bm, ball, **front)
 
 # Orange light-block gasket between the lens and the IR field.
 bm = bmesh.new()
-lathe(bm, [
+lathe(bm, flipped([
     [(BARREL_R + 0.034, PCB_A), (BARREL_R + 0.034, GLASS_A - 0.010)],
     arc(BARREL_R + 0.026, GLASS_A - 0.010, 0.008, 0, 90, 4),
     [(BARREL_R + 0.026, GLASS_A - 0.002), (BARREL_R + 0.010, GLASS_A - 0.002)],
     arc(BARREL_R + 0.010, GLASS_A - 0.010, 0.008, 90, 180, 4),
     [(BARREL_R + 0.002, GLASS_A - 0.010), (BARREL_R + 0.002, PCB_A)],
-], u_rep=1, v_scale=1)
+]), u_rep=1, v_scale=1)
 finish("gasket", bm, ball, **front)
 
 # Lens barrel: engraved bezel, ribbed outside, stepped baffle inside.
@@ -265,12 +270,14 @@ for k in range(5):
 STOP_A, STOP_R = a - 0.070, 0.022
 lathe(bm, [
     [(BARREL_R, PCB_A), (BARREL_R, BEZEL_A - 0.005)],
-    [(BARREL_R, BEZEL_A - 0.005), (BARREL_R - 0.005, BEZEL_A)],
-    [(BEZEL_IN + 0.004, BEZEL_A), (BEZEL_IN, BEZEL_A - 0.004)],
-    *steps,
-    [(r, a), (r, STOP_A)],
-    [(r, STOP_A), (STOP_R, STOP_A)],                    # aperture stop
-    [(STOP_R, STOP_A), (STOP_R, STOP_A - 0.05)],
+    *flipped([
+        [(BARREL_R, BEZEL_A - 0.005), (BARREL_R - 0.005, BEZEL_A)],
+        [(BEZEL_IN + 0.004, BEZEL_A), (BEZEL_IN, BEZEL_A - 0.004)],
+        *steps,
+        [(r, a), (r, STOP_A)],
+        [(r, STOP_A), (STOP_R, STOP_A)],                    # aperture stop
+        [(STOP_R, STOP_A), (STOP_R, STOP_A - 0.05)],
+    ]),
 ], u_rep=1, v_scale=1)
 finish("lens_black", bm, ball, **front)
 
@@ -312,8 +319,8 @@ for k in range(LEDS):
     ang = math.radians(90 - 360 * k / LEDS)
     c = Vector((LED_R * math.cos(ang), LED_R * math.sin(ang), 0))
     for target, strips, seg in (
-        (dome, [[(0.023, PCB_A + 0.004), (0.023, PCB_A + 0.024)], arc(0, PCB_A + 0.024, 0.023, 0, 90, 5)], 20),
-        (die, [[(0.0, PCB_A + 0.016), (0.011, PCB_A + 0.016)]], 12),
+        (dome, flipped([[(0.023, PCB_A + 0.004), (0.023, PCB_A + 0.024)], arc(0, PCB_A + 0.024, 0.023, 0, 90, 5)]), 20),
+        (die, [[(0.0, PCB_A + 0.016), (0.011, PCB_A + 0.016)]], 20),
         (pad, [[(0.023, PCB_A + 0.0012), (0.031, PCB_A + 0.0012)]], 20),
     ):
         part = bmesh.new()

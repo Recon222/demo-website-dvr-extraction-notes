@@ -1,25 +1,33 @@
 'use client'
 
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 
 type Clips = Readonly<Record<string, string>>
-const Recordings = createContext<Clips>({})
+type Media = { clips: Clips; posters: ReadonlySet<string> }
+const Recordings = createContext<Media>({ clips: {}, posters: new Set() })
 
-export function RecordingProvider({ clips, children }: { clips: Clips; children: ReactNode }) {
-  return <Recordings.Provider value={clips}>{children}</Recordings.Provider>
+export function RecordingProvider({ clips, posters = [], children }: { clips: Clips; posters?: readonly string[]; children: ReactNode }) {
+  const media = useMemo(() => ({ clips, posters: new Set(posters) }), [clips, posters])
+  return <Recordings.Provider value={media}>{children}</Recordings.Provider>
+}
+
+/** Resolves a poster name to its path, or to nothing when that capture does not exist yet. */
+export function usePosters() {
+  const { posters } = useContext(Recordings)
+  return (name: string) => posters.has(name) ? '/showcase/screens/' + name + '.webp' : undefined
 }
 
 type Props = { slug: string; expanded?: boolean; staticView?: boolean; loop?: boolean }
 
 /** Fetch the head of the next clip so the change of channel does not wait on the network. */
 export function NextRecording({ slug }: { slug?: string }) {
-  const src = useContext(Recordings)[slug ?? '']
+  const src = useContext(Recordings).clips[slug ?? '']
   return src ? <video key={src} src={src} muted playsInline preload="metadata" hidden aria-hidden="true" /> : null
 }
 
 /** Key only on the source. Changing the phone's geometry never replaces its decoder. */
 export function FeatureRecording({ slug, expanded = false, staticView = false, loop = false }: Props) {
-  const src = useContext(Recordings)[slug]
+  const src = useContext(Recordings).clips[slug]
   return src ? <Clip key={src} src={src} expanded={expanded} staticView={staticView} loop={loop} /> : null
 }
 

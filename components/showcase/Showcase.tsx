@@ -1,10 +1,10 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent } from 'react'
-import { padded, site, type Stop } from './catalog'
-import { number, screenPath, type Chapter } from './chapters'
+import { site, type Stop } from './catalog'
+import { capture, number, type Chapter } from './chapters'
 import { CameraRig } from './camera/CameraRig'
-import { NextRecording } from './FeatureRecording'
+import { NextRecording, usePosters } from './FeatureRecording'
 import { Narration } from './Narration'
 import { Phone, type Tile } from './Phone'
 import { useScrub } from './useScrub'
@@ -46,8 +46,9 @@ function opener(stops: readonly Stop[], at: number) {
   return -1
 }
 
-export default function Showcase({ full = false }: { full?: boolean }) {
-  const catalog = full ? padded : site
+export default function Showcase() {
+  const catalog = site
+  const poster = usePosters()
   const { stops, features, groups } = catalog
   const ids = useMemo(() => stops.map(stop => stop.id), [stops])
   const { root, active, motion, ready, go, still, setStill, subscribe } = useScrub(ids)
@@ -71,7 +72,7 @@ export default function Showcase({ full = false }: { full?: boolean }) {
   const near = opener(stops, active)
   const nearGroup = near >= 0 ? (stops[near] as Extract<Stop, { kind: 'group' }>).group : undefined
   const tiles: Tile[] | undefined = nearGroup?.features.map(feature => ({
-    src: screenPath(feature.image ?? feature.slug), tag: 'CH ' + number(features.indexOf(feature) + 1),
+    src: poster(capture(feature).image), tag: 'CH ' + number(features.indexOf(feature) + 1), label: feature.label,
   }))
 
   // What the handset shows at this stop.
@@ -180,7 +181,7 @@ export default function Showcase({ full = false }: { full?: boolean }) {
       <CameraRig stops={stops} active={active} subscribe={subscribe} attention={attention} />
 
       {stops.map((item, i) => {
-        if (item.kind === 'start') return <section key={item.id} className="w-stop w-home" {...anchor(i)} inert={hidden(i)}>
+        if (item.kind === 'start') return <section key={item.id} className="w-stop w-home" {...anchor(i)} inert={expanded ? expandedSlug !== 'walkthrough' : hidden(i)}>
           <div className="w-copy">
             <div className="cal-kicker w-in" style={order(0)}>DVR Extraction Notes <span>/</span> iOS</div>
             <h1 data-aim=""><Lines text={'DVR Extractions\nFrom Request\nto Report'} /></h1>
@@ -188,6 +189,7 @@ export default function Showcase({ full = false }: { full?: boolean }) {
             <Actions onAttend={setAttention} />
           </div>
           <a className="cal-explore w-in" style={order(6)} href={'#' + stops[1].id} onClick={jump(1)}><Arrow direction="down" /> Start the tour</a>
+          {!motion && <Phone second={false} live={expandedSlug === 'walkthrough'} expanded={expandedSlug === 'walkthrough'} onExpand={setExpandedSlug} />}
         </section>
 
         if (item.kind === 'group') return <section key={item.id} className="w-stop w-group" {...anchor(i)}
@@ -198,7 +200,7 @@ export default function Showcase({ full = false }: { full?: boolean }) {
             <div className="w-numeral" aria-hidden="true"><Lines text={number(item.index + 1)} from={0} /></div>
             <h2 id={'title-' + item.id} data-aim=""><Lines text={item.group.title} /></h2>
             <p className="w-in" style={order(3)}>{item.group.line}</p>
-            <ol className="w-lineup w-in" style={order(4)}>
+            <ol className="w-lineup w-in" style={order(4)} data-long={item.group.features.length > 4}>
               {item.group.features.map(feature =>
                 <li key={feature.slug}><a href={'#' + feature.slug} onClick={jump(catalog.at[feature.slug])}>
                   <b>CH {number(features.indexOf(feature) + 1)}</b>{feature.label}</a></li>)}
@@ -229,7 +231,7 @@ export default function Showcase({ full = false }: { full?: boolean }) {
                     onClick={() => setSelection(s => ({ ...s, [chapter.slug]: n === 1 }))}>{text}</button>)}
               </div>
             </div>
-            {!motion && <Phone chapter={chapter} second={second} live={expanded ? expandedSlug === chapter.slug : active === i}
+            {!motion && <Phone chapter={chapter} second={second} tag={'CH ' + number(item.channel)} live={expanded ? expandedSlug === chapter.slug : active === i}
               expanded={expandedSlug === chapter.slug} onExpand={setExpandedSlug} />}
           </section>
         }
@@ -260,7 +262,8 @@ export default function Showcase({ full = false }: { full?: boolean }) {
 
       {motion && <Phone chapter={onScreen} second={stop.kind === 'feature' && !!selection[stop.chapter.slug]}
         live={live} expanded={expanded} onExpand={setExpandedSlug}
-        slot={stop.kind === 'feature' ? stop.channel : 0} plate={plate} tiles={tiles} />}
+        slot={stop.kind === 'feature' ? stop.channel : 0} plate={plate} tiles={tiles}
+        tag={onScreen ? 'CH ' + number(features.indexOf(onScreen) + 1) : undefined} />}
       {motion && <NextRecording slug={upNext?.chapter.slug} />}
 
       <Narration slug={expandedSlug && bySlug[expandedSlug] ? expandedSlug : stop.kind === 'feature' ? stop.id : ''} expanded={expanded} />

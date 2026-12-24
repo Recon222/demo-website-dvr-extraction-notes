@@ -1,6 +1,8 @@
 import { existsSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { build, padded, site } from './catalog'
+import { build, site } from './catalog'
+import { capture, featureGroups } from './chapters'
+import { findPosters } from './recordings'
 import { aimAt, poseAt, rest } from './camera/CameraRig'
 import { follow, locate, target } from './useScrub'
 
@@ -22,18 +24,36 @@ describe('catalog', () => {
     expect(site.at['time-calibration']).toBeGreaterThan(0)
   })
 
-  it('holds at 24 features in five groups with a poster behind every channel', () => {
-    expect(padded.features).toHaveLength(24)
-    expect(padded.groups).toHaveLength(5)
-    expect(new Set(padded.features.map(feature => feature.slug)).size).toBe(24)
-    for (const feature of padded.features) {
-      expect(existsSync(`public/showcase/screens/${feature.image ?? feature.slug}.webp`)).toBe(true)
+  it('carries the shared catalog: every group and feature, in order, with two-line titles', () => {
+    expect(site.groups.map(group => group.features.length)).toEqual(featureGroups.map(group => group.features.length))
+    expect(site.features.length).toBeGreaterThanOrEqual(18)
+    expect(new Set(site.features.map(feature => feature.slug)).size).toBe(site.features.length)
+    for (const feature of site.features) {
+      expect(feature.title.split('\n')).toHaveLength(2)
+      expect(feature.keys).toHaveLength(2)
+      expect(feature.copy.length).toBeGreaterThan(40)
     }
   })
 
-  it('does not depend on the number of groups or features', () => {
-    const one = build([{ id: 'only', title: 'Only', line: '', features: site.features.slice(0, 1) }])
+  it('does not depend on the number of groups or their sizes', () => {
+    const one = build([{ slug: 'only', label: 'Only', blurb: '', features: site.features.slice(0, 1) }])
     expect(one.stops.map(stop => stop.kind)).toEqual(['start', 'group', 'feature', 'wall', 'close'])
+    const uneven = build([
+      { slug: 'a', label: 'A', blurb: '', features: site.features.slice(0, 9) },
+      { slug: 'b', label: 'B', blurb: '', features: site.features.slice(9, 10) },
+    ])
+    expect(uneven.stops.filter(stop => stop.kind === 'feature')).toHaveLength(10)
+    expect(uneven.at['group-b']).toBe(11)
+  })
+
+  it('names a poster for every view and tells a missing capture from a present one', () => {
+    const posters = findPosters()
+    expect(posters).toContain('walkthrough')
+    expect(posters).toContain(capture(site.features.find(feature => feature.slug === 'location')!).image)
+    expect(capture(site.features.find(feature => feature.slug === 'notes')!, true).image).toBe('reports')
+    const missing = site.features.filter(feature => !posters.includes(capture(feature).image))
+    for (const feature of missing) expect(capture(feature, true).image).toBe(feature.slug)
+    expect(findPosters(() => ['a.webp', 'b.mp4', 'c.webp'])).toEqual(['a', 'c'])
   })
 })
 

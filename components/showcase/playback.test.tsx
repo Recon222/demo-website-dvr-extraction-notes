@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { existsSync } from 'node:fs'
 import { FeatureRecording, RecordingProvider } from './FeatureRecording'
 import { Narration } from './Narration'
-import { padded, site } from './catalog'
+import { site } from './catalog'
 import scripts from './narration.json'
 import waves from './waveforms.json'
 
@@ -34,9 +34,11 @@ describe('tour playback', () => {
     vi.unstubAllGlobals()
   })
 
-  it('narrates every feature, with a matching waveform, and nothing else', () => {
-    expect(Object.keys(scripts)).toEqual(site.features.map(feature => feature.slug))
+  it('narrates features only, each with a matching waveform and a file', () => {
+    const slugs = site.features.map(feature => feature.slug)
+    expect(Object.keys(scripts).length).toBeGreaterThan(0)
     for (const slug of Object.keys(scripts) as (keyof typeof scripts)[]) {
+      expect(slugs).toContain(slug)
       expect(waves[slug]).toHaveLength(51)
       expect(existsSync('public/showcase/audio/' + slug + '.mp3')).toBe(true)
     }
@@ -46,7 +48,8 @@ describe('tour playback', () => {
     const { container, rerender, getByRole } = render(<Tour />)
     await act(async () => { fireEvent.click(getByRole('button', { name: /Listen/ })) })
     vi.clearAllMocks()
-    for (const slug of ['', 'group-on-scene', padded.features[23].slug]) {
+    const unvoiced = site.features.find(feature => !(feature.slug in scripts))!.slug
+    for (const slug of ['', 'group-on-scene', unvoiced]) {
       rerender(<Tour slug={slug} />)
       act(() => vi.advanceTimersByTime(600))
       expect(container.querySelector('.cal-audio')).toHaveAttribute('hidden')

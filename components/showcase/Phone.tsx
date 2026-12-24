@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { screenPath, type Chapter } from './chapters'
-import { FeatureRecording } from './FeatureRecording'
+import { capture, type Chapter } from './chapters'
+import { FeatureRecording, usePosters } from './FeatureRecording'
 
 /** One tile of the multi-view a group opener shows on the handset. */
-export type Tile = { src: string; tag: string }
+export type Tile = { src?: string; tag: string; label: string }
 
 type PhoneProps = {
   /** The feature on screen. Without one the handset plays the app walkthrough. */
@@ -15,6 +15,8 @@ type PhoneProps = {
   onExpand: (slug?: string) => void
   /** Channel plate printed above the handset once the camera is on it. */
   plate?: string
+  /** The channel tag, such as `CH 08`, shown on the slate of a feature with no capture yet. */
+  tag?: string
   /** Channels of the group opener nearest the picture, first one picked. */
   tiles?: Tile[]
 }
@@ -30,14 +32,14 @@ function pose(from: DOMRect, to: DOMRect) {
  * fixed while enlarged. Moving the frame, rather than moving a video into a
  * second tree, preserves both the decoder and the user's playback position.
  */
-export function Phone({ chapter, second, live, slot, expanded, onExpand, plate, tiles }: PhoneProps) {
+export function Phone({ chapter, second, live, slot, expanded, onExpand, plate, tag, tiles }: PhoneProps) {
   const slug = chapter?.slug ?? WALKTHROUGH
   const label = chapter?.label ?? 'App walkthrough'
-  const normal = chapter ? chapter.image ?? chapter.slug : WALKTHROUGH
-  const image = chapter && second ? chapter.detail.image : normal
+  const poster = usePosters()
+  const first = chapter ? capture(chapter) : { image: WALKTHROUGH, alt: 'DVREN on an iPhone, moving from the case list through a visit to the report.' }
+  const shot = chapter && second ? capture(chapter, true) : first
+  const src = poster(shot.image) ?? poster(first.image)
   const recording = !second && (live || expanded)
-  const src = screenPath(image)
-  const alt = chapter ? (second ? chapter.detail.alt : chapter.alt) : 'DVREN on an iPhone, moving from the case list through a visit to the report.'
   // The outgoing screen stays under the incoming one while it fades in.
   const [under, setUnder] = useState(src)
   useEffect(() => {
@@ -163,20 +165,24 @@ export function Phone({ chapter, second, live, slot, expanded, onExpand, plate, 
               </i>
               <div className="cal-bezel">
                 <div className="cal-display" data-screen={slug}>
-                  {under !== src && <img key={under} src={under} alt="" width={603} height={1311} draggable={false} />}
-                  <img key={src} className="w-screen" src={src} data-zoom={second && image === normal && !expanded}
-                    alt={alt} width={603} height={1311}
+                  {under && under !== src && <img key={under} src={under} alt="" width={603} height={1311} draggable={false} />}
+                  {src ? <img key={src} className="w-screen" src={src} data-zoom={second && shot.image === first.image && !expanded}
+                    alt={shot.alt} width={603} height={1311}
                     loading={staticView ? 'lazy' : 'eager'} draggable={false} />
+                    : <div key={slug} className="w-slate w-screen" role="img" aria-label={label + ': screen capture to come.'}>
+                      <b>{tag}</b><span>{label}</span><i>Capture to come</i>
+                    </div>}
                   {recording && <FeatureRecording slug={slug} expanded={expanded} staticView={staticView} loop={!chapter} />}
                   {tiles && !expanded && <div className="w-multi" data-count={tiles.length > 4 ? 9 : 4} aria-hidden="true">
-                    {tiles.map(tile => <span key={tile.tag}><img src={tile.src} alt="" loading="lazy" draggable={false} /><b>{tile.tag}</b></span>)}
-                    {Array.from({ length: (tiles.length > 4 ? 9 : 4) - tiles.length }, (_, n) => <span key={n} className="w-idle"><b>No signal</b></span>)}
+                    {tiles.map(tile => <span key={tile.tag} className={tile.src ? undefined : 'w-idle'}>
+                      {tile.src && <img src={tile.src} alt="" loading="lazy" draggable={false} />}<b>{tile.tag}</b>{!tile.src && <em>{tile.label}</em>}</span>)}
+                    {Array.from({ length: (tiles.length > 4 ? 9 : 4) - tiles.length }, (_, n) => <span key={n} className="w-idle w-off"><b>No signal</b></span>)}
                   </div>}
                 </div>
               </div>
             </div>
           </div>
-          <a className="cal-trigger" href={src} aria-label={'Enlarge ' + label + ' screen'} ref={trigger}
+          <a className="cal-trigger" href={src ?? '#' + slug} aria-label={'Enlarge ' + label + ' screen'} ref={trigger}
             aria-haspopup="dialog" hidden={expanded} inert={!live && !staticView} onClick={event => {
               event.preventDefault()
               source.current = frame.current!.getBoundingClientRect()

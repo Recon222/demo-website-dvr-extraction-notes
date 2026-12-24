@@ -145,8 +145,8 @@
 .cal[data-moving=true] .w-stop[data-near] { visibility: visible }
 .cal[data-moving=true] .w-stop:not([inert]) :is(a, button, [role=tablist]) { pointer-events: auto }
 .w-stop {
-  --enter: clamp(0, (var(--x) + .5) / .34, 1);
-  --leave: clamp(0, (var(--x) - .16) / .34, 1);
+  --enter: clamp(0, (var(--x) + .56) / .36, 1);
+  --leave: clamp(0, (var(--x) - .14) / .32, 1);
 }
 .w-copy {
   position: absolute; z-index: 4;
@@ -301,7 +301,8 @@
   opacity: calc(1 - var(--pick) * 2);
 }
 .w-multi .w-idle { background: repeating-linear-gradient(135deg, #0b0c0f 0 6px, #101216 6px 12px) }
-.w-multi .w-idle b { left: 50%; top: 50%; translate: -50% -50%; color: #6d6d73; background: none; white-space: nowrap }
+.w-multi .w-off b { left: 50%; top: 50%; translate: -50% -50%; color: #6d6d73; background: none; white-space: nowrap }
+.w-multi em { position: absolute; left: 6%; right: 6%; top: 44%; font: 700 calc(var(--handset) * .042)/1.1 D, sans-serif; letter-spacing: -.02em; color: #d6d6d9; opacity: calc(1 - var(--pick) * 2) }
 .w-multi span:first-child::after {
   content: ''; position: absolute; inset: 0; border: 2px solid var(--accent);
   opacity: calc(var(--pick) * 6 * (1 - var(--pick)));
@@ -353,9 +354,10 @@
 .w-pages button:hover { color: #fff; border-color: #55555b }
 .w-pages button[aria-selected=true] { color: var(--accent); border-color: #7a431f; background: #150e09; box-shadow: inset 0 2px 6px #000 }
 .w-pages button[aria-selected=true] span { color: var(--accent) }
-.w-tiles { --tile: min(34svh, 15.5vw * 2.17); display: flex; gap: clamp(8px, .9vw, 16px); margin-top: var(--s3); height: var(--tile) }
+.w-tiles { --tile: min(34svh, 15.5vw * 2.17); display: flex; align-items: flex-start; gap: clamp(6px, .8vw, 16px); margin-top: var(--s3); height: var(--tile) }
+/* Tiles share the row: a page of eight gets narrower tiles, never a second row. */
 .w-tile {
-  position: relative; flex: none; height: 100%; aspect-ratio: 603 / 1311; overflow: hidden;
+  position: relative; flex: 0 1 calc(var(--tile) * .46); min-width: 0; aspect-ratio: 603 / 1311; overflow: hidden;
   border-radius: 9px; background: #050608; box-shadow: 0 0 0 1px #2c2c31;
   transition: box-shadow .16s, translate .2s;
   animation: w-tile .4s cubic-bezier(.2,.75,.3,1) backwards;
@@ -418,6 +420,7 @@
 .cal[data-moving=false] .w-rig { position: absolute; left: var(--rig-x) }
 .cal[data-moving=false] .w-feature { display: grid; grid-template-columns: var(--copy) 1fr; align-items: center }
 .cal[data-moving=false] .w-feature .cal-phone { position: relative; left: auto; top: auto; justify-self: center }
+.cal[data-moving=false] .w-home .cal-phone { top: calc(var(--ceil) + 9svh) }
 .cal[data-moving=false] .w-channels .w-copy { width: 100% }
 .cal[data-moving=false] .w-channels :is(h2, .cal-kicker) { position: static; width: auto }
 .cal[data-moving=false] .w-channels h2 { margin: var(--s3) 0 }
@@ -478,7 +481,7 @@
   .w-group .w-copy { width: var(--copy) }
   .w-group h2 { margin-bottom: .8svh }
   .cal[data-moving=true] .w-group h2 { margin-bottom: auto }
-  .cal[data-moving=true] .w-group p { max-width: none; font-size: var(--t-small); margin-bottom: 1.2svh }
+  .cal[data-moving=true] .w-group p { display: none }
   .cal[data-moving=true] .cal-enlarge { display: none }
   .cal[data-moving=true] .w-lineup { display: grid; grid-template-columns: 1fr 1fr; column-gap: 5vw; margin-top: 0; border-top: 0 }
   .w-lineup a { padding: .5em 0; gap: .7em }
@@ -502,14 +505,15 @@
   .cal[data-moving=true] .w-channels .w-copy > div:last-child { margin-top: auto }
   .w-pages { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 calc(-1 * var(--pad)); padding: 2px var(--pad) }
   .w-pages button { min-height: 44px }
-  .w-tiles { --tile: min(30svh, 29vw * 2.17); height: auto; flex-wrap: wrap; gap: 2.4vw }
-  .w-tile { height: var(--tile) }
+  .w-tiles { --tile: min(27svh, 21vw * 2.17); height: auto; flex-wrap: wrap; gap: 2vw }
+  .w-tile { flex: 0 0 calc(var(--tile) * .46) }
   .w-index .w-tiles { --tile: min(30svh, 26vw * 2.17) }
   .w-index-foot { flex-wrap: wrap; gap: 1em 1.6em }
   .cal footer { left: var(--pad); right: var(--pad); bottom: 1.6svh; justify-content: space-between; gap: 6px }
   .cal[data-moving=true] .w-close .w-copy { bottom: 8svh }
   .cal[data-moving=false] .w-feature { display: block }
   .cal[data-moving=false] .w-feature .cal-phone { margin: 6svh auto 0; --handset: 62vw }
+  .cal[data-moving=false] .w-home .cal-phone { position: relative; left: auto; top: auto; margin: 6svh auto 0; --handset: 62vw }
   .cal[data-moving=false] .w-stop { padding-top: calc(var(--ceil) + 4svh) }
   .cal[data-moving=false] .w-home, .cal[data-moving=false] .w-close { padding-top: calc(var(--ceil) + var(--rig) * .8) }
 }
@@ -518,3 +522,17 @@
 }
 .cal .cal-audio[hidden] { display: none }
 .cal .cal-audio { top: calc((var(--ceil) - 42px) / 2); z-index: 21 }
+
+/* A feature with no capture yet: a slate, the way a recorder shows a channel with no feed. */
+.w-slate {
+  position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; gap: 4%;
+  padding: 0 11%;
+  background:
+    linear-gradient(#0a0b0ef2, #0a0b0ecc),
+    repeating-linear-gradient(135deg, #14161b 0 7px, #0c0d11 7px 14px);
+}
+.w-slate b { font: 400 calc(var(--handset) * .17)/.9 M, monospace; letter-spacing: -.06em; color: transparent; -webkit-text-stroke: 1px #6a6a71 }
+.w-slate span { font: 700 calc(var(--handset) * .085)/1.05 D, sans-serif; letter-spacing: -.04em; color: var(--chalk) }
+.w-slate i { font: 400 calc(var(--handset) * .036)/1 M, monospace; font-style: normal; letter-spacing: .12em; text-transform: uppercase; color: var(--accent) }
+.w-tile[data-empty=true] .w-feed { background: repeating-linear-gradient(135deg, #14161b 0 7px, #0c0d11 7px 14px) }
+.w-lineup[data-long=true] { display: grid; grid-template-columns: 1fr 1fr; column-gap: 2em }
