@@ -56,6 +56,7 @@ export default function Varifocal({ features }: { features?: number }) {
   const clips = useContext(Recordings)
   const menu = useRef<HTMLDetailsElement>(null)
   const [lens, setLens] = useState<'poster' | 'loading' | 'live'>('poster')
+  const [zoomed, setZoomed] = useState(false)
   const end = stops.length - 1
   const current = stops[active]
   const total = stops.filter(stop => stop.kind === 'feature').length
@@ -88,6 +89,10 @@ export default function Varifocal({ features }: { features?: number }) {
         }
         return
       }
+      if (zoomed) {
+        if (event.key === 'Escape') setZoomed(false)
+        return
+      }
       if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
       event.preventDefault()
       go(active + (event.key === 'ArrowLeft' ? -1 : 1))
@@ -100,7 +105,10 @@ export default function Varifocal({ features }: { features?: number }) {
       document.removeEventListener('focusin', dismiss)
       window.removeEventListener('keydown', navigate)
     }
-  }, [active, go])
+  }, [active, go, zoomed])
+
+  // Leaving the stop puts the phone back.
+  useEffect(() => setZoomed(false), [active])
 
   const jump = (index: number) => (event: MouseEvent<HTMLAnchorElement>) => {
     if (event.button || event.altKey || event.metaKey || event.ctrlKey || event.shiftKey) return
@@ -141,36 +149,37 @@ export default function Varifocal({ features }: { features?: number }) {
   } : {}
   const tour = current.kind === 'feature' || current.kind === 'group'
 
-  return <main ref={root} className="vf" data-motion={motion} data-ready={ready} data-kind={current.kind} data-lens={lens}>
-    <header className="vf-header">
-      <a className="vf-logo" href="#start" onClick={jump(0)} aria-label="DVREN home">
-        <img src="/showcase/icon.webp" width={40} height={40} alt="" />DVREN
-      </a>
-      <details className="vf-menu" ref={menu}>
-        <summary>Features</summary>
-        <nav className="vf-directory" aria-label="Jump to a feature">
-          {groups.map((group, g) => <div key={group.id} className="vf-directory-group">
-            <a className="vf-kicker" href={'#group-' + group.id} onClick={jump(stops.findIndex(stop => stop.id === 'group-' + group.id))}>
-              {number(g + 1)} <span>/</span> {group.label}
-            </a>
-            {group.features.map(feature => {
-              const i = stops.findIndex(stop => stop.id === feature.slug)
-              const stop = stops[i] as Extract<Stop, { kind: 'feature' }>
-              return <a key={feature.slug} href={'#' + feature.slug} onClick={jump(i)} aria-current={active === i ? 'step' : undefined}>
-                <span>{number(stop.number)}</span>{feature.label}<Arrow direction="right" />
-              </a>
-            })}
-          </div>)}
-        </nav>
-      </details>
-      <a href="/demo">Live demo</a>
-      <a href="/beta" className="vf-header-beta" aria-label="Join the beta">Join<span> the beta</span> <Arrow /></a>
-      <Narration slug={current.kind === 'feature' ? current.feature.slug : current.id} />
-    </header>
+  return <main ref={root} className="vf" data-motion={motion} data-ready={ready} data-kind={current.kind} data-lens={lens} data-zoomed={zoomed}>
 
     <div className="vf-track" data-track="" style={{ '--units': scheme.total } as React.CSSProperties}>
       <div className="vf-stage" data-stage="">
-        {motion && <Phone pinned current={on(current)!} next={upcoming} />}
+        <header className="vf-header">
+          <a className="vf-logo" href="#start" onClick={jump(0)} aria-label="DVREN home">
+            <img src="/showcase/icon.webp" width={40} height={40} alt="" />DVREN
+          </a>
+          <details className="vf-menu" ref={menu}>
+            <summary>Features</summary>
+            <nav className="vf-directory" aria-label="Jump to a feature">
+              {groups.map((group, g) => <div key={group.id} className="vf-directory-group">
+                <a className="vf-kicker" href={'#group-' + group.id} onClick={jump(stops.findIndex(stop => stop.id === 'group-' + group.id))}>
+                  {number(g + 1)} <span>/</span> {group.label}
+                </a>
+                {group.features.map(feature => {
+                  const i = stops.findIndex(stop => stop.id === feature.slug)
+                  const stop = stops[i] as Extract<Stop, { kind: 'feature' }>
+                  return <a key={feature.slug} href={'#' + feature.slug} onClick={jump(i)} aria-current={active === i ? 'step' : undefined}>
+                    <span>{number(stop.number)}</span>{feature.label}<Arrow direction="right" />
+                  </a>
+                })}
+              </div>)}
+            </nav>
+          </details>
+          <a href="/demo">Live demo</a>
+          <a href="/beta" className="vf-header-beta" aria-label="Join the beta"><span>Join<span> the beta</span></span><Arrow /></a>
+          <Narration slug={current.kind === 'feature' ? current.feature.slug : current.id} />
+        </header>
+        {motion && <Phone pinned current={on(current)!} next={upcoming} beat={active}
+          zoomed={zoomed} onZoom={setZoomed} />}
 
         <div className="vf-lens-slot" data-lens-slot="hero" aria-hidden="true">
           <img className="vf-lens-poster" src="/showcase/lens/poster-hero.webp" alt="" width={1200} height={1200} decoding="async" />
@@ -189,7 +198,7 @@ export default function Varifocal({ features }: { features?: number }) {
             <div className="vf-line" style={{ '--n': 5 } as React.CSSProperties}><Actions /></div>
           </div>
           {!motion && <Phone current={walkthrough} />}
-          <a className="vf-explore" href="#features" onClick={jump(1)}><Arrow direction="down" /> Scroll to look through</a>
+          <a className="vf-explore" href="#features" onClick={jump(1)}><Arrow direction="down" /> Scroll to go inside</a>
         </section>
 
         {stops.map((stop, i) => {
@@ -202,11 +211,11 @@ export default function Varifocal({ features }: { features?: number }) {
                 <p className="vf-kicker"><span className="vf-line" style={{ '--n': 0 } as React.CSSProperties}>
                   Part {number(stop.groupIndex + 1)} <span>/</span> {number(groups.length)}</span>
                   <span className="vf-line vf-aside" style={{ '--n': 0 } as React.CSSProperties}>
-                    Zoom <b data-count={mm}>{mm}</b> mm</span></p>
+                    {stop.group.features.length} features <span>/</span> Zoom <b>{mm}</b> mm</span></p>
                 <i className="vf-rule" />
                 <h2 id={'title-' + stop.id}><Lines text={stop.group.title} from={1} /></h2>
                 <p className="vf-body" data-lines="">{stop.group.blurb}</p>
-                <ol className="vf-contents">
+                <ol className="vf-contents" data-long={stop.group.features.length > 5}>
                   {stop.group.features.map((feature, n) => {
                     const target = stops.findIndex(item => item.id === feature.slug)
                     return <li key={feature.slug} className="vf-line" style={{ '--n': 6 + n } as React.CSSProperties}>
@@ -251,9 +260,9 @@ export default function Varifocal({ features }: { features?: number }) {
 
         {motion && <FocusScale stops={stops} active={active} go={go} />}
         {motion && <p className="vf-caption" aria-hidden="true">
-          {current.kind === 'feature' ? <>Clip {number(current.number)} <span>/</span> {current.feature.label}</>
-            : current.kind === 'group' ? <>Clip {number((stops[active + 1] as Extract<Stop, { kind: 'feature' }>).number)} <span>/</span> {current.group.features[0].label}</>
-            : 'Full walkthrough'}
+          {current.kind === 'hero' || current.kind === 'close' ? 'Full walkthrough'
+            : on(current)!.clip ? 'Screen recording' : on(current)!.poster ? 'Still from the app' : 'Not captured yet'}
+          <span>/</span>Tap to enlarge
         </p>}
         {motion && <p className="vf-reader" aria-live="polite">{tour && current.kind === 'feature'
           ? 'Feature ' + current.number + ' of ' + total + ', ' + current.feature.label : ''}</p>}

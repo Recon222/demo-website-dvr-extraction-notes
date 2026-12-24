@@ -10,7 +10,7 @@
   --ground: #09090b;
   --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px; --s8: 64px; --s9: 96px;
   --pad: clamp(24px, 5vw, 96px);
-  --col: min(41vw, 640px);
+  --col: min(41vw, 760px);
   --display: clamp(40px, min(5.3vw, 9.4svh), 96px);
   --title: clamp(38px, min(5.5vw, 9.4svh), 96px);
   --body: clamp(16px, min(1.42vw, 2.5svh), 24px);
@@ -92,7 +92,7 @@
 
 /* Header */
 .vf-header {
-  position: fixed; z-index: 20; top: clamp(14px, 3.4svh, 40px); left: var(--pad); right: var(--pad);
+  position: absolute; z-index: 20; top: clamp(14px, 3.4svh, 40px); left: var(--pad); right: var(--pad);
   display: flex; align-items: center; gap: clamp(18px, 2.4vw, 44px);
   font-size: clamp(14px, min(1.05vw, 1.9svh), 18px);
   pointer-events: none;
@@ -118,7 +118,7 @@
 .vf-directory a { display: flex; align-items: center; gap: 1em; min-height: 40px; padding: 6px 12px; border-radius: 6px }
 .vf-directory a.vf-kicker { justify-content: flex-start; gap: 0; font-size: 11px }
 .vf-directory a > span:first-child { color: #9c9c9e; font: .8em M, monospace }
-.vf-directory a.vf-kicker > span:first-child { color: inherit; font: inherit }
+.vf-directory a.vf-kicker > span:first-child { color: inherit; font: inherit; margin: 0 .8em; opacity: .6 }
 .vf-directory a svg { opacity: 0; margin-left: auto }
 .vf-directory a:is(:hover, :focus-visible, [aria-current]) { color: var(--accent); background: #101012; box-shadow: inset 1px 3px 5px #000b, 0 1px 0 #ffffff1a }
 .vf-directory a:is(:hover, :focus-visible, [aria-current]) svg { opacity: 1 }
@@ -205,7 +205,8 @@
 .vf-feature .vf-policy:hover { color: var(--accent) }
 
 /* Group openers */
-.vf-contents li:nth-child(n+7) { display: none }
+/* A long group sets its list in two columns so eight features take the height of four. */
+.vf .vf-contents[data-long=true] { display: grid; grid-template-columns: 1fr 1fr; column-gap: var(--s6); max-width: none }
 .vf-group h2 { font-size: calc(var(--title) * .9) }
 .vf .vf-contents { margin-top: clamp(14px, 2.8svh, 36px); border-top: 1px solid var(--line); max-width: 30em }
 .vf-contents li { border-bottom: 1px solid var(--line) }
@@ -306,6 +307,25 @@
 .vf-layer[data-role=current] { opacity: 1; z-index: 2 }
 .vf-layer[data-role=previous] { opacity: 1; z-index: 1; transition: none }
 .vf-layer :is(img, video) { position: absolute; inset: 0; width: 100%; height: 100%; display: block; object-fit: cover; background: #050709 }
+/* Each step is a short rack focus and exposure settle on the screen, timed with the ring's notch. */
+@keyframes vf-rack-0 { 0% { filter: blur(0) brightness(1) } 30% { filter: blur(7px) brightness(1.28) } 100% { filter: blur(0) brightness(1) } }
+@keyframes vf-rack-1 { 0% { filter: blur(0) brightness(1) } 30% { filter: blur(7px) brightness(1.28) } 100% { filter: blur(0) brightness(1) } }
+.vf[data-motion=true]:is([data-kind=feature], [data-kind=group]) .vf-phone[data-beat="0"] .vf-display { animation: vf-rack-0 .62s cubic-bezier(.3, .6, .3, 1) }
+.vf[data-motion=true]:is([data-kind=feature], [data-kind=group]) .vf-phone[data-beat="1"] .vf-display { animation: vf-rack-1 .62s cubic-bezier(.3, .6, .3, 1) }
+
+/* Enlarging lifts the same handset, and so the same decoder, to fill the height. */
+.vf .vf-zoom { position: absolute; inset: 0; z-index: 5; border-radius: 17% / 8%; cursor: zoom-in }
+.vf .vf-zoom[aria-pressed=true] { cursor: zoom-out }
+.vf[data-motion=true] .vf-phone { transition: left .45s cubic-bezier(.2, .78, .2, 1), top .45s cubic-bezier(.2, .78, .2, 1), width .45s cubic-bezier(.2, .78, .2, 1) }
+.vf[data-motion=true]:not([data-kind=feature], [data-kind=group]) .vf-phone { transition: none }
+.vf[data-motion=true][data-zoomed=true] .vf-phone {
+  --zw: min(92vw, 90svh * .472);
+  z-index: 30; width: var(--zw); left: calc(50% - var(--zw) / 2); top: calc(50svh - var(--zw) / .944);
+}
+.vf[data-zoomed=true] .vf-device { transform: none }
+.vf-stage::after { content: ''; position: absolute; inset: 0; z-index: 25; background: #050506e6; opacity: 0; pointer-events: none; transition: opacity .35s }
+.vf[data-zoomed=true] .vf-stage::after { opacity: 1 }
+
 /* A feature that has not been captured yet says so, in the page's own instrument language. */
 .vf-empty {
   position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; padding: 12%;
@@ -325,7 +345,7 @@
 /* Focus ring index. The list sits on the 3D sleeve row for row. With the
    canvas live it is the hit area and the focus order; without it, it is the index. */
 .vf .vf-scale {
-  --row: calc(38svh * .14 * .7);
+  --row: calc(38svh * .14 * .7); --barrel: calc(38svh * 1.006);
   position: absolute; z-index: 4; left: var(--pad); bottom: 0; height: 26svh; width: var(--col);
   font: 400 var(--mono)/1 M, monospace; letter-spacing: .1em; text-transform: uppercase;
   opacity: var(--ring);
@@ -337,9 +357,14 @@
   -webkit-mask-image: linear-gradient(#0000, #000 30%, #000 75%, #0000);
   mask-image: linear-gradient(#0000, #000 30%, #000 75%, #0000);
 }
-.vf-drum li { position: absolute; left: 0; right: 0; top: 15svh; height: var(--row); margin-top: calc(var(--row) / -2); transform: translateY(calc((var(--i) - var(--s)) * var(--row))) }
+/* Rows follow the barrel: equal steps of angle, so they close up toward the horizon as the engraving does. */
+.vf-drum li {
+  --turn: calc((var(--i) - var(--s)) * .14rad);
+  position: absolute; left: 0; right: 0; top: 15svh; height: var(--row); margin-top: calc(var(--row) / -2);
+  transform: translateY(calc(var(--barrel) * (sin(.8rad) - sin(.8rad - var(--turn)))));
+}
 .vf-drum li[data-near=false] { visibility: hidden }
-.vf .vf-row { display: flex; align-items: center; gap: .9em; height: 100%; padding-left: 1.2em; white-space: nowrap; color: var(--muted); font-size: .86em }
+.vf .vf-row { display: flex; align-items: center; gap: .9em; height: 100%; padding-left: 1.2em; white-space: nowrap; color: var(--muted); font-size: max(11px, calc(var(--mono) * .9)); transition: color .3s }
 .vf-row span { color: var(--chalk) }
 .vf-row-group, .vf-row-group b { color: var(--accent); font-weight: 400 }
 .vf-row[aria-current] { color: var(--chalk) }
@@ -352,14 +377,14 @@
 .vf-readout { position: absolute; left: calc(19svh + 9svh); bottom: clamp(16px, 3.6svh, 40px); display: flex; align-items: center; gap: var(--s5); height: 44px; color: var(--dim); white-space: nowrap }
 .vf-readout b { font-weight: 400; color: var(--chalk) }
 .vf-step { display: flex; gap: 3px; padding: 3px; border-radius: 10px; background: linear-gradient(#09090a, #151618); box-shadow: inset 1px 3px 6px #000e, 0 1px 1px #fff1 }
-.vf-step a { display: grid; place-items: center; width: 38px; height: 34px; border-radius: 7px; color: #ceced0; background: linear-gradient(170deg, #232426, #161719 85%); box-shadow: inset 0 1px 0 #ffffff18, 0 2px 0 #050506, 0 3px 5px #0009; transition: color .16s, transform .12s, box-shadow .12s }
+.vf-step a { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 7px; color: #ceced0; background: linear-gradient(170deg, #232426, #161719 85%); box-shadow: inset 0 1px 0 #ffffff18, 0 2px 0 #050506, 0 3px 5px #0009; transition: color .16s, transform .12s, box-shadow .12s }
 .vf-step a:hover { color: #fff }
 .vf-step a:active { color: var(--accent); transform: translateY(2px); box-shadow: inset 1px 3px 6px #000, 0 1px 1px #ffffff20 }
 .vf-skip { display: inline-flex; align-items: center; gap: .7em; min-height: 44px; color: var(--muted); transition: color .16s }
 .vf-skip:hover { color: var(--accent) }
 .vf .vf-caption {
   position: absolute; z-index: 3; top: calc(51svh + var(--ph) / 2 + 1.6svh); left: calc(100% - var(--pad) - 3.2vw - var(--pw)); width: var(--pw);
-  text-align: center; color: var(--dim); font: 400 calc(var(--mono) * .88)/1.4 M, monospace; letter-spacing: .11em; text-transform: uppercase; white-space: nowrap;
+  text-align: center; color: var(--dim); font: 400 max(11px, calc(var(--mono) * .9))/1.4 M, monospace; letter-spacing: .11em; text-transform: uppercase; white-space: nowrap;
 }
 .vf-caption span { margin: 0 .5em; opacity: .6 }
 
@@ -377,7 +402,6 @@
 }
 
 /* Static page: reduced motion, very short windows and the first paint before scripts run. */
-.vf[data-motion=false] .vf-header { position: absolute }
 .vf[data-motion=false] .vf-lens-slot[data-lens-slot=hero] { top: 60svh; left: calc(50% - 20svh) }
 .vf[data-motion=false] .vf-lens-poster { opacity: 1 }
 .vf[data-motion=false] .vf-stop { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--s8); min-height: 88svh; padding: clamp(88px, 12svh, 128px) calc(var(--pad) + 3.2vw) clamp(48px, 8svh, 96px) var(--pad); border-bottom: 1px solid #ffffff10 }
@@ -395,13 +419,13 @@
     --display: clamp(32px, min(10.4vw, 6.2svh), 72px);
     --title: clamp(28px, min(9vw, 5.2svh), 64px);
     --body: clamp(15px, min(4.1vw, 2.1svh), 20px);
-    --mono: clamp(10px, 2.9vw, 13px);
+    --mono: clamp(11px, 2.9vw, 13px);
     --ph: 46svh;
   }
   .vf-header { gap: 14px; top: 8px }
   .vf-header > a:not(.vf-logo, .vf-header-beta) { display: none }
   .vf-header .vf-header-beta { order: 3; white-space: nowrap; color: var(--accent) }
-  .vf-header .vf-header-beta span { display: none }
+  .vf-header .vf-header-beta span span { display: none }
   .vf .vf-audio { width: 98px; height: 38px }
   .vf .vf-options { width: 30px }
   .vf .vf-logo { margin-right: 0 }
@@ -418,10 +442,11 @@
   .vf-lens-slot[data-lens-slot=hero] { width: 20svh; left: -5svh; top: 82svh }
   .vf-lens-slot[data-lens-slot=ring] { height: 40svh; width: 20svh; bottom: -11svh }
   .vf-lens-slot[data-lens-slot=face] { width: 24svh; left: -7svh; top: 70svh }
-  .vf .vf-explore, .vf .vf-caption, .vf .vf-skip { display: none }
+  .vf .vf-explore, .vf .vf-caption, .vf-feature .vf-policy { display: none }
+  .vf .vf-skip { min-height: 44px; padding: 0 12px; border-radius: 10px; background: linear-gradient(170deg, #232426, #161719 85%); box-shadow: inset 0 1px 0 #ffffff18, 0 2px 0 #050506; color: var(--chalk) }
   .vf .vf-actions { margin-top: 18px; gap: 12px }
   .vf .vf-key { padding: .74em 1.1em; gap: .7em }
-  .vf .vf-scale { --row: calc(40svh * .14 * .7); height: 24svh }
+  .vf .vf-scale { --row: calc(40svh * .14 * .7); --barrel: calc(40svh * 1.006); height: 24svh }
   .vf-drum { width: 20svh }
   .vf-index { width: calc(20svh + 22px) }
   .vf-readout { left: auto; right: 0; bottom: max(10px, env(safe-area-inset-bottom)); gap: var(--s3) }

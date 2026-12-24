@@ -136,6 +136,11 @@ export function useTour(stops: Stop[]) {
     }
     ScrollTrigger.create({ trigger: track, start: 'top top', end: 'bottom bottom', onUpdate: draw, onRefresh: measure })
     measure()
+    // The trigger can report a jump before layout has moved. Drawing again on the
+    // browser's own scroll event keeps the 3D layer on the position that is on screen.
+    let queued = 0
+    const follow = () => { queued ||= requestAnimationFrame(() => { queued = 0; draw() }) }
+    addEventListener('scroll', follow, { passive: true })
 
     // A programmatic glide yields to the visitor's own scroll at once.
     const yieldScroll = () => gsap.killTweensOf(window)
@@ -147,6 +152,8 @@ export function useTour(stops: Stop[]) {
     if (id) document.getElementById(id)?.scrollIntoView({ behavior: 'instant' })
 
     return () => {
+      removeEventListener('scroll', follow)
+      cancelAnimationFrame(queued)
       removeEventListener('wheel', yieldScroll)
       removeEventListener('touchstart', yieldScroll)
       gsap.killTweensOf(window)
@@ -160,7 +167,8 @@ export function useTour(stops: Stop[]) {
     const element = document.getElementById(stops[target].id)
     if (!element) return
     const hash = '#' + element.id
-    if (location.hash !== hash) history.pushState(null, '', hash)
+    // Stepping through the tour is not navigation: Back leaves the page, it does not replay the steps.
+    if (location.hash !== hash) history.replaceState(null, '', hash)
     const y = element.getBoundingClientRect().top + scrollY
     const near = motion && Math.abs(target - active) === 1
     gsap.killTweensOf(window)

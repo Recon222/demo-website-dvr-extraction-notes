@@ -48,10 +48,10 @@ export function FocusScale({ stops, active, go }: Props) {
         <span className="vf-reader"> {current.kind === 'feature' ? current.feature.label : current.kind === 'group' ? current.group.label : ''}</span></span>
       <div className="vf-step">
         <a href={'#' + stops[active - 1]?.id} onClick={jump(active - 1)} aria-label="Previous">
-          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none"><path d="M10 17V3m-6 6 6-6 6 6" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" /></svg>
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none"><path d="M17 10H3m6-6-6 6 6 6" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" /></svg>
         </a>
         <a href={'#' + stops[active + 1]?.id} onClick={jump(active + 1)} aria-label="Next">
-          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none"><path d="M10 3v14m-6-6 6 6 6-6" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" /></svg>
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none"><path d="M3 10h14m-6-6 6 6-6 6" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" /></svg>
         </a>
       </div>
       {nextGroup > 0 && <a className="vf-skip" href={'#' + stops[nextGroup].id} onClick={jump(nextGroup)}>

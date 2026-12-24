@@ -12,6 +12,10 @@ type Props = {
   /** Pinned in the moving tour. The static page gives every article its own handset. */
   pinned?: boolean
   playing?: boolean
+  /** Changes with every step of the tour, to time the focus breath on the screen. */
+  beat?: number
+  zoomed?: boolean
+  onZoom?: (zoomed: boolean) => void
 }
 
 const FADE = 520
@@ -22,7 +26,7 @@ const FADE = 520
  * Layers are keyed by clip, so a clip that moves from "next" to "current"
  * keeps its decoder and its frame.
  */
-export function Phone({ current, next, pinned = false, playing = true }: Props) {
+export function Phone({ current, next, pinned = false, playing = true, beat = 0, zoomed = false, onZoom }: Props) {
   const [previous, setPrevious] = useState<Screen>()
   const shown = useRef(current)
 
@@ -38,7 +42,9 @@ export function Phone({ current, next, pinned = false, playing = true }: Props) 
   if (previous && previous.key !== current.key) layers.push({ screen: previous, role: 'previous' })
   if (next && !layers.some(layer => layer.screen.key === next.key)) layers.push({ screen: next, role: 'next' })
 
-  return <div className="vf-phone" data-phone="" data-pinned={pinned}>
+  return <div className="vf-phone" data-phone="" data-pinned={pinned} data-beat={beat % 2}>
+    {onZoom && <button type="button" className="vf-zoom" aria-pressed={zoomed} onClick={() => onZoom(!zoomed)}
+      aria-label={zoomed ? 'Return the phone to its place' : 'Enlarge the phone screen'} />}
     <div className="vf-tilt">
       <div className="vf-device">
         <i className="vf-back" /><i className="vf-rail" />

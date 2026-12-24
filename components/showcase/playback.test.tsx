@@ -73,6 +73,24 @@ describe('phone screen stack', () => {
     expect(video).toHaveAttribute('data-started', 'true')
   })
 
+  it('enlarges the same handset in place, so the clip keeps its decoder and position', () => {
+    const onZoom = vi.fn()
+    const { container, rerender, getByRole } = render(<Phone pinned current={screen('notes')} onZoom={onZoom} />)
+    const video = container.querySelector('video')
+    fireEvent.click(getByRole('button', { name: 'Enlarge the phone screen' }))
+    expect(onZoom).toHaveBeenCalledWith(true)
+    rerender(<Phone pinned current={screen('notes')} zoomed onZoom={onZoom} />)
+    expect(container.querySelector('video')).toBe(video)
+    expect(getByRole('button', { name: 'Return the phone to its place' })).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('marks each step of the tour so the screen can take its focus breath', () => {
+    const { container, rerender } = render(<Phone pinned current={screen('notes')} beat={4} />)
+    expect(container.querySelector('[data-phone]')).toHaveAttribute('data-beat', '0')
+    rerender(<Phone pinned current={screen('map')} beat={5} />)
+    expect(container.querySelector('[data-phone]')).toHaveAttribute('data-beat', '1')
+  })
+
   it('never autoplays in the static page and offers native controls instead', () => {
     const { container } = render(<Phone current={screen('notes')} />)
     act(() => vi.advanceTimersByTime(800))
