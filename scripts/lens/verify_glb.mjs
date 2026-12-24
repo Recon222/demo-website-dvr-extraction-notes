@@ -1,6 +1,7 @@
 // Loads the optimised GLB with three.js GLTFLoader (+ meshopt decoder) in Node
 // and checks the contract: part nodes, their translations, material names.
-// Run from the repo root:  node scripts/lens/verify_glb.mjs
+// Run from the repo root:  node scripts/lens/verify_glb.mjs [dir]
+// dir holds lens.glb and parts.json; default scripts/lens/build, pass public/showcase/lens for the published pair.
 import { readFileSync } from "node:fs";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
@@ -9,8 +10,9 @@ import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 globalThis.self = globalThis;
 globalThis.createImageBitmap = async () => ({ width: 1, height: 1, close() {} });
 
-const contract = JSON.parse(readFileSync("public/showcase/lens/parts.json", "utf8"));
-const glb = readFileSync("public/showcase/lens/lens.glb");
+const dir = process.argv[2] ?? "scripts/lens/build";
+const contract = JSON.parse(readFileSync(`${dir}/parts.json`, "utf8"));
+const glb = readFileSync(`${dir}/lens.glb`);
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 const gltf = await loader.parseAsync(glb.buffer.slice(glb.byteOffset, glb.byteOffset + glb.byteLength), "");
 
@@ -24,6 +26,15 @@ gltf.scene.traverse((o) => {
   materials.add(o.material.name);
   triangles += o.geometry.index.count / 3;
   if (o.geometry.attributes.color) withColor++;
+});
+const ORDER = ["sunshield", "front_bezel", "ir_board", "housing", "front_ring", "front_group", "zoom_barrel",
+  "iris_unit", "focus_barrel", "rear_group", "cs_ring", "ir_cut", "sensor_board", "main_board", "rear_cap", "bracket"];
+if (contract.parts.map((p) => p.name).join() !== ORDER.join()) fail("parts are not the 16 expected names in order");
+if (gltf.scene.children.length !== ORDER.length) fail(`expected ${ORDER.length} root nodes, got ${gltf.scene.children.length}`);
+if (!(contract.housingRadius > 0)) fail("housingRadius missing");
+contract.parts.forEach((p, i) => {
+  if (p.order !== i + 1) fail(`${p.name} order ${p.order}`);
+  if (p.side !== (i < 13 ? "front" : "rear")) fail(`${p.name} side ${p.side}`);
 });
 for (const part of contract.parts) {
   const node = gltf.scene.getObjectByName(part.name);

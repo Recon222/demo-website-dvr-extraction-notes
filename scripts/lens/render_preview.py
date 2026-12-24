@@ -21,7 +21,7 @@ REPO = os.path.abspath(os.path.join(HERE, "..", ".."))
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--glb", default=os.path.join(HERE, "build", "lens.raw.glb"))
-ap.add_argument("--parts", default=os.path.join(REPO, "public", "showcase", "lens", "parts.json"))
+ap.add_argument("--parts", default=os.path.join(HERE, "build", "parts.json"))
 ap.add_argument("--out", default=os.path.join(REPO, "docs", "concepts", "playback", "preview"))
 ap.add_argument("--views", default="exploded,assembled,front")
 ap.add_argument("--samples", type=int, default=96)
@@ -37,6 +37,8 @@ GLASS = {  # name: (transmission colour, ior, anti-reflection coating thickness 
     "glass_filter_cyan": ((0.45, 0.92, 0.95), 1.5, 0.0),
     "glass_filter_clear": ((1.0, 1.0, 1.0), 1.5, 0.0),
     "glass_sensor": ((1.0, 1.0, 1.0), 1.5, 0.0),
+    "glass_window": ((1.0, 1.0, 1.0), 1.5, 0.0),
+    "led_ir": ((0.93, 0.95, 1.0), 1.55, 0.0),
 }
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -112,7 +114,7 @@ def emission_plane(name, size, location, target, strength, colour=(1, 1, 1)):
 floor_mesh = bpy.data.meshes.new("floor")
 floor_mesh.from_pydata([(-3, -3, 0), (3, -3, 0), (3, 3, 0), (-3, 3, 0)], [], [(0, 1, 2, 3)])
 floor = bpy.data.objects.new("floor", floor_mesh)
-floor.location = (0, 0, -0.075)
+floor.location = (0, 0, -0.14)
 fm = bpy.data.materials.new("floor")
 fm.use_nodes = True
 fb = next(n for n in fm.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
@@ -128,13 +130,13 @@ world.node_tree.nodes["Background"].inputs["Color"].default_value = (0.010, 0.01
 world.node_tree.nodes["Background"].inputs["Strength"].default_value = 1.0
 scene.world = world
 
-emission_plane("key", (0.55, 0.30), (0.10, 0.22, 0.42), (0, 0, 0), 12.0)
-emission_plane("strip_left", (0.12, 0.70), (-0.42, 0.05, 0.18), (0, 0, 0), 7.0, (0.85, 0.92, 1.0))
-emission_plane("strip_right", (0.12, 0.70), (0.45, -0.10, 0.20), (0, 0, 0), 5.0, (1.0, 0.95, 0.9))
-emission_plane("front_fill", (0.30, 0.30), (-0.22, 0.50, 0.30), (0, 0, 0), 6.0)
-emission_plane("rim", (0.40, 0.20), (-0.15, -0.50, 0.30), (0, 0, 0), 8.0)
-# Small near-axis lamp: reaches the iris and the inner elements through the front glass.
-emission_plane("into_lens", (0.05, 0.05), (0.07, 0.45, 0.07), (0, 0, 0), 2.5)
+emission_plane("key", (1.3, 0.7), (0.25, 0.5, 1.0), (0, 0, 0), 60.0)
+emission_plane("strip_left", (0.3, 1.6), (-1.0, 0.1, 0.4), (0, 0, 0), 34.0, (0.85, 0.92, 1.0))
+emission_plane("strip_right", (0.3, 1.6), (1.05, -0.25, 0.45), (0, 0, 0), 24.0, (1.0, 0.95, 0.9))
+emission_plane("front_fill", (0.7, 0.7), (-0.5, 1.2, 0.7), (0, 0, 0), 14.0)
+emission_plane("rim", (0.9, 0.5), (-0.35, -1.2, 0.7), (0, 0, 0), 40.0)
+# Small near-axis lamp: reaches the LEDs, the iris and the inner elements through the glass.
+emission_plane("into_lens", (0.10, 0.10), (0.30, 1.6, 0.30), (0, 0, 0), 14.0)
 
 cam_data = bpy.data.cameras.new("cam")
 cam = bpy.data.objects.new("cam", cam_data)
@@ -179,9 +181,9 @@ def aim(location, target, lens_mm):
 
 VIEWS = {
     # name: (exploded, camera location, target, focal length mm, file name)
-    "exploded": (True, (0.42, 0.30, 0.16), (0.0, 0.0, -0.004), 70, "lens-blender-exploded.png"),
-    "assembled": (False, (0.16, 0.20, 0.085), (0.004, 0.0, -0.004), 70, "lens-blender-assembled.png"),
-    "front": (False, (0.0, 0.42, 0.0), (0.0, 0.0, 0.0), 110, "lens-blender-front.png"),
+    "exploded": (True, (1.05, 0.80, 0.42), (0.0, 0.0, -0.02), 70, "lens-blender-exploded.png"),
+    "assembled": (False, (0.36, 0.50, 0.17), (0.0, 0.0, -0.03), 70, "lens-blender-assembled.png"),
+    "front": (False, (0.0, 1.0, -0.03), (0.0, 0.0, -0.03), 110, "lens-blender-front.png"),
 }
 os.makedirs(args.out, exist_ok=True)
 names = args.views.split(",")

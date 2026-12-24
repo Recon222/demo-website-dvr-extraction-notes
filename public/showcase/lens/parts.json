@@ -1,12 +1,13 @@
 {
   "unit": "metre",
   "axis": "+Z",
-  "axisNote": "Optical axis is glTF +Z: scene side (front_ring) at -Z, image plane (sensor) at +Z. +Y is up: engravings are centred on +Y, the iris motor box points to +X, the lock knobs sit at 45 and 135 degrees.",
+  "axisNote": "Optical axis is glTF +Z: scene side (sunshield, window) at -Z, image plane (sensor) at +Z, bracket furthest +Z. +Y is up: sunshield and engravings on +Y, bracket and pigtail below (-Y), iris motor box on +X, the lock knobs sit at 45 and 135 degrees.",
   "origin": "z = 0 is the middle of the assembled stack; each part node sits on the axis at the centre of its own axial extent. Node translations are the assembled positions. Part nodes are empty groups with translation only; their meshes are the listed children (which carry the mesh-quantisation transform, so move the part node, not the children).",
-  "assembledLength": 0.0806,
-  "lensFrontZ": -0.0403,
-  "mountFlangeZ": 0.0147,
-  "imagePlaneZ": 0.0322,
+  "assembledLength": 0.2215,
+  "housingRadius": 0.04,
+  "lensFrontZ": -0.07475,
+  "mountFlangeZ": -0.01975,
+  "imagePlaneZ": -0.00225,
   "vertexColors": "COLOR_0 carries per-part baked ambient occlusion on every opaque mesh and, on `pcb_parts`, the per-component colour as well. Replacement materials need vertexColors = true.",
   "textures": {
     "metal_black": [
@@ -35,17 +36,100 @@
     "pcb_parts",
     "sensor_die",
     "interior_black",
-    "cable"
+    "cable",
+    "paint_white",
+    "glass_window",
+    "cable_white",
+    "led_ir",
+    "rubber"
   ],
   "parts": [
     {
+      "name": "sunshield",
+      "label": "Sunshield",
+      "order": 1,
+      "side": "front",
+      "assembledZ": -0.05175,
+      "length": 0.118,
+      "radius": 0.046684,
+      "explodeGap": 0.0,
+      "children": [
+        "sunshield_body"
+      ],
+      "materials": [
+        "metal_bare",
+        "paint_white"
+      ]
+    },
+    {
+      "name": "front_bezel",
+      "label": "Front bezel, window",
+      "order": 2,
+      "side": "front",
+      "assembledZ": -0.081875,
+      "length": 0.01425,
+      "radius": 0.0412,
+      "explodeGap": 0.022,
+      "children": [
+        "front_bezel_body",
+        "front_bezel_glass_window"
+      ],
+      "materials": [
+        "metal_bare",
+        "plastic_black",
+        "interior_black",
+        "glass_window",
+        "rubber"
+      ]
+    },
+    {
+      "name": "ir_board",
+      "label": "IR LED ring",
+      "order": 3,
+      "side": "front",
+      "assembledZ": -0.06085,
+      "length": 0.0432,
+      "radius": 0.036,
+      "explodeGap": 0.026,
+      "children": [
+        "ir_board_body",
+        "ir_board_leds"
+      ],
+      "materials": [
+        "metal_bare",
+        "pcb",
+        "pcb_parts",
+        "cable",
+        "led_ir",
+        "rubber"
+      ]
+    },
+    {
+      "name": "housing",
+      "label": "Housing",
+      "order": 4,
+      "side": "front",
+      "assembledZ": -0.01275,
+      "length": 0.136,
+      "radius": 0.046186,
+      "explodeGap": 0.03,
+      "children": [
+        "housing_body"
+      ],
+      "materials": [
+        "metal_brushed",
+        "paint_white"
+      ]
+    },
+    {
       "name": "front_ring",
       "label": "Retaining ring",
-      "order": 1,
-      "assembledZ": -0.03655,
+      "order": 5,
+      "side": "front",
+      "assembledZ": -0.071,
       "length": 0.0075,
       "radius": 0.017,
-      "explodeGap": 0.0,
+      "explodeGap": 0.15,
       "children": [
         "front_ring_body"
       ],
@@ -57,8 +141,9 @@
     {
       "name": "front_group",
       "label": "Front group",
-      "order": 2,
-      "assembledZ": -0.0351,
+      "order": 6,
+      "side": "front",
+      "assembledZ": -0.06955,
       "length": 0.0086,
       "radius": 0.014,
       "explodeGap": 0.014,
@@ -77,8 +162,9 @@
     {
       "name": "zoom_barrel",
       "label": "Zoom ring (W–T)",
-      "order": 3,
-      "assembledZ": -0.02645,
+      "order": 7,
+      "side": "front",
+      "assembledZ": -0.0609,
       "length": 0.0183,
       "radius": 0.028,
       "explodeGap": 0.018,
@@ -96,10 +182,11 @@
     {
       "name": "iris_unit",
       "label": "DC auto-iris",
-      "order": 4,
-      "assembledZ": -0.001025,
-      "length": 0.03655,
-      "radius": 0.043703,
+      "order": 8,
+      "side": "front",
+      "assembledZ": -0.037063,
+      "length": 0.033374,
+      "radius": 0.033155,
       "explodeGap": 0.02,
       "children": [
         "iris_unit_body"
@@ -117,8 +204,9 @@
     {
       "name": "focus_barrel",
       "label": "Focus ring (N–∞)",
-      "order": 5,
-      "assembledZ": -0.0012,
+      "order": 9,
+      "side": "front",
+      "assembledZ": -0.03565,
       "length": 0.0158,
       "radius": 0.031,
       "explodeGap": 0.016,
@@ -136,8 +224,9 @@
     {
       "name": "rear_group",
       "label": "CS mount, rear group",
-      "order": 6,
-      "assembledZ": 0.01195,
+      "order": 10,
+      "side": "front",
+      "assembledZ": -0.0225,
       "length": 0.0145,
       "radius": 0.018,
       "explodeGap": 0.018,
@@ -157,8 +246,9 @@
     {
       "name": "cs_ring",
       "label": "Back-focus ring (C/CS)",
-      "order": 7,
-      "assembledZ": 0.0195,
+      "order": 11,
+      "side": "front",
+      "assembledZ": -0.01495,
       "length": 0.0092,
       "radius": 0.015775,
       "explodeGap": 0.014,
@@ -174,8 +264,9 @@
     {
       "name": "ir_cut",
       "label": "IR-cut filter",
-      "order": 8,
-      "assembledZ": 0.02663,
+      "order": 12,
+      "side": "front",
+      "assembledZ": -0.00782,
       "length": 0.01306,
       "radius": 0.021014,
       "explodeGap": 0.014,
@@ -195,8 +286,9 @@
     {
       "name": "sensor_board",
       "label": "CMOS sensor board",
-      "order": 9,
-      "assembledZ": 0.03589,
+      "order": 13,
+      "side": "front",
+      "assembledZ": 0.00144,
       "length": 0.00882,
       "radius": 0.026249,
       "explodeGap": 0.014,
@@ -212,6 +304,65 @@
         "pcb",
         "pcb_parts",
         "sensor_die"
+      ]
+    },
+    {
+      "name": "main_board",
+      "label": "Main board",
+      "order": 14,
+      "side": "rear",
+      "assembledZ": 0.012125,
+      "length": 0.02345,
+      "radius": 0.031698,
+      "explodeGap": 0.026,
+      "children": [
+        "main_board_body"
+      ],
+      "materials": [
+        "metal_bare",
+        "metal_brushed",
+        "pcb",
+        "pcb_parts"
+      ]
+    },
+    {
+      "name": "rear_cap",
+      "label": "Rear cap, pigtail",
+      "order": 15,
+      "side": "rear",
+      "assembledZ": 0.0646,
+      "length": 0.0747,
+      "radius": 0.095353,
+      "explodeGap": 0.034,
+      "children": [
+        "rear_cap_body"
+      ],
+      "materials": [
+        "metal_bare",
+        "metal_brushed",
+        "pcb_parts",
+        "interior_black",
+        "paint_white",
+        "cable_white",
+        "rubber"
+      ]
+    },
+    {
+      "name": "bracket",
+      "label": "Wall bracket",
+      "order": 16,
+      "side": "rear",
+      "assembledZ": 0.06525,
+      "length": 0.091,
+      "radius": 0.109747,
+      "explodeGap": 0.03,
+      "children": [
+        "bracket_body"
+      ],
+      "materials": [
+        "metal_bare",
+        "interior_black",
+        "paint_white"
       ]
     }
   ]
