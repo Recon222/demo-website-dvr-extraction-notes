@@ -1,6 +1,6 @@
-// Compresses tools/lens/build/lens.raw.glb into public/showcase/lens/lens.glb.
+// Compresses tools/lens/build/<name>.raw.glb into public/showcase/lens/<name>.glb.
 //
-//   node tools/lens/optimize.mjs
+//   node tools/lens/optimize.mjs [lens|dome]
 //
 // Meshopt geometry compression (decoded at runtime by the decoder bundled with
 // three-stdlib, no network fetch) with quantised attributes. The scene graph is left
@@ -14,8 +14,10 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const input = resolve(here, "build/lens.raw.glb");
-const output = resolve(here, "../../public/showcase/lens/lens.glb");
+// `node tools/lens/optimize.mjs` does the lens, `node tools/lens/optimize.mjs dome` the dome.
+const name = process.argv[2] ?? "lens";
+const input = resolve(here, `build/${name}.raw.glb`);
+const output = resolve(here, `../../public/showcase/lens/${name}.glb`);
 const cli = ["--yes", "@gltf-transform/cli@4.5.1"];
 
 mkdirSync(dirname(output), { recursive: true });
@@ -44,5 +46,5 @@ execFileSync("npx", [...cli, "inspect", output], { stdio: "inherit" });
 
 const bytes = readFileSync(output);
 console.log(
-  `lens.glb ${bytes.length} bytes, gzip ${gzipSync(bytes, { level: 9 }).length}, brotli ${brotliCompressSync(bytes).length}`,
+  `${name}.glb ${bytes.length} bytes, gzip ${gzipSync(bytes, { level: 9 }).length}, brotli ${brotliCompressSync(bytes).length}`,
 );

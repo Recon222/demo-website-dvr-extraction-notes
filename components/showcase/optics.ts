@@ -66,9 +66,9 @@ export function copyStop(stops: Stop[], { index, fraction }: Place): number | nu
 /** Stations along the lens axis, in lens units from the iris plane. Positive is in front of the lens. */
 export const LENS = {
   /** In front of the dome, far enough that the whole camera is in frame. */
-  far: 13,
+  far: 30,
   /** Where the lens axis leaves the bubble. */
-  bubble: 2.9,
+  bubble: 3.05,
   /** Inside the barrel, behind the iris, in the dark. */
   dark: -0.95,
   /** One feature turns the focus ring this far, in radians. */
@@ -135,7 +135,7 @@ export function optics(stops: Stop[], scheme: Plan, position: number): Optics {
       camera,
       // Stopped down ahead of the viewer, open in time to pass between the blades.
       iris: 0.88 * ramp(camera, 0.3, 2.4) * ramp(f, 0.02, 0.3) + 0.25 * (1 - ramp(f, 0.02, 0.3)),
-      ir: 0.35 + 0.65 * ramp(f, 0.1, 0.45) * (1 - ramp(f, 0.74, 0.87)),
+      ir: 0.3 + 0.45 * ramp(f, 0.1, 0.45) * (1 - ramp(f, 0.74, 0.87)),
       ring: ramp(f, 0.88, 1),
       face: 0,
       zoom, focus: 0,
@@ -145,10 +145,10 @@ export function optics(stops: Stop[], scheme: Plan, position: number): Optics {
       tour: ramp(f, 0.1, 0.55),
     }
   }
-  const rest = { axis: 1, camera: LENS.dark, iris: 0, ir: 0.35, ring: 1, face: 0, zoom, focus, reflection: 0, shade: 1, defocus: 0, tour: 1 }
+  const rest = { axis: 1, camera: LENS.dark, iris: 0, ir: 0.3, ring: 1, face: 0, zoom, focus, reflection: 0, shade: 1, defocus: 0, tour: 1 }
   if (to.kind === 'close') {
     const face = ramp(f, 0.1, 0.86)
-    return { ...rest, face, ir: 0.35 + 0.65 * face, iris: 0.25 * face, reflection: ramp(f, 0.7, 0.95), tour: 1 - ramp(f, 0.3, 0.8) }
+    return { ...rest, face, ir: 0.3 + 0.3 * face, iris: 0.25 * face, reflection: ramp(f, 0.7, 0.95), tour: 1 - ramp(f, 0.3, 0.8) }
   }
   return rest
 }

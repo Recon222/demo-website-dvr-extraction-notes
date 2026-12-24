@@ -6,9 +6,20 @@ import * as THREE from 'three'
 import type { Stop } from './catalog'
 import { LENS } from './optics'
 import type { Frame } from './useTour'
-import { LensModel, type LensState } from './lens/LensModel'
+import { DomeModel, type DomeState } from './lens/DomeModel'
+import { DOME_SPEC } from './lens/domeSpec'
 import { LensStudio, LENS_GL, configureLensRenderer } from './lens/LensStudio'
 import { drawScale, SCALE } from './scale'
+
+// React Three Fiber 9 still constructs THREE.Clock, which three r183+ announces as deprecated on
+// every load. The notice is about the library pairing, not this page, so that one line is dropped.
+if (typeof window !== 'undefined') {
+  const warn = console.warn
+  console.warn = (...args: unknown[]) => {
+    if (typeof args[0] === 'string' && args[0].includes('THREE.Clock: This module has been deprecated')) return
+    warn(...args)
+  }
+}
 
 const FOV = 22
 const DISTANCE = 10
@@ -41,6 +52,9 @@ export default function LensStage({ frame, stops, onReady, onLost }: Props) {
 
 const eye = new THREE.Vector3(0, 0, DISTANCE)
 const zero = new THREE.Vector3()
+const centre = new THREE.Vector3()
+const look = new THREE.Matrix4()
+const spin = new THREE.Quaternion()
 const up = new THREE.Vector3(0, 1, 0)
 const a = { position: new THREE.Vector3(), quaternion: new THREE.Quaternion(), scale: 1 }
 const b = { position: new THREE.Vector3(), quaternion: new THREE.Quaternion(), scale: 1 }
@@ -51,6 +65,29 @@ const roll = new THREE.Quaternion()
 const axisZ = new THREE.Vector3(0, 0, 1)
 const normal = new THREE.Vector3()
 
+const DOME = {
+  centre: new THREE.Vector3(...DOME_SPEC.boundingSphere.centre),
+  radius: DOME_SPEC.baseRadius * 1.08,
+  apex: new THREE.Vector3(...DOME_SPEC.apexDirection),
+  bubble: new THREE.Vector3(...DOME_SPEC.bubbleCentre),
+}
+const down = new THREE.Vector3()
+const apex = new THREE.Vector3()
+
+/**
+ * Point the lens along a direction with the housing as it hangs from a ceiling: the
+ * bubble's apex falls toward the bottom of the frame. Only the roll about the lens axis is chosen.
+ */
+function hang(direction: THREE.Vector3, into: THREE.Quaternion) {
+  face(direction, into)
+  apex.copy(DOME.apex).applyQuaternion(into)
+  // Angle, about the lens axis, between where the apex points on screen and straight down.
+  down.set(0, -1, 0).addScaledVector(direction, direction.y).normalize()
+  apex.addScaledVector(direction, -apex.dot(direction)).normalize()
+  const angle = Math.atan2(direction.dot(normal.crossVectors(apex, down)), apex.dot(down))
+  return into.premultiply(roll.setFromAxisAngle(direction, angle))
+}
+
 /** Orient +Z (the front of the lens) along a direction, keeping the thumbscrews up. */
 const face = (direction: THREE.Vector3, into: THREE.Quaternion) =>
   into.setFromRotationMatrix(matrix.lookAt(direction, zero, up))
@@ -59,7 +96,8 @@ function Rig({ frame, stops, onReady }: Pick<Props, 'frame' | 'stops' | 'onReady
   const lens = useRef<THREE.Group>(null)
   const drum = useRef<THREE.Group>(null)
   const sleeve = useRef<THREE.MeshStandardMaterial>(null)
-  const state = useRef<LensState & { ir: number }>({ iris: 0.25, zoom: 0, focus: 0, ir: 0.35 })
+  const mirror = useRef<THREE.Mesh>(null)
+  const state = useRef<DomeState>({ iris: 0.25, zoom: 0, focus: 0, ir: 0.35 })
   const invalidate = useThree(three => three.invalidate)
   const gl = useThree(three => three.gl)
 
@@ -81,6 +119,32 @@ function Rig({ frame, stops, onReady }: Pick<Props, 'frame' | 'stops' | 'onReady
   }, [stops, gl, invalidate])
   useEffect(() => () => scale.dispose(), [scale])
 
+  // The phone's own clip, reused as the picture reflected in the bubble.
+  const glint = useMemo(() => {
+    const element = document.querySelector<HTMLVideoElement>('[data-screen="walkthrough"] video')
+    if (!element) return null
+    const texture = new THREE.VideoTexture(element)
+    texture.colorSpace = THREE.SRGBColorSpace
+    // A reflection is mirrored left to right.
+    texture.wrapS = THREE.RepeatWrapping
+    texture.repeat.x = -1
+    texture.offset.x = 1
+    return { element, texture, geometry: patch(), feather: feather() }
+  }, [])
+  useEffect(() => {
+    if (!glint) return
+    // The reflection is small: a few frames a second is enough, and none once it has left the frame.
+    const timer = window.setInterval(() => {
+      if (frame.current.optics.reflection > 0.02 && !glint.element.paused && !document.hidden) invalidate()
+    }, 160)
+    return () => {
+      clearInterval(timer)
+      glint.texture.dispose()
+      glint.geometry.dispose()
+      glint.feather.dispose()
+    }
+  }, [glint, frame, invalidate])
+
   useEffect(() => {
     const shot = frame.current
     shot.render = () => invalidate()
@@ -93,7 +157,7 @@ function Rig({ frame, stops, onReady }: Pick<Props, 'frame' | 'stops' | 'onReady
     }
   }, [frame, invalidate, onReady])
 
-  useFrame(() => {
+  useFrame(({ camera }) => {
     const group = lens.current
     const shot = frame.current
     if (!group || !shot.height) return
@@ -105,15 +169,17 @@ function Rig({ frame, stops, onReady }: Pick<Props, 'frame' | 'stops' | 'onReady
     world(shot.phone.x + shot.phone.width / 2, shot.phone.y + shot.phone.height / 2, target)
 
     if (o.ring <= 0) {
-      // Landing: in the foreground, three-quarter on, the lens inside the bubble looking past the viewer toward the phone.
+      // Landing: the whole camera in the foreground as it hangs from a ceiling, three-quarter on,
+      // its lens looking past the viewer toward the phone.
+      aim.set(0.3, -0.22, 0.93).normalize()
+      hang(aim, a.quaternion)
+      a.scale = shot.hero.width / 2 / DOME.radius * unit
       world(shot.hero.x + shot.hero.width / 2, shot.hero.y + shot.hero.height / 2, a.position)
-      aim.copy(target).sub(a.position).setZ(0).normalize().multiplyScalar(0.72).setZ(0.7)
-      face(aim.normalize(), a.quaternion)
-      a.scale = shot.hero.width / 2 * unit
+      a.position.addScaledVector(normal.copy(DOME.centre).applyQuaternion(a.quaternion), -a.scale)
       // On the axis: the eye looks straight down the lens, and the phone is behind the camera's glass.
       aim.copy(target).sub(eye).normalize()
       b.position.copy(eye).addScaledVector(aim, o.camera)
-      face(aim.negate(), b.quaternion)
+      hang(aim.negate(), b.quaternion)
       b.scale = 1
       mix(group, o.axis)
       group.visible = o.shade > 0
@@ -129,17 +195,42 @@ function Rig({ frame, stops, onReady }: Pick<Props, 'frame' | 'stops' | 'onReady
       a.position.addScaledVector(normal.applyQuaternion(a.quaternion), -radius)
       a.scale = radius
       // Stepped back out, facing the dome.
+      aim.set(-0.12, -0.3, 0.95).normalize()
+      hang(aim, b.quaternion)
+      b.scale = shot.face.width / 2 / DOME.radius * unit
       world(shot.face.x + shot.face.width / 2, shot.face.y + shot.face.height / 2, b.position)
-      face(aim.set(-0.2, 0.12, 1).normalize(), b.quaternion)
-      b.scale = shot.face.width / 2 * unit
+      b.position.addScaledVector(normal.copy(DOME.centre).applyQuaternion(b.quaternion), -b.scale)
       mix(group, o.face)
       group.visible = true
+    }
+
+    // Beside the ring the viewer is inside the bubble: its near wall and the near half of the
+    // LED board are behind the eye, which a near plane just in front of the barrel stands for.
+    const near = o.ring > 0 ? THREE.MathUtils.lerp(DISTANCE - a.scale * 0.2, 0.02, Math.min(1, o.face * 4)) : 0.02
+    const view = camera as THREE.PerspectiveCamera
+    if (Math.abs(view.near - near) > 1e-4) {
+      view.near = near
+      view.updateProjectionMatrix()
     }
 
     state.current.iris = o.iris
     state.current.zoom = o.zoom
     state.current.focus = o.focus
     state.current.ir = o.ir
+    if (mirror.current) {
+      const material = mirror.current.material as THREE.MeshBasicMaterial
+      material.opacity = o.reflection * 0.5
+      mirror.current.visible = o.ring <= 0 ? o.reflection > 0.01 : o.face > 0.5 && o.reflection > 0.01
+      if (mirror.current.visible) {
+        // A convex mirror shows the phone where the surface normal bisects the eye and the phone.
+        group.updateMatrixWorld()
+        centre.copy(DOME.bubble).applyMatrix4(group.matrixWorld)
+        normal.copy(eye).sub(centre).normalize().add(aim.copy(target).sub(centre).normalize()).normalize()
+        look.lookAt(normal, zero, up)
+        spin.setFromRotationMatrix(look)
+        mirror.current.quaternion.copy(group.quaternion).invert().multiply(spin)
+      }
+    }
     if (drum.current && sleeve.current) {
       drum.current.rotation.z = SCALE.index + shot.scale * LENS.notch * SCALE.turn
       sleeve.current.opacity = Math.min(1, o.ring * 2) * (1 - Math.min(1, o.face * 3))
@@ -148,7 +239,7 @@ function Rig({ frame, stops, onReady }: Pick<Props, 'frame' | 'stops' | 'onReady
   })
 
   return <group ref={lens}>
-    <LensModel state={state} />
+    <DomeModel state={state} />
     {/* The engraved index: a sleeve over the front of the focus ring that turns with it. */}
     <group ref={drum} position={[0, 0, SCALE.z]}>
       <mesh rotation={[Math.PI / 2, 0, 0]} renderOrder={5}>
@@ -156,7 +247,41 @@ function Rig({ frame, stops, onReady }: Pick<Props, 'frame' | 'stops' | 'onReady
         <meshStandardMaterial ref={sleeve} map={scale} emissiveMap={scale} emissive="#ffffff" emissiveIntensity={0.55} transparent roughness={0.42} metalness={0.7} />
       </mesh>
     </group>
+    {glint && <mesh ref={mirror} position={DOME_SPEC.bubbleCentre} geometry={glint.geometry} renderOrder={40}>
+      <meshBasicMaterial map={glint.texture} alphaMap={glint.feather} transparent depthWrite={false} depthTest={false}
+        blending={THREE.AdditiveBlending} toneMapped={false} />
+    </mesh>}
   </group>
+}
+
+/** A portrait patch of the bubble's surface, facing +Z, for the reflected picture to lie on. */
+function patch() {
+  const radius = DOME_SPEC.bubbleRadius * 1.004
+  const geometry = new THREE.PlaneGeometry(radius * 0.26, radius * 0.26 * 2348 / 1080, 12, 24)
+  const position = geometry.attributes.position
+  const point = new THREE.Vector3()
+  for (let i = 0; i < position.count; i++) {
+    point.set(position.getX(i), position.getY(i), radius).normalize().multiplyScalar(radius)
+    position.setXYZ(i, point.x, point.y, point.z)
+  }
+  geometry.computeVertexNormals()
+  return geometry
+}
+
+/** Soft rounded edges, so the reflection sits in the glass and not on it. */
+function feather() {
+  const canvas = document.createElement('canvas')
+  canvas.width = 64
+  canvas.height = 128
+  const context = canvas.getContext('2d')!
+  context.fillStyle = '#000'
+  context.fillRect(0, 0, 64, 128)
+  context.filter = 'blur(5px)'
+  context.fillStyle = '#fff'
+  context.beginPath()
+  context.roundRect(9, 9, 46, 110, 9)
+  context.fill()
+  return new THREE.CanvasTexture(canvas)
 }
 
 function mix(group: THREE.Group, t: number) {

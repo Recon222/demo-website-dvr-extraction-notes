@@ -54,8 +54,8 @@ export function FocusScale({ stops, active, go }: Props) {
           <svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none"><path d="M3 10h14m-6-6 6 6-6 6" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" /></svg>
         </a>
       </div>
-      {nextGroup > 0 && <a className="vf-skip" href={'#' + stops[nextGroup].id} onClick={jump(nextGroup)}>
-        Next part
+      {nextGroup > 0 && <a className="vf-skip" href={'#' + stops[nextGroup].id} onClick={jump(nextGroup)} aria-label="Next part">
+        <span>Next part</span>
         <svg aria-hidden="true" width="14" height="14" viewBox="0 0 20 20" fill="none"><path d="M3 10h14m-6-6 6 6-6 6" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" /></svg>
       </a>}
     </div>

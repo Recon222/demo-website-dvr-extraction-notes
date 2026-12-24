@@ -253,16 +253,23 @@
 /* Lens. The slots are measured by the canvas: they say where the lens rests
    in each pose, so the composition is laid out here and not in the renderer. */
 .vf-lens-slot { position: absolute; z-index: 2; pointer-events: none }
-.vf-lens-slot[data-lens-slot=hero] { width: 40svh; aspect-ratio: 1; left: calc(46% - 20svh); top: 67svh }
+.vf-lens-slot[data-lens-slot=hero] { width: 46svh; aspect-ratio: 1; left: calc(53% - 23svh); top: 49svh }
 .vf-lens-slot[data-lens-slot=ring] { left: var(--pad); bottom: -8svh; height: 38svh; width: 19svh }
-.vf-lens-slot[data-lens-slot=face] { width: 46svh; aspect-ratio: 1; left: calc(47% - 23svh); top: 48svh }
+.vf-lens-slot[data-lens-slot=face] { width: 56svh; aspect-ratio: 1; left: calc(52% - 28svh); top: 47svh }
 .vf-lens-poster { position: absolute; left: -75%; top: -75%; width: 250%; height: 250%; max-width: none; object-fit: contain; transition: opacity .5s; opacity: 0 }
 /* The landing still was captured in a frame the lens runs out of; its cut edge is feathered away. */
 .vf-lens-slot[data-lens-slot=hero] .vf-lens-poster { -webkit-mask-image: linear-gradient(#000 52%, #0000 62%); mask-image: linear-gradient(#000 52%, #0000 62%) }
 .vf-stage:has(.vf-hero[data-state=on]) .vf-lens-slot[data-lens-slot=hero] .vf-lens-poster,
 .vf-stage:has(.vf-close[data-state=on]) .vf-lens-slot[data-lens-slot=face] .vf-lens-poster { opacity: 1 }
 .vf[data-lens=live] .vf-lens-poster { opacity: 0 !important; transition-duration: .25s }
-.vf .vf-canvas { position: absolute !important; inset: 0; z-index: 2; pointer-events: none !important; opacity: var(--shade) }
+.vf .vf-canvas {
+  position: absolute !important; inset: 0; z-index: 2; pointer-events: none !important; opacity: var(--shade);
+  /* Beside the focus ring the rest of the camera falls off into the dark, like the edge of a
+     macro frame: the index stays lit and the bubble and LED board fade before they reach the copy. */
+  --open: calc((1 - var(--ring)) * 400vmax);
+  -webkit-mask-image: radial-gradient(ellipse calc(62svh + var(--open)) calc(46svh + var(--open)) at 0 100%, #000 56%, #0000 100%);
+  mask-image: radial-gradient(ellipse calc(62svh + var(--open)) calc(46svh + var(--open)) at 0 100%, #000 56%, #0000 100%);
+}
 
 /* Phone */
 .vf-phone { position: relative; width: var(--pw); aspect-ratio: 617 / 1311; flex: none }
@@ -454,11 +461,12 @@
     --w0: min(44vw, 21svh); --x0: calc(100% - var(--pad) - var(--w0)); --y0: 47svh;
   }
   .vf-device { transform: rotateY(-3deg) }
-  .vf-lens-slot[data-lens-slot=hero] { width: 20svh; left: -5svh; top: 82svh }
+  .vf-lens-slot[data-lens-slot=hero] { width: 30svh; left: -7svh; top: 71svh }
   .vf-lens-slot[data-lens-slot=ring] { height: 40svh; width: 20svh; bottom: -11svh }
-  .vf-lens-slot[data-lens-slot=face] { width: 24svh; left: -7svh; top: 70svh }
+  .vf-lens-slot[data-lens-slot=face] { width: 30svh; left: -7svh; top: 71svh }
   .vf .vf-explore, .vf .vf-caption, .vf-feature .vf-policy { display: none }
-  .vf .vf-skip { min-height: 44px; padding: 0 12px; border-radius: 10px; background: linear-gradient(170deg, #232426, #161719 85%); box-shadow: inset 0 1px 0 #ffffff18, 0 2px 0 #050506; color: var(--chalk) }
+  .vf .vf-skip span { display: none }
+  .vf .vf-skip { min-height: 44px; min-width: 44px; justify-content: center; padding: 0 12px; border-radius: 10px; background: linear-gradient(170deg, #232426, #161719 85%); box-shadow: inset 0 1px 0 #ffffff18, 0 2px 0 #050506; color: var(--chalk) }
   .vf .vf-actions { margin-top: 18px; gap: 12px }
   .vf .vf-key { padding: .74em 1.1em; gap: .7em }
   .vf .vf-scale { --row: calc(40svh * .14 * .7); --barrel: calc(40svh * 1.006); height: 24svh }

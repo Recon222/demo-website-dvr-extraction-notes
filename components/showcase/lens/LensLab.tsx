@@ -4,16 +4,21 @@ import { Canvas, useThree } from '@react-three/fiber'
 import { Suspense, useEffect, useRef } from 'react'
 import * as THREE from 'three'
 
-import { LensModel, type LensState } from './LensModel'
+import { DomeModel, type DomeState } from './DomeModel'
+import { LensModel } from './LensModel'
 import { LENS_GL, LensStudio, configureLensRenderer } from './LensStudio'
 
 export type LensLabParams = {
   cam: [number, number, number]
   target: [number, number, number]
+  /** Camera up vector; the dome hangs bubble-down when this is minus its apex direction. */
+  up: [number, number, number]
   fov: number
   iris: number
   zoom: number
   focus: number
+  ir: number
+  model: 'dome' | 'lens'
   cable: boolean
   /** Checkerboard DOM behind a transparent canvas, to judge see-through and alpha. */
   backdrop: boolean
@@ -31,7 +36,7 @@ function Rig({ params }: { params: LensLabParams }) {
   const invalidate = useThree((s) => s.invalidate)
   useEffect(() => {
     camera.position.set(...params.cam)
-    camera.up.set(0, 1, 0)
+    camera.up.set(...params.up).normalize()
     camera.lookAt(new THREE.Vector3(...params.target))
     if (camera instanceof THREE.PerspectiveCamera) {
       camera.fov = params.fov
@@ -72,9 +77,9 @@ function Probe() {
 
 export function LensLab({ params }: { params: LensLabParams }) {
   // Driven through the mutable state object, the same path the scroll scene uses.
-  const state = useRef<LensState>({ iris: params.iris, zoom: params.zoom, focus: params.focus })
+  const state = useRef<DomeState>({ iris: params.iris, zoom: params.zoom, focus: params.focus, ir: params.ir })
   useEffect(() => {
-    state.current = { iris: params.iris, zoom: params.zoom, focus: params.focus }
+    state.current = { iris: params.iris, zoom: params.zoom, focus: params.focus, ir: params.ir }
   }, [params])
   return (
     <div
@@ -96,7 +101,7 @@ export function LensLab({ params }: { params: LensLabParams }) {
         <Rig params={params} />
         <LensStudio intensity={params.env} />
         <Suspense fallback={null}>
-          <LensModel state={state} cable={params.cable} />
+          {params.model === 'dome' ? <DomeModel state={state} pigtail={params.cable} /> : <LensModel state={state} cable={params.cable} />}
           <Probe />
         </Suspense>
       </Canvas>

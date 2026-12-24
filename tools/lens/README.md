@@ -51,3 +51,30 @@ bundled in three-stdlib through drei's `useGLTF(url, false, true)`: no CDN fetch
 Draco. `optimize.mjs` deliberately disables flatten, join, instance, palette, simplify
 and attribute pruning, all of which would break the node contract or drop the UVs and AO
 that only the runtime materials use.
+
+## The dome camera
+
+`build_dome.py` builds the vandal dome that carries the lens as its module and writes
+`build/dome.raw.glb`; `node tools/lens/optimize.mjs dome` compresses it to
+`public/showcase/lens/dome.glb`. It imports the helpers from `build_lens.py`.
+
+```bash
+.venv-bpy/bin/python tools/lens/build_dome.py && node tools/lens/optimize.mjs dome
+```
+
+- Modelled against `docs/concepts/glass/hardware-references.md` and the photos it lists
+  (`.reference/hardware/`, git-ignored): drum housing after the Axis P32 / AvertX HD810,
+  IR board after the AvertX teardown. The ratios it was built to are at the top of the
+  script.
+- dome.glb is authored in the lens frame, so `DomeModel` mounts it and `LensModel` in one
+  group with no transform. The housing is tilted 32 degrees round the bubble centre;
+  the numbers are mirrored in `components/showcase/lens/domeSpec.ts`.
+- Nodes (all static): `Dome` > `Casing` (the cover, with boolean-cut screw pockets),
+  `Screws`, `Housing` (back box, gasket collar, liner, gland, logo), `Bubble_Outer`,
+  `Bubble_Inner` (reflection shells; their sphere and axis are in the node extras),
+  `CameraBlock` (mount collar, sensor), `Gimbal`, `IrBoard` (C-shaped board, light
+  shield, light sensor, status LED), `IrLeds` (emitters and dies), `IrLedLenses`
+  (collimators), `IrGlow` (one additive card per LED), `Pigtail`.
+- The lens is not in the file. `/lens-lab` shows the dome by default, hanging
+  bubble-down; `?model=lens` shows the bare lens, `?ir=0..1` sets the LED glow,
+  `?up=x,y,z` sets the camera's up vector, `?cable=0` hides the pigtail.

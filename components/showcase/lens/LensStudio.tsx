@@ -55,9 +55,13 @@ export type LensStudioProps = {
  * antialiasing, so a hard-edged card shows its texels in a mirror-like surface; a soft
  * edge is also simply what a diffused softbox looks like in glass.
  */
-function createSoftboxMap(size = 64, feather = 0.3) {
+function createSoftboxMap(size = 64, feather = 0.3, panes = 1) {
   const data = new Uint8Array(size * size * 4)
-  const edge = (t: number) => THREE.MathUtils.smoothstep(Math.min(t, 1 - t), 0, feather)
+  // With panes > 1 the card is split by dark glazing bars into a window.
+  const edge = (t: number) => {
+    const local = (t * panes) % 1
+    return THREE.MathUtils.smoothstep(Math.min(local, 1 - local), 0, feather)
+  }
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) {
       const v = Math.round(255 * edge((x + 0.5) / size) * edge((y + 0.5) / size))
@@ -73,7 +77,14 @@ function createSoftboxMap(size = 64, feather = 0.3) {
 
 export function LensStudio({ intensity = 1, resolution = 512 }: LensStudioProps) {
   const soft = useMemo(() => createSoftboxMap(), [])
-  useEffect(() => () => soft.dispose(), [soft])
+  const windowMap = useMemo(() => createSoftboxMap(64, 0.12, 2), [])
+  useEffect(
+    () => () => {
+      soft.dispose()
+      windowMap.dispose()
+    },
+    [soft, windowMap],
+  )
   return (
     <>
       <Environment resolution={resolution} frames={1} environmentIntensity={intensity}>
@@ -104,13 +115,15 @@ export function LensStudio({ intensity = 1, resolution = 512 }: LensStudioProps)
         <Lightformer form="ring" intensity={0.22} color="#aab4c8" position={[0, 0, 12]} scale={9} target={[0, 0, 0]} />
         <Lightformer form="ring" intensity={0.22} color="#aab4c8" position={[0, 0, -12]} scale={9} target={[0, 0, 0]} />
         <Lightformer form="rect" map={soft} intensity={0.45} color="#8a93a6" position={[0, -8, 0]} rotation={[-Math.PI / 2, 0, 0]} scale={[14, 14, 1]} />
+        {/* One window: four panes high on the front-right, the reflection that makes the bubble read as a dome in a room. */}
+        <Lightformer form="rect" map={windowMap} intensity={5} color="#eef3ff" position={[6.5, 7.5, 8.5]} scale={[5, 5, 1]} target={[0, 0, 0]} />
         {/* The one accent: a small orange kicker low on the far flank. */}
         <Lightformer form="circle" intensity={9} color={LENS_ORANGE} position={[7, -3.2, 1.5]} scale={1.5} target={[0, 0, 0]} />
       </Environment>
       {/* Both direct lights sit on the far (+X) side of the lens from the page's cameras, low and
           high, so they only ever graze it: a hard rim along the shadow-side outline. */}
-      <directionalLight position={[6, -2.5, 6.5]} intensity={3.2} color="#eaf0ff" />
-      <directionalLight position={[6.5, 3, -6]} intensity={2.6} color="#ffffff" />
+      <directionalLight position={[6, -2.5, 6.5]} intensity={2.2} color="#eaf0ff" />
+      <directionalLight position={[6.5, 3, -6]} intensity={2.0} color="#ffffff" />
     </>
   )
 }

@@ -20,7 +20,7 @@ function mulberry32(seed: number) {
   }
 }
 
-function finish(tex: THREE.DataTexture, repeatU: number, repeatV: number) {
+export function finishRepeating(tex: THREE.DataTexture, repeatU: number, repeatV: number) {
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping
   tex.repeat.set(repeatU, repeatV)
   tex.magFilter = THREE.LinearFilter
@@ -32,7 +32,7 @@ function finish(tex: THREE.DataTexture, repeatU: number, repeatV: number) {
 }
 
 /** Tileable height field: random values, box-blurred with wrap-around. */
-function heightField(size: number, seed: number, blurU: number, blurV: number) {
+export function heightField(size: number, seed: number, blurU: number, blurV: number) {
   const rnd = mulberry32(seed)
   let h = new Float32Array(size * size)
   for (let i = 0; i < h.length; i++) h[i] = rnd()
@@ -64,7 +64,7 @@ function heightField(size: number, seed: number, blurU: number, blurV: number) {
   return h
 }
 
-function normalFromHeight(h: Float32Array, size: number, strength: number) {
+export function normalFromHeight(h: Float32Array, size: number, strength: number) {
   const data = new Uint8Array(size * size * 4)
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) {
@@ -167,11 +167,11 @@ export function createLensMaterials(): LensMaterials {
   const brushedHeight = heightField(SIZE, 23, 24, 0)
 
   // Bead-blast grain: isotropic bumps about 0.02 units across.
-  const grainNormal = finish(normalFromHeight(grainHeight, SIZE, 2.2), 26, 26)
-  const grainNormalCoarse = finish(normalFromHeight(grainHeight, SIZE, 3.0), 34, 34)
+  const grainNormal = finishRepeating(normalFromHeight(grainHeight, SIZE, 2.2), 26, 26)
+  const grainNormalCoarse = finishRepeating(normalFromHeight(grainHeight, SIZE, 3.0), 34, 34)
   // Lathe-turned streaks: stretched round the axis (u), fine along it (v).
-  const brushedRough = finish(roughnessFromHeight(brushedHeight, SIZE, 0.55, 1), 1, 14)
-  const brushedNormal = finish(normalFromHeight(brushedHeight, SIZE, 1.2), 1, 14)
+  const brushedRough = finishRepeating(roughnessFromHeight(brushedHeight, SIZE, 0.55, 1), 1, 14)
+  const brushedNormal = finishRepeating(normalFromHeight(brushedHeight, SIZE, 1.2), 1, 14)
   const textures = [grainNormal, grainNormalCoarse, brushedRough, brushedNormal]
 
   const paint = (color: string, emissive: number) =>
@@ -281,12 +281,12 @@ export function createLensMaterials(): LensMaterials {
   // the lens the first three surfaces read magenta, green (or amber), amber (or green).
   const glassByNode: Record<string, THREE.MeshPhysicalMaterial> = {
     Glass_Front_F: glass(MAGENTA, 0.03, 0.16),
-    Glass_Front_R: glass(GREEN, 0.03, 0.16),
-    Glass_Inner1_F: glass(AMBER, 0.03, 0.16),
-    Glass_Inner1_R: glass(BLUE, 0.03, 0.16),
-    Glass_Inner2_F: glass(MAGENTA, 0.03, 0.16),
-    Glass_Inner2_R: glass(GREEN, 0.03, 0.16),
-    Glass_Rear_F: glass(AMBER, 0.03, 0.16),
+    Glass_Front_R: glass(GREEN, 0.03, 0.1),
+    Glass_Inner1_F: glass(AMBER, 0.03, 0.1),
+    Glass_Inner1_R: glass(BLUE, 0.03, 0.1),
+    Glass_Inner2_F: glass(MAGENTA, 0.03, 0.1),
+    Glass_Inner2_R: glass(GREEN, 0.03, 0.1),
+    Glass_Rear_F: glass(AMBER, 0.03, 0.1),
     Glass_Rear_R: glass(MAGENTA, 0.03, 0.16),
   }
 
