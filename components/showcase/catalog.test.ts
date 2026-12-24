@@ -10,8 +10,10 @@ describe('feature catalog', () => {
     expect(features).toHaveLength(23)
     expect(features.some(feature => feature.placeholder)).toBe(false)
     for (const feature of features) if (feature.poster) expect(existsSync('public' + screenPath(feature.poster)), feature.slug).toBe(true)
-    expect(features.filter(feature => feature.poster)).toHaveLength(11)
-    expect(features.find(feature => feature.slug === 'dashboard')!.poster).toBeUndefined()
+    expect(features.filter(feature => !feature.poster).map(feature => feature.slug))
+      .toEqual(['media-library', 'media-document', 'case-map-export', 'team-devices', 'cloud-sync'])
+    // Every still on disk for a catalog feature is used: a new capture cannot be forgotten.
+    for (const feature of features) expect(!!feature.poster, feature.slug).toBe(existsSync('public' + screenPath(feature.slug)))
   })
   it('keeps every slug the site already links to', () => {
     const slugs = buildGroups().flatMap(group => group.features).map(feature => feature.slug)

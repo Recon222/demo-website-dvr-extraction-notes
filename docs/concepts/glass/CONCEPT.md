@@ -151,7 +151,7 @@ on are in `components/showcase/lens/domeSpec.ts` and `lensSpec.ts`.
 | GLBs | `dome.glb` 453 KB on disk, about 203 KB transferred; `lens.glb` 982 KB on disk, 265 KB transferred. about 470 KB together over the wire (budget 1.5 MB). Meshopt and quantisation, no textures inside |
 | Textures | one 512 px environment cube generated at load from light formers (no HDR download); a few small grain and feather maps generated at load; the 4096x256 index sleeve canvas; the walkthrough's still, reused for the reflections |
 | Stills | `poster-hero.webp` 39 KB, `poster-face.webp` 37 KB, captured from the three.js scene |
-| Page weight | 559 KB transferred at the load event; 1.38 MB once the 3D chunk and both models have loaded on idle (JS 476 KB, GLB 465 KB, fonts 284 KB, images 127 KB, CSS 24 KB). The walkthrough clip streams separately: 3.8 MB, re-encoded at 720 px wide from the 7.6 MB capture |
+| Page weight | 559 KB transferred at the load event; 1.38 MB once the 3D chunk and both models have loaded on idle (JS 476 KB, GLB 465 KB, fonts 284 KB, images 127 KB, CSS 24 KB). The walkthrough clip streams separately: 3.4 MB at 720 px wide; feature clips are 0.4 to 1.6 MB |
 | First paint | first contentful paint at about 0.2 s on localhost; the 3D chunk is requested on idle after it |
 | Render loop | on demand: a frame is drawn when the scroll position changes and on resize. Nothing is drawn at rest, on the landing, in the tour or at the close |
 
@@ -177,11 +177,14 @@ over a black interior, about two thirds of the base wide, not a smoked ball.
 - The tour runs on the shared catalog (23 features in five groups), trimmed into
   `components/showcase/features.json` by `scripts/showcase/sync-catalog.mjs`. Its copy is
   placeholder. The catalog has no group headlines, so the five two-line opener titles are written
-  here (`catalog.ts`). Twelve features are new and have no capture yet: their phone shows a designed
-  empty screen (number, name, "screen recording to come") until a still or clip lands.
-- Eleven features have real clips and the landing has the real walkthrough. Twelve features have
-  no capture yet.
-- Narration exists for 11 of the 23 features and the close, and was written for the old copy.
+  here (`catalog.ts`). A feature with no capture shows a designed empty screen (number, name, "screen recording to
+  come") until a still or clip lands.
+- Eighteen features have clips recorded from the real app and the landing has the real
+  walkthrough. Five have no capture yet (media library, media document, case map file, devices
+  and users, cloud sync) and show the designed empty screen. The 1080 px masters are not used:
+  the enlarged phone plays the same 720 px clip so the decoder and position carry over.
+- Narration exists for 11 of the 23 features and the close, and was written for the old copy and
+  the old footage.
   The other stops hide the control.
 - Beside the product photos the dome passes at thumbnail size by the modeller's own comparison;
   beside the installed-on-a-wall photo it does not: it is a clean studio object with no back box,

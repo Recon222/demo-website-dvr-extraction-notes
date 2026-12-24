@@ -38,12 +38,14 @@ const titles: Record<string, string> = {
   'setup-security': 'Set it up\nyour way.',
 }
 
-/** Stills that exist in `public/showcase/screens`. A feature without one shows a designed empty screen. */
-const stills: Record<string, string> = {
-  'cases-locations': 'cases-locations', import: 'import', notes: 'notes', location: 'location',
-  'time-calibration': 'time-calibration', 'evidence-capture': 'evidence-capture', reports: 'reports',
-  map: 'map', 'secure-export': 'secure-export', settings: 'settings', 'on-device': 'on-device',
-}
+/** Features with a still in `public/showcase/screens/<slug>.webp`. One without shows a designed empty screen. */
+const captured = new Set([
+  'dashboard', 'cases-locations', 'import', 'map',
+  'notes', 'location', 'time-calibration', 'dvr-retention', 'dvr-details', 'evidence-capture', 'autosave',
+  'case-notes', 'reports', 'secure-export',
+  'agency-cloud',
+  'settings', 'form-fields', 'on-device',
+])
 
 /**
  * Groups follow the job, from the request to the report. The data is the
@@ -57,7 +59,7 @@ const groups: Group[] = source.groups.map(group => ({
   features: group.features.map(feature => ({
     ...feature,
     alt: 'DVREN screen: ' + feature.label + '.',
-    poster: stills[feature.slug],
+    poster: captured.has(feature.slug) ? feature.slug : undefined,
   })),
 }))
 
