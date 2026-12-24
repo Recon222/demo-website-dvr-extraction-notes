@@ -8,10 +8,10 @@ session received is [`BRIEF.md`](./BRIEF.md) in this folder.
 
 | Worker | Branch | Session | State |
 |---|---|---|---|
-| Concept **Glass** | `concept/glass` | [open](https://claude.ai/code/session_01AVtA1h7iFDm3AcRAokMuRe) | first pass pushed (`9131727`), then **redirected by the owner**: bare lens out, dome camera in. Repitch due |
-| Concept **Housing** | `concept/housing` | [open](https://claude.ai/code/session_01AVtA1j24yp2NFucmAbuvMH) | first pass pushed, tour on the 23-feature catalog, checker round 1 running |
-| Concept **Playback** | `concept/playback` | [open](https://claude.ai/code/session_01AVtA1ibSPh5MNbQPwnL1KB) | pitched **"The Teardown"** at greybox, then **redirected**: bare lens out, exploded bullet camera in. Repitch due |
-| App walkthrough capture | `assets/app-walkthrough` | [open](https://claude.ai/code/session_01AVtA1mAVJPNK8dHY92fGzd) | mapping the `/demo` screens and scripting the walkthrough |
+| Concept **Glass** | `concept/glass` | [open](https://claude.ai/code/session_01AVtA1h7iFDm3AcRAokMuRe) | repitched as a **vandal dome camera** seen through its bubble. Collecting reference photos, then rebuilding. Latest push `3f62d54` still shows the old bare lens |
+| Concept **Housing** | `concept/housing` | [open](https://claude.ai/code/session_01AVtA1j24yp2NFucmAbuvMH) | **"The Watch"**. Checker round 1: REVISE (6 6 5 6 6 4 7 7). Working on round 2 and reference photos. Latest push `e12d096` |
+| Concept **Playback** | `concept/playback` | [open](https://claude.ai/code/session_01AVtA1ibSPh5MNbQPwnL1KB) | **"The Teardown"**, repitched as a **bullet camera in 16 parts**. First pass `2c38ebd` still shows the bare lens. Extending the model against reference photos |
+| App walkthrough capture | `assets/app-walkthrough` | [open](https://claude.ai/code/session_01AVtA1mAVJPNK8dHY92fGzd) | recording the final Track 1 take from `/demo`, then the real app on the web. Nothing pushed yet |
 | Feature catalog from the app repo | this branch, `docs/concepts/v2/feature-catalog.*` | ran inside the orchestrator | done: 23 features in 5 groups |
 
 `concept/calibrator` is the base for all of them and is not touched. This branch
@@ -87,3 +87,15 @@ which source.
   be more CCTV focussed." The lane had steered Glass and Playback to a bare varifocal lens. Both
   redirected: Glass to a dome camera seen through its bubble, Playback to an exploded bullet
   camera. Housing's turret already reads as CCTV and is unchanged. Brief updated to match.
+- 00:18 UTC, Glass repitch: vandal dome camera in macro, the phone reflected in the bubble, the
+  viewer travels through the bubble and between the LEDs into the lens.
+- 00:24 UTC, Housing checker round 1: REVISE, scores 6 6 5 6 6 4 7 7. Top demand: the scroll
+  fights the hand.
+- 00:27 UTC, Playback repitch: a bullet camera in 16 parts, the phone at the image plane, the
+  assembled camera on its bracket as the finished state.
+- 00:29 UTC, owner instruction: every concept spawns a research agent to collect 25 to 40 real
+  photos of its camera type, remodels against them, and its checker scores the render side by
+  side with the photos. Photos stay out of the repository; source links are committed.
+- 00:30 UTC: owner asked for Vercel previews. The orchestrator deploys them from its own
+  container with the Vercel CLI, one project per concept (`dvren-concept-<slug>`), with the
+  Mapbox token as a build variable. Waiting on the owner to confirm the sign-in.
