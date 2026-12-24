@@ -10,6 +10,8 @@ Scroll to carry the two clock readings into the phone. Press either side of the 
 
 ## Adding your own phone recordings
 
+The recordings in `public/showcase/screens/` are generated, not hand-captured: one walkthrough for the landing phone and one clip per feature, recorded headlessly from the app's own UI. To re-record after the app changes, see `scripts/showcase/capture/README.md` (`pnpm showcase:capture`). What each clip shows and what is stubbed is in `docs/concepts/v2/capture/EDL.md`. The steps below still work for dropping in a single clip by hand.
+
 Tap **Listen** once to enable the walkthrough. Scroll to a feature and wait briefly for the scroll to settle. Its primary view starts the silent video and the separate narration together. Tapping the phone, zooming in and closing the inspection keep both players mounted. The secondary rocker view is a still. With reduced motion or Static view on, video playback is manual in the enlarged phone.
 
 The repository includes three short, silent examples recorded from the web demo with fictional data. Cases & locations, Notes wizard and Time offset use these examples until you supply your own. All eleven chapters have narration. The remaining screens show the existing posters until you add their recordings.

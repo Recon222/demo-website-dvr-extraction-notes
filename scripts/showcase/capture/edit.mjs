@@ -105,12 +105,23 @@ for (const clip of CLIPS) {
   console.log(`${built.slug.padEnd(18)} ${built.source.padEnd(5)} ${String(built.seconds).padStart(6)} s  ${(built.bytes / 1e6).toFixed(2)} MB`)
 }
 if (!only || only.includes(WALKTHROUGH.slug)) {
-  const built = build(WALKTHROUGH, { crf: 26, maxrate: '1100k' })
+  // The walkthrough has a size cap (8 MB), and its satellite-map beat is the expensive part.
+  const built = build(WALKTHROUGH, { crf: 27, maxrate: '900k' })
   report.walkthrough = built
   console.log(`${built.slug.padEnd(18)} ${built.source.padEnd(5)} ${String(built.seconds).padStart(6)} s  ${(built.bytes / 1e6).toFixed(2)} MB`)
 }
-if (!only) {
-  writeFileSync(join(work, 'edl.json'), JSON.stringify(report, null, 2))
+// A partial re-cut (--only) updates the last full report rather than replacing it, so the EDL
+// always describes every file in the set.
+const reportFile = join(work, 'edl.json')
+if (only && existsSync(reportFile)) {
+  const previous = JSON.parse(readFileSync(reportFile, 'utf8'))
+  const fresh = new Map(report.clips.map(clip => [clip.slug, clip]))
+  report.clips = previous.clips.map(clip => fresh.get(clip.slug) ?? clip).concat(report.clips.filter(clip => !previous.clips.some(old => old.slug === clip.slug)))
+  report.walkthrough = report.walkthrough ?? previous.walkthrough
+  report.skipped = previous.skipped ?? []
+}
+if (!only || existsSync(reportFile)) {
+  writeFileSync(reportFile, JSON.stringify(report, null, 2))
   const edl = resolve(option('edl') ?? 'docs/concepts/v2/capture/EDL.md')
   mkdirSync(resolve(edl, '..'), { recursive: true })
   writeFileSync(edl, renderEdl(report))

@@ -8,7 +8,7 @@ export const START_GEOLOCATION = { latitude: PLACES[1].lat, longitude: PLACES[1]
 
 /**
  * The recorder's clock as the camera shows it. This script reaches the clock capture about
- * 62 s after the wall clock in fixtures/job.mjs starts, so this reads two minutes fast.
+ * 72 s after the wall clock in fixtures/job.mjs starts, so this reads just under two minutes fast.
  */
 export const DVR_CLOCK = '2026-03-26 14:39:02'
 

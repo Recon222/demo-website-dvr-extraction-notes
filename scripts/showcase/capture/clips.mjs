@@ -39,10 +39,10 @@ export const CLIPS = [
   {
     // In the 23-feature catalog "notes" is the step-by-step wizard and "case-notes" the notes screen.
     slug: 'notes',
-    app: [{ segment: 'wizard', from: 'opened' }],
+    app: [{ segment: 'wizard', from: 'opened', to: 'drawer' }],
     demo: [{ segment: 'notes' }],
     steps: {
-      app: 'A site\'s wizard opens on Submission Details, filled in by the import. Scroll to its location block, open the step menu, visit Requested Scope and Recovery Location, then open the menu again for Time Offset.',
+      app: 'A site\'s wizard opens on Submission Details, filled in by the import. Scroll to its location block, open the step menu, visit Requested Scope and Recovery Location, then open the menu again: every step with its status.',
       demo: 'Open the wizard drawer from Time Offset, go to Notes. The point-form notes are already written from the entries so far. Tap + add note and type one more line.',
     },
   },
@@ -87,9 +87,9 @@ export const CLIPS = [
   },
   {
     slug: 'autosave',
-    app: [{ segment: 'dvr', from: 'open', to: 'typed' }, { segment: 'dvr', from: 'camera-done', to: 'saved' }],
+    app: [{ segment: 'dvr', from: 'open', to: 'typed' }, { segment: 'dvr', from: 'cameras', to: 'saved' }],
     steps: {
-      app: 'Type into DVR Information with no Save button in sight. Later, the step menu shows each step\'s status from what is already on record.',
+      app: 'Type into DVR Information with no Save button in sight, then name a camera and capture its position on the next step. Opening the step menu shows each step\'s status from what is already on record.',
     },
   },
   {
@@ -160,10 +160,10 @@ export const CLIPS = [
   },
   {
     slug: 'on-device',
-    app: [{ segment: 'protect', from: 'back', to: 'locked' }],
+    app: [{ segment: 'protect', from: 'encrypted', to: 'locked' }],
     demo: [{ segment: 'lock' }, { segment: 'protect', from: 'back', to: 'locked' }],
     steps: {
-      app: 'Settings, Security: turn on app lock and export protection, each behind a Face ID check.',
+      app: 'From Export Security go back to Settings and open Security: turn on app lock and export protection, each behind a Face ID check.',
       demo: 'Biometric lock screen: tap to scan, Authorized, the app opens. Then Settings, Security: turn on app lock and export protection.',
     },
   },
