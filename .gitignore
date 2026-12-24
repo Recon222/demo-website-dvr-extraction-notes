@@ -67,3 +67,4 @@ ds-bundle-marketing/
 
 # Blender-as-a-module venv used by tools/lens (regenerates the CCTV lens model)
 .venv-bpy/
+.reference/
